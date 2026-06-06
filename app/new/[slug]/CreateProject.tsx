@@ -12,7 +12,7 @@ type Step = 1 | 2 | 3
 
 interface FormState {
   title: string
-  theme: 'default' | 'light' | 'neon'
+  theme: string  // 'default' | 'light' | 'neon' for most templates; hex string for stats-cards
   aspectRatio: '16:9' | '9:16'
   file: File | null
   parsedRows: Record<string, unknown>[] | null
@@ -20,27 +20,19 @@ interface FormState {
 }
 
 const THEMES = [
-  {
-    id: 'default' as const,
-    label: 'Default',
-    bg: '#070b12',
-    accent: '#00d4ff',
-    desc: 'Dark blue',
-  },
-  {
-    id: 'light' as const,
-    label: 'Light',
-    bg: '#f4f6fa',
-    accent: '#0066cc',
-    desc: 'Clean white',
-  },
-  {
-    id: 'neon' as const,
-    label: 'Neon',
-    bg: '#030508',
-    accent: '#00ff88',
-    desc: 'Dark green',
-  },
+  { id: 'default' as const, label: 'Default', bg: '#070b12', accent: '#00d4ff', desc: 'Dark blue' },
+  { id: 'light' as const, label: 'Light', bg: '#f4f6fa', accent: '#0066cc', desc: 'Clean white' },
+  { id: 'neon' as const, label: 'Neon', bg: '#030508', accent: '#00ff88', desc: 'Dark green' },
+]
+
+// Color presets for stats-cards template (stored as hex in `theme` field)
+const CARD_COLORS = [
+  { hex: '#8b2020', label: 'Burgundy' },
+  { hex: '#c0392b', label: 'Crimson' },
+  { hex: '#1a3a6b', label: 'Navy' },
+  { hex: '#1a4a2a', label: 'Forest' },
+  { hex: '#4a1a6b', label: 'Violet' },
+  { hex: '#5a4000', label: 'Gold' },
 ]
 
 const PRICE = 5.00
@@ -49,7 +41,7 @@ export function CreateProject({ template }: Props) {
   const [step, setStep] = useState<Step>(1)
   const [form, setForm] = useState<FormState>({
     title: '',
-    theme: 'default',
+    theme: template.slug === 'stats-cards' ? '#8b2020' : 'default',
     aspectRatio: '16:9',
     file: null,
     parsedRows: null,
@@ -58,12 +50,20 @@ export function CreateProject({ template }: Props) {
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // Per-card image state (stats-cards template)
+  const [cardImages, setCardImages] = useState<Record<number, string>>({})
+  const [cardImagePreviews, setCardImagePreviews] = useState<Record<number, string>>({})
+  const [cardImageUploading, setCardImageUploading] = useState<Record<number, boolean>>({})
+  const cardImageInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
+
   const handleFile = useCallback(async (file: File) => {
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
       setForm((f) => ({ ...f, errors: { file: 'Upload a .xlsx file' } }))
       return
     }
     setForm((f) => ({ ...f, file, errors: null, parsedRows: null }))
+    setCardImages({})
+    setCardImagePreviews({})
 
     const fd = new FormData()
     fd.append('file', file)
@@ -79,6 +79,22 @@ export function CreateProject({ template }: Props) {
     }
   }, [template.slug])
 
+  const handleCardImageFile = useCallback(async (index: number, file: File) => {
+    const preview = URL.createObjectURL(file)
+    setCardImagePreviews((p) => ({ ...p, [index]: preview }))
+    setCardImageUploading((u) => ({ ...u, [index]: true }))
+
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch('/api/upload-card-image', { method: 'POST', body: fd })
+    const data = await res.json()
+
+    setCardImageUploading((u) => ({ ...u, [index]: false }))
+    if (data.url) {
+      setCardImages((c) => ({ ...c, [index]: data.url }))
+    }
+  }, [])
+
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
@@ -86,11 +102,25 @@ export function CreateProject({ template }: Props) {
     if (file) handleFile(file)
   }, [handleFile])
 
+  const onCardImageDrop = useCallback((e: React.DragEvent, index: number) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const file = e.dataTransfer.files[0]
+    if (file && file.type.startsWith('image/')) handleCardImageFile(index, file)
+  }, [handleCardImageFile])
+
+  // Merge card imageUrls into parsedRows before submission
+  const rowsWithImages = (form.parsedRows ?? []).map((row, i) =>
+    cardImages[i] ? { ...row, imageUrl: cardImages[i] } : row
+  )
+
   const canProceedStep2 =
     form.file !== null &&
     form.parsedRows !== null &&
     form.title.trim().length > 0 &&
     !form.errors
+
+  const isStatsCards = template.slug === 'stats-cards'
 
   const handlePay = async () => {
     if (!form.parsedRows || !form.title.trim()) return
@@ -103,12 +133,11 @@ export function CreateProject({ template }: Props) {
         title: form.title.trim(),
         theme: form.theme,
         aspectRatio: form.aspectRatio,
-        sheetData: form.parsedRows,
+        sheetData: rowsWithImages,
       }),
     })
 
     if (!createRes.ok) return
-
     const { projectId } = await createRes.json()
 
     const checkoutRes = await fetch('/api/stripe/checkout', {
@@ -118,7 +147,6 @@ export function CreateProject({ template }: Props) {
     })
 
     if (!checkoutRes.ok) return
-
     const { url } = await checkoutRes.json()
     window.location.href = url
   }
@@ -129,12 +157,19 @@ export function CreateProject({ template }: Props) {
     <>
       <style>{`
         .step-content { animation: dtv-fade-up 0.35s ease both; }
-        .drop-zone {
-          transition: border-color 0.2s, background 0.2s;
-        }
+        .drop-zone { transition: border-color 0.2s, background 0.2s; }
         .drop-zone.dragging {
           border-color: ${accentColor} !important;
           background: ${accentColor}0d !important;
+        }
+        .card-drop { transition: border-color 0.2s, background 0.2s; }
+        .card-drop:hover {
+          border-color: ${accentColor}80 !important;
+          background: ${accentColor}08 !important;
+        }
+        .card-drop.dragging-card {
+          border-color: ${accentColor} !important;
+          background: ${accentColor}12 !important;
         }
         .theme-swatch { transition: transform 0.15s, box-shadow 0.15s; cursor: pointer; }
         .theme-swatch:hover { transform: scale(1.04); }
@@ -164,6 +199,15 @@ export function CreateProject({ template }: Props) {
         }
         .input-field:focus { border-color: ${accentColor}60; }
         .input-field::placeholder { color: #2a3a50; }
+        .remove-img-btn {
+          position: absolute; top: 4px; right: 4px;
+          width: 18px; height: 18px;
+          background: rgba(0,0,0,0.7); border: none; border-radius: 50%;
+          color: #e8edf5; font-size: 10px; cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          transition: background 0.15s;
+        }
+        .remove-img-btn:hover { background: #ef4444; }
       `}</style>
 
       <main style={{ background: '#070b12', minHeight: '100vh', fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8' }}>
@@ -237,23 +281,16 @@ export function CreateProject({ template }: Props) {
                 fontFamily: 'var(--font-jetbrains), monospace',
                 fontSize: '9px', color: '#2a3a50', letterSpacing: '0.1em',
                 textTransform: 'uppercase', marginBottom: '8px',
-              }}>
-                Template
-              </div>
-              <div style={{
-                fontSize: '14px', fontWeight: 600, color: accentColor,
-              }}>
-                {template.name}
-              </div>
-              <div style={{ fontSize: '12px', color: '#4a607a', marginTop: '2px' }}>
-                {template.tagline}
-              </div>
+              }}>Template</div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: accentColor }}>{template.name}</div>
+              <div style={{ fontSize: '12px', color: '#4a607a', marginTop: '2px' }}>{template.tagline}</div>
             </div>
           </aside>
 
           {/* Main content */}
-          <main style={{ flex: 1, padding: '48px', maxWidth: '720px' }}>
-            {/* Step 1 */}
+          <main style={{ flex: 1, padding: '48px', maxWidth: '780px' }}>
+
+            {/* ── Step 1 ── */}
             {step === 1 && (
               <div className="step-content">
                 <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: accentColor, letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '20px' }}>
@@ -278,16 +315,25 @@ export function CreateProject({ template }: Props) {
                         fontSize: '12px', padding: '6px 14px',
                         background: `${accentColor}0d`,
                         border: `1px solid ${accentColor}28`,
-                        color: accentColor,
-                        letterSpacing: '0.04em',
+                        color: accentColor, letterSpacing: '0.04em',
                       }}>
                         {col}
                       </span>
                     ))}
+                    {isStatsCards && (
+                      <span style={{
+                        fontFamily: 'var(--font-jetbrains), monospace',
+                        fontSize: '12px', padding: '6px 14px',
+                        background: '#1a263814',
+                        border: '1px dashed #1a263880',
+                        color: '#4a607a', letterSpacing: '0.04em',
+                      }}>
+                        imageUrl (upload in next step)
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* Download button */}
                 <a
                   href={`/templates/${template.slug}.xlsx`}
                   download
@@ -327,7 +373,7 @@ export function CreateProject({ template }: Props) {
               </div>
             )}
 
-            {/* Step 2 */}
+            {/* ── Step 2 ── */}
             {step === 2 && (
               <div className="step-content">
                 <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: accentColor, letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '20px' }}>
@@ -338,6 +384,7 @@ export function CreateProject({ template }: Props) {
                 </h1>
                 <p style={{ color: '#4a607a', fontSize: '14px', lineHeight: 1.6, margin: '0 0 36px', maxWidth: '480px' }}>
                   Upload your filled spreadsheet, give your video a title, and choose a visual style.
+                  {isStatsCards && ' Then add an icon image to each card.'}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
@@ -403,7 +450,7 @@ export function CreateProject({ template }: Props) {
                   </div>
 
                   {/* Parsed preview */}
-                  {form.parsedRows && form.parsedRows.length > 0 && (
+                  {form.parsedRows && form.parsedRows.length > 0 && !isStatsCards && (
                     <div style={{ background: '#0a0f1a', border: '1px solid #1a2638', overflow: 'auto' }}>
                       <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '8px 14px', borderBottom: '1px solid #1a2638' }}>
                         Preview — {form.parsedRows.length} rows parsed
@@ -443,6 +490,148 @@ export function CreateProject({ template }: Props) {
                     </div>
                   )}
 
+                  {/* ── Stats-cards: per-card image upload ── */}
+                  {isStatsCards && form.parsedRows && form.parsedRows.length > 0 && (
+                    <div>
+                      <div style={{
+                        fontFamily: 'var(--font-jetbrains), monospace',
+                        fontSize: '10px', color: '#4a607a',
+                        letterSpacing: '0.1em', textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}>
+                        Card icons <span style={{ color: '#2a3a50' }}>(optional — PNG, JPG, SVG · max 5 MB each)</span>
+                      </div>
+                      <p style={{ fontSize: '12px', color: '#4a607a', margin: '0 0 16px', lineHeight: 1.5 }}>
+                        Upload an icon or illustration for each stat card. Drag-and-drop or click any slot.
+                      </p>
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+                        gap: '12px',
+                      }}>
+                        {form.parsedRows.map((row, i) => {
+                          const preview = cardImagePreviews[i]
+                          const uploading = cardImageUploading[i]
+                          const uploaded = !!cardImages[i]
+                          const cardTitle = String(row['title'] ?? row['name'] ?? `Card ${i + 1}`)
+
+                          return (
+                            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {/* Card label */}
+                              <div style={{
+                                fontFamily: 'var(--font-jetbrains), monospace',
+                                fontSize: '9px', color: uploaded ? accentColor : '#4a607a',
+                                letterSpacing: '0.08em', textTransform: 'uppercase',
+                                display: 'flex', alignItems: 'center', gap: '5px',
+                              }}>
+                                {uploaded && (
+                                  <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+                                    <path d="M1.5 4l2 2 3-3" stroke={accentColor} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                                  </svg>
+                                )}
+                                {cardTitle.length > 18 ? cardTitle.slice(0, 16) + '…' : cardTitle}
+                              </div>
+
+                              {/* Upload slot */}
+                              <div
+                                className="card-drop"
+                                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('dragging-card') }}
+                                onDragLeave={(e) => e.currentTarget.classList.remove('dragging-card')}
+                                onDrop={(e) => { e.currentTarget.classList.remove('dragging-card'); onCardImageDrop(e, i) }}
+                                onClick={() => cardImageInputRefs.current[i]?.click()}
+                                style={{
+                                  border: `1px dashed ${uploaded ? `${accentColor}70` : '#1a2638'}`,
+                                  background: uploaded ? `${accentColor}06` : '#0a0f1a',
+                                  borderRadius: '4px',
+                                  height: '120px',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  position: 'relative',
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                {uploading ? (
+                                  <div style={{
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
+                                    color: '#4a607a',
+                                  }}>
+                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ animation: 'spin 1s linear infinite' }}>
+                                      <circle cx="10" cy="10" r="8" stroke="#1a2638" strokeWidth="2"/>
+                                      <path d="M10 2a8 8 0 0 1 8 8" stroke={accentColor} strokeWidth="2" strokeLinecap="round"/>
+                                    </svg>
+                                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.1em' }}>
+                                      uploading…
+                                    </span>
+                                  </div>
+                                ) : preview ? (
+                                  <>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={preview}
+                                      alt=""
+                                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', padding: '8px' }}
+                                    />
+                                    <button
+                                      className="remove-img-btn"
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setCardImagePreviews((p) => { const n = { ...p }; delete n[i]; return n })
+                                        setCardImages((c) => { const n = { ...c }; delete n[i]; return n })
+                                      }}
+                                    >
+                                      ✕
+                                    </button>
+                                  </>
+                                ) : (
+                                  <div style={{
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
+                                    color: '#2a3a50',
+                                  }}>
+                                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                                      <rect x="2" y="5" width="18" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
+                                      <circle cx="8" cy="10" r="2" stroke="currentColor" strokeWidth="1.3"/>
+                                      <path d="M2 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                                    </svg>
+                                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                                      add image
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <input
+                                ref={(el) => { cardImageInputRefs.current[i] = el }}
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0]
+                                  if (f) handleCardImageFile(i, f)
+                                  e.target.value = ''
+                                }}
+                              />
+                            </div>
+                          )
+                        })}
+                      </div>
+
+                      {/* Upload count */}
+                      <div style={{
+                        marginTop: '12px',
+                        fontFamily: 'var(--font-jetbrains), monospace',
+                        fontSize: '10px', color: '#4a607a',
+                        letterSpacing: '0.06em',
+                      }}>
+                        {Object.keys(cardImages).length} / {form.parsedRows.length} images added
+                        {Object.keys(cardImages).length === 0 && (
+                          <span style={{ color: '#2a3a50' }}> — cards without images will render without an icon</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Title */}
                   <div>
                     <label style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block', marginBottom: '10px' }}>
@@ -451,42 +640,97 @@ export function CreateProject({ template }: Props) {
                     <input
                       type="text"
                       className="input-field"
-                      placeholder="e.g. Top 10 Richest Companies 2024"
+                      placeholder={isStatsCards ? 'e.g. How Rare Are You?' : 'e.g. Top 10 Richest Companies 2024'}
                       value={form.title}
                       onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                     />
                   </div>
 
-                  {/* Theme */}
+                  {/* Theme / Color */}
                   <div>
                     <label style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block', marginBottom: '12px' }}>
-                      Theme
+                      {isStatsCards ? 'Hex Color' : 'Theme'}
                     </label>
-                    <div style={{ display: 'flex', gap: '12px' }}>
-                      {THEMES.map((t) => (
-                        <button
-                          key={t.id}
-                          onClick={() => setForm((f) => ({ ...f, theme: t.id }))}
-                          className={`theme-swatch${form.theme === t.id ? ' active' : ''}`}
-                          style={{
-                            background: 'none', border: 'none', padding: 0,
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
-                          }}
-                        >
+
+                    {isStatsCards ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                        {/* Preset swatches */}
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          {CARD_COLORS.map((c) => (
+                            <button
+                              key={c.hex}
+                              onClick={() => setForm((f) => ({ ...f, theme: c.hex }))}
+                              className={`theme-swatch${form.theme === c.hex ? ' active' : ''}`}
+                              style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '7px' }}
+                            >
+                              <div style={{
+                                width: '44px', height: '28px',
+                                background: c.hex,
+                                border: `2px solid ${form.theme === c.hex ? '#e8edf5' : 'transparent'}`,
+                                outline: `1px solid ${form.theme === c.hex ? '#e8edf5' : '#1a2638'}`,
+                              }} />
+                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: form.theme === c.hex ? '#e8edf5' : '#4a607a', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
+                                {c.label}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        {/* Custom hex input */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <input
+                            type="color"
+                            value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'}
+                            onChange={(e) => setForm((f) => ({ ...f, theme: e.target.value }))}
+                            style={{
+                              width: '36px', height: '28px', border: '1px solid #1a2638',
+                              background: 'none', cursor: 'pointer', padding: '2px',
+                            }}
+                          />
+                          <input
+                            type="text"
+                            value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'}
+                            onChange={(e) => {
+                              const v = e.target.value
+                              if (/^#[0-9a-f]{6}$/i.test(v)) setForm((f) => ({ ...f, theme: v }))
+                            }}
+                            placeholder="#8b2020"
+                            maxLength={7}
+                            className="input-field"
+                            style={{ width: '110px' }}
+                          />
                           <div style={{
-                            width: '56px', height: '36px',
-                            background: t.bg,
-                            border: `1px solid ${form.theme === t.id ? accentColor : '#1a2638'}`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          }}>
-                            <div style={{ width: '20px', height: '3px', background: t.accent }} />
-                          </div>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: form.theme === t.id ? '#e8edf5' : '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                            {t.label}
+                            width: '28px', height: '28px', flexShrink: 0,
+                            background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020',
+                            border: '1px solid #1a2638',
+                          }} />
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a' }}>
+                            custom
                           </span>
-                        </button>
-                      ))}
-                    </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        {THEMES.map((t) => (
+                          <button
+                            key={t.id}
+                            onClick={() => setForm((f) => ({ ...f, theme: t.id }))}
+                            className={`theme-swatch${form.theme === t.id ? ' active' : ''}`}
+                            style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
+                          >
+                            <div style={{
+                              width: '56px', height: '36px', background: t.bg,
+                              border: `1px solid ${form.theme === t.id ? accentColor : '#1a2638'}`,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            }}>
+                              <div style={{ width: '20px', height: '3px', background: t.accent }} />
+                            </div>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: form.theme === t.id ? '#e8edf5' : '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                              {t.label}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Aspect ratio */}
@@ -504,10 +748,8 @@ export function CreateProject({ template }: Props) {
                           onClick={() => setForm((f) => ({ ...f, aspectRatio: r.id }))}
                           className={`ratio-btn${form.aspectRatio === r.id ? ' active' : ''}`}
                           style={{
-                            background: '#0a0f1a',
-                            border: '1px solid #1a2638',
-                            padding: '12px 24px',
-                            cursor: 'pointer',
+                            background: '#0a0f1a', border: '1px solid #1a2638',
+                            padding: '12px 24px', cursor: 'pointer',
                             fontFamily: 'var(--font-syne), sans-serif',
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px',
                             marginRight: '-1px',
@@ -520,7 +762,7 @@ export function CreateProject({ template }: Props) {
                     </div>
                   </div>
 
-                  {/* Next */}
+                  {/* Nav buttons */}
                   <div style={{ display: 'flex', gap: '16px', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid #1a2638' }}>
                     <button
                       onClick={() => setStep(1)}
@@ -557,7 +799,7 @@ export function CreateProject({ template }: Props) {
               </div>
             )}
 
-            {/* Step 3 */}
+            {/* ── Step 3 ── */}
             {step === 3 && (
               <div className="step-content">
                 <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: accentColor, letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '20px' }}>
@@ -570,11 +812,8 @@ export function CreateProject({ template }: Props) {
                   Payment unlocks rendering. Your video will be queued immediately after checkout completes.
                 </p>
 
-                {/* Summary card */}
-                <div style={{
-                  border: '1px solid #1a2638', background: '#0a0f1a',
-                  marginBottom: '32px', overflow: 'hidden',
-                }}>
+                {/* Summary */}
+                <div style={{ border: '1px solid #1a2638', background: '#0a0f1a', marginBottom: '32px', overflow: 'hidden' }}>
                   <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '10px 20px', background: '#0d1422', borderBottom: '1px solid #1a2638' }}>
                     Order summary
                   </div>
@@ -583,36 +822,26 @@ export function CreateProject({ template }: Props) {
                     { label: 'Title', value: form.title || '—' },
                     { label: 'Theme', value: THEMES.find((t) => t.id === form.theme)?.label ?? form.theme },
                     { label: 'Aspect ratio', value: form.aspectRatio === '16:9' ? '16:9 (YouTube)' : '9:16 (Shorts)' },
+                    ...(isStatsCards ? [{ label: 'Images', value: `${Object.keys(cardImages).length} / ${form.parsedRows?.length ?? 0} cards` }] : []),
                     { label: 'Format', value: 'MP4 · H.264' },
                   ].map(({ label, value }) => (
                     <div key={label} style={{
                       display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
                       padding: '12px 20px', borderBottom: '1px solid #0f1826',
                     }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                        {label}
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '13px', fontWeight: 600, color: '#c8d4e8' }}>
-                        {value}
-                      </span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{label}</span>
+                      <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '13px', fontWeight: 600, color: '#c8d4e8' }}>{value}</span>
                     </div>
                   ))}
-                  {/* Price row */}
                   <div style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-                    padding: '16px 20px', background: `${accentColor}08`,
-                    borderTop: `1px solid ${accentColor}20`,
+                    padding: '16px 20px', background: `${accentColor}08`, borderTop: `1px solid ${accentColor}20`,
                   }}>
-                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: accentColor, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                      Total
-                    </span>
-                    <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '20px', fontWeight: 800, color: accentColor }}>
-                      ${PRICE.toFixed(2)}
-                    </span>
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: accentColor, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Total</span>
+                    <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '20px', fontWeight: 800, color: accentColor }}>${PRICE.toFixed(2)}</span>
                   </div>
                 </div>
 
-                {/* Pay button */}
                 <button
                   onClick={handlePay}
                   className="pay-btn"
@@ -654,6 +883,10 @@ export function CreateProject({ template }: Props) {
           </main>
         </div>
       </main>
+
+      <style>{`
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      `}</style>
     </>
   )
 }

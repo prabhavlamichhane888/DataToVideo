@@ -49,6 +49,16 @@ export const TEMPLATES = [
     accentColor: '#fbbf24',
     rowCap: 30,
   },
+  {
+    slug: 'stats-cards',
+    name: 'Stats Cards',
+    tagline: 'Visual stat showcase',
+    description: 'Hexagon stat cards with image, title, and description — perfect for "How rare are you?" style videos.',
+    examples: ['Human traits stats', 'Fun facts', 'Population percentages'],
+    columns: ['stat', 'sublabel', 'title', 'description'],
+    accentColor: '#e74c3c',
+    rowCap: 8,
+  },
 ] as const
 
 export type TemplateSlug = typeof TEMPLATES[number]['slug']

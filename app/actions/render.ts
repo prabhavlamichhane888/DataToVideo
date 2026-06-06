@@ -4,13 +4,6 @@ import { mkdirSync } from 'fs'
 
 const LOCAL_RENDER = process.env.LOCAL_RENDER === 'true'
 
-const DURATIONS: Record<string, number> = {
-  ranking: 180,
-  leaderboard: 180,
-  comparison: 180,
-  'bar-chart-race': 300,
-  timeline: 360,
-}
 
 let bundleCache: string | null = null
 
@@ -64,7 +57,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
 
     composition.width = isPortrait ? 1080 : 1920
     composition.height = isPortrait ? 1920 : 1080
-    composition.durationInFrames = DURATIONS[project.templateId] ?? 180
+    // durationInFrames comes from calculateMetadata (or <Composition> default) — do not override
 
     await renderMedia({
       composition,
@@ -104,7 +97,6 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     },
     width: isPortrait ? 1080 : 1920,
     height: isPortrait ? 1920 : 1080,
-    durationInFrames: DURATIONS[project.templateId] ?? 180,
     framesPerLambda: 400,
   })
 

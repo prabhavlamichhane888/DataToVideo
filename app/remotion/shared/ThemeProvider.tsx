@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react'
-import { getTheme, ThemeColors } from '@/app/lib/themes'
+import { getTheme, ThemeColors } from '../../lib/themes'
 
 const ThemeContext = createContext<ThemeColors>(getTheme('default'))
 
