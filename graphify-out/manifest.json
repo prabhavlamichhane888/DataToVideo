@@ -1,382 +1,502 @@
 {
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/actions/processes.ts": {
+  "app/actions/processes.ts": {
     "mtime": 1780745942.291316,
     "ast_hash": "3db918ba05bf48d1874ae2a55e19c48d",
     "semantic_hash": "3db918ba05bf48d1874ae2a55e19c48d"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/actions/render.ts": {
-    "mtime": 1780748999.8208117,
-    "ast_hash": "9299f54aeb2dbc35997f955c65d720cb",
-    "semantic_hash": "9299f54aeb2dbc35997f955c65d720cb"
+  "app/actions/render.ts": {
+    "mtime": 1780764628.6931374,
+    "ast_hash": "08d1aa3e66272bfc879ee99e98416021",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/auth/[...all]/route.ts": {
+  "app/api/auth/[...all]/route.ts": {
     "mtime": 1780745747.1904223,
     "ast_hash": "59eb84b1ce3f3bdeed480921d61e61a1",
     "semantic_hash": "59eb84b1ce3f3bdeed480921d61e61a1"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/download/[projectId]/route.ts": {
+  "app/api/download/[projectId]/route.ts": {
     "mtime": 1780745812.1478338,
     "ast_hash": "317456b5229c12befe193c5de0aedf39",
     "semantic_hash": "317456b5229c12befe193c5de0aedf39"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/local-file/[...path]/route.ts": {
+  "app/api/local-file/[...path]/route.ts": {
     "mtime": 1780745816.0945938,
     "ast_hash": "a45c7fae152b4ef5711b9208532428e0",
     "semantic_hash": "a45c7fae152b4ef5711b9208532428e0"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/projects/route.ts": {
+  "app/api/projects/route.ts": {
     "mtime": 1780746133.1153808,
     "ast_hash": "0d6b6e59e6e54a0c09292b2f2143d051",
     "semantic_hash": "0d6b6e59e6e54a0c09292b2f2143d051"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/stripe/checkout/route.ts": {
+  "app/api/stripe/checkout/route.ts": {
     "mtime": 1780747943.7499366,
     "ast_hash": "69240f7877f50664794558b363d94c8d",
     "semantic_hash": "69240f7877f50664794558b363d94c8d"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/stripe/webhook/route.ts": {
+  "app/api/stripe/webhook/route.ts": {
     "mtime": 1780745803.470431,
     "ast_hash": "a0a7f6ccee9067dc2cd1fb001e38c17c",
     "semantic_hash": "a0a7f6ccee9067dc2cd1fb001e38c17c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/validate-sheet/route.ts": {
+  "app/api/validate-sheet/route.ts": {
     "mtime": 1780745792.737624,
     "ast_hash": "d7fc61faebd21cceb86a39e656dc753c",
     "semantic_hash": "d7fc61faebd21cceb86a39e656dc753c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/api/video-status/[projectId]/route.ts": {
+  "app/api/video-status/[projectId]/route.ts": {
     "mtime": 1780745808.709577,
     "ast_hash": "0c6ccc5abeafc493487e39dddbeccdc3",
     "semantic_hash": "0c6ccc5abeafc493487e39dddbeccdc3"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/dashboard/page.tsx": {
+  "app/dashboard/page.tsx": {
     "mtime": 1780746047.8543887,
     "ast_hash": "da9ba20fbfd5b60095941c59223c39da",
     "semantic_hash": "da9ba20fbfd5b60095941c59223c39da"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/layout.tsx": {
+  "app/layout.tsx": {
     "mtime": 1780744557.5689988,
     "ast_hash": "66787d2223cbb17e03fc4097a4a52c55",
     "semantic_hash": "66787d2223cbb17e03fc4097a4a52c55"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/auth-client.ts": {
+  "app/lib/auth-client.ts": {
     "mtime": 1780745712.1693516,
     "ast_hash": "eb403d9bdb54dff2d90132ddd79df84a",
     "semantic_hash": "eb403d9bdb54dff2d90132ddd79df84a"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/auth.ts": {
+  "app/lib/auth.ts": {
     "mtime": 1780745710.581043,
     "ast_hash": "51d8499b3d04730fd4089dad46317f88",
     "semantic_hash": "51d8499b3d04730fd4089dad46317f88"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/db.ts": {
+  "app/lib/db.ts": {
     "mtime": 1749560198.0,
     "ast_hash": "80e2cb89c0e7fced325c87d49cd88a43",
     "semantic_hash": "80e2cb89c0e7fced325c87d49cd88a43"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/deleteVideo.ts": {
+  "app/lib/deleteVideo.ts": {
     "mtime": 1749560198.0,
     "ast_hash": "d84f37040ed89e8088b7f7e51d633452",
     "semantic_hash": "d84f37040ed89e8088b7f7e51d633452"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/queue.ts": {
+  "app/lib/queue.ts": {
     "mtime": 1780745749.634423,
     "ast_hash": "fb7b32bfdad6b57dfcc4293a0186346b",
     "semantic_hash": "fb7b32bfdad6b57dfcc4293a0186346b"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/storage.ts": {
+  "app/lib/storage.ts": {
     "mtime": 1780745756.6372724,
     "ast_hash": "6d44f75235a1cb77e7d4ff658668916b",
     "semantic_hash": "6d44f75235a1cb77e7d4ff658668916b"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/templates.ts": {
-    "mtime": 1780744588.5269387,
-    "ast_hash": "0132ab69e76024ada9fd6ec87906959a",
-    "semantic_hash": "0132ab69e76024ada9fd6ec87906959a"
+  "app/lib/templates.ts": {
+    "mtime": 1780752780.9993086,
+    "ast_hash": "93a1ddfa92608499ed8e2046645ad9f5",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/lib/themes.ts": {
+  "app/lib/themes.ts": {
     "mtime": 1780745716.3607357,
     "ast_hash": "22427fb11294ebb0ee34c8cb9d20bb07",
     "semantic_hash": "22427fb11294ebb0ee34c8cb9d20bb07"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/new/[slug]/CreateProject.tsx": {
-    "mtime": 1780746123.8842978,
-    "ast_hash": "df08974b89e68e9eecff2238391a70cb",
-    "semantic_hash": "df08974b89e68e9eecff2238391a70cb"
+  "app/new/[slug]/CreateProject.tsx": {
+    "mtime": 1780758757.4382708,
+    "ast_hash": "ed90fd555d5b85fff0fc7817cb6736a0",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/new/[slug]/page.tsx": {
+  "app/new/[slug]/page.tsx": {
     "mtime": 1780744769.7386842,
     "ast_hash": "3eaa2c67b75b2add7bdd19b580e70e48",
     "semantic_hash": "3eaa2c67b75b2add7bdd19b580e70e48"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/page.tsx": {
+  "app/page.tsx": {
     "mtime": 1780744662.5673003,
     "ast_hash": "cf06a18cb69b350ceb6e940b7f0c0753",
     "semantic_hash": "cf06a18cb69b350ceb6e940b7f0c0753"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/projects/[id]/page.tsx": {
+  "app/projects/[id]/page.tsx": {
     "mtime": 1780746184.2722945,
     "ast_hash": "7c47dc51df291311911ee624cddec308",
     "semantic_hash": "7c47dc51df291311911ee624cddec308"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/projects/[id]/status/page.tsx": {
+  "app/projects/[id]/status/page.tsx": {
     "mtime": 1780746165.4920306,
     "ast_hash": "54d07818922a5f5a4babb4f18852ffe4",
     "semantic_hash": "54d07818922a5f5a4babb4f18852ffe4"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/Root.tsx": {
-    "mtime": 1780745920.7068133,
-    "ast_hash": "9956e9b767f3812bf6f95e4ad0d1b5f5",
-    "semantic_hash": "9956e9b767f3812bf6f95e4ad0d1b5f5"
+  "app/remotion/Root.tsx": {
+    "mtime": 1780764356.9523275,
+    "ast_hash": "5214cfd2f672e8d8c30ba6a0da4e116f",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/index.tsx": {
+  "app/remotion/index.tsx": {
     "mtime": 1780748878.098205,
     "ast_hash": "8eb34a3d222909a660fc6b39b1097284",
     "semantic_hash": "8eb34a3d222909a660fc6b39b1097284"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/shared/AspectRatioWrapper.tsx": {
+  "app/remotion/shared/AspectRatioWrapper.tsx": {
     "mtime": 1780745836.5336106,
     "ast_hash": "9fc525f9a2cc7b1d59b0f812adb37ec9",
     "semantic_hash": "9fc525f9a2cc7b1d59b0f812adb37ec9"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/shared/ThemeProvider.tsx": {
-    "mtime": 1780745835.2695515,
-    "ast_hash": "d92deee9a3a4653ed54e52002ddce445",
-    "semantic_hash": "d92deee9a3a4653ed54e52002ddce445"
+  "app/remotion/shared/ThemeProvider.tsx": {
+    "mtime": 1780760440.1840248,
+    "ast_hash": "680cb9d224c423f58c70c8c96142e38e",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/templates/BarChartRace.tsx": {
+  "app/remotion/templates/BarChartRace.tsx": {
     "mtime": 1780745900.178173,
     "ast_hash": "6c30ab6e2a3f35193c43fa2dbf84e541",
     "semantic_hash": "6c30ab6e2a3f35193c43fa2dbf84e541"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/templates/Comparison.tsx": {
+  "app/remotion/templates/Comparison.tsx": {
     "mtime": 1780745881.2579725,
     "ast_hash": "a0cf9ec834bdc7489c4180b970803886",
     "semantic_hash": "a0cf9ec834bdc7489c4180b970803886"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/templates/Leaderboard.tsx": {
+  "app/remotion/templates/Leaderboard.tsx": {
     "mtime": 1780745869.235391,
     "ast_hash": "c797db9c4802075709f8dd4511dc829c",
     "semantic_hash": "c797db9c4802075709f8dd4511dc829c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/templates/Ranking.tsx": {
+  "app/remotion/templates/Ranking.tsx": {
     "mtime": 1780745853.4485044,
     "ast_hash": "5471c148c8eb4848a646cc46a7d7e067",
     "semantic_hash": "5471c148c8eb4848a646cc46a7d7e067"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/remotion/templates/Timeline.tsx": {
+  "app/remotion/templates/Timeline.tsx": {
     "mtime": 1780745912.2181978,
     "ast_hash": "6d2fd273d9da1c57d2e5f1a9102c4748",
     "semantic_hash": "6d2fd273d9da1c57d2e5f1a9102c4748"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/sign-in/page.tsx": {
+  "app/sign-in/page.tsx": {
     "mtime": 1780746011.8324106,
     "ast_hash": "b61a45240ae0637d86c386c43d908c2f",
     "semantic_hash": "b61a45240ae0637d86c386c43d908c2f"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/sign-up/page.tsx": {
+  "app/sign-up/page.tsx": {
     "mtime": 1780746022.1846695,
     "ast_hash": "b045cc6270194d01b39d39a81a00d4a5",
     "semantic_hash": "b045cc6270194d01b39d39a81a00d4a5"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/app/templates/page.tsx": {
+  "app/templates/page.tsx": {
     "mtime": 1780744925.2656486,
     "ast_hash": "9ba396dde35d3f85bc6b6c3f226833bb",
     "semantic_hash": "9ba396dde35d3f85bc6b6c3f226833bb"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components.json": {
+  "components.json": {
     "mtime": 1749560198.0,
     "ast_hash": "d425e6b5b66690a994e59067c2ff5b71",
     "semantic_hash": "d425e6b5b66690a994e59067c2ff5b71"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/magicui/animated-gradient-text.tsx": {
+  "components/magicui/animated-gradient-text.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "68f63013cac4aee141d2de533958073d",
     "semantic_hash": "68f63013cac4aee141d2de533958073d"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/magicui/animated-shiny-text.tsx": {
+  "components/magicui/animated-shiny-text.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "6187e9bf7e452f2cc449fdd66112b1a6",
     "semantic_hash": "6187e9bf7e452f2cc449fdd66112b1a6"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/magicui/shine-border.tsx": {
+  "components/magicui/shine-border.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "d2cabdbf85a1b19a04b81d78496e9a49",
     "semantic_hash": "d2cabdbf85a1b19a04b81d78496e9a49"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/magicui/typing-animation.tsx": {
+  "components/magicui/typing-animation.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "f2159c1467e0ad72fd98a89d5bed574c",
     "semantic_hash": "f2159c1467e0ad72fd98a89d5bed574c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/theme-provider.tsx": {
+  "components/theme-provider.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "0a94228c95bb611583b78527a6d4127f",
     "semantic_hash": "0a94228c95bb611583b78527a6d4127f"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/alert-dialog.tsx": {
+  "components/ui/alert-dialog.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "0a52d56b575340a3297c172f22d797ae",
     "semantic_hash": "0a52d56b575340a3297c172f22d797ae"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/button.tsx": {
+  "components/ui/button.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "7cf5063b66e3ea629115772120bc57e7",
     "semantic_hash": "7cf5063b66e3ea629115772120bc57e7"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/cover.tsx": {
+  "components/ui/cover.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "6bf610fd2d230354c5379ed4f24d3e16",
     "semantic_hash": "6bf610fd2d230354c5379ed4f24d3e16"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/dialog.tsx": {
+  "components/ui/dialog.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "48a74bc4e6b2a9609c91582cae95730f",
     "semantic_hash": "48a74bc4e6b2a9609c91582cae95730f"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/dropdown-menu.tsx": {
+  "components/ui/dropdown-menu.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "61ed555c8e1fdeb8556a276a1721c8d4",
     "semantic_hash": "61ed555c8e1fdeb8556a276a1721c8d4"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/input.tsx": {
+  "components/ui/input.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "a516f41f19d79cbedfb354e893706d87",
     "semantic_hash": "a516f41f19d79cbedfb354e893706d87"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/multi-step-loader.tsx": {
+  "components/ui/multi-step-loader.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "8dbc671bd6173394a9c0adba687be6ad",
     "semantic_hash": "8dbc671bd6173394a9c0adba687be6ad"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/placeholders-and-vanish-input.tsx": {
+  "components/ui/placeholders-and-vanish-input.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "dcf9d531b4b30fc651c570f8e1e21b03",
     "semantic_hash": "dcf9d531b4b30fc651c570f8e1e21b03"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/sonner.tsx": {
+  "components/ui/sonner.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "6ea1f5a74a5c8a3463d405fcd3099771",
     "semantic_hash": "6ea1f5a74a5c8a3463d405fcd3099771"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/components/ui/sparkles.tsx": {
+  "components/ui/sparkles.tsx": {
     "mtime": 1749560198.0,
     "ast_hash": "aedf882e13218116fccc94f50052667c",
     "semantic_hash": "aedf882e13218116fccc94f50052667c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/eslint.config.mjs": {
+  "eslint.config.mjs": {
     "mtime": 1749560198.0,
     "ast_hash": "b43f470c5df5e9ff4c2f5e0bd917a881",
     "semantic_hash": "b43f470c5df5e9ff4c2f5e0bd917a881"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/lib/utils.ts": {
+  "lib/utils.ts": {
     "mtime": 1749560198.0,
     "ast_hash": "5a6fd53fdcf2be529e9cc0b718fde352",
     "semantic_hash": "5a6fd53fdcf2be529e9cc0b718fde352"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/middleware.ts": {
+  "middleware.ts": {
     "mtime": 1780746216.3021717,
     "ast_hash": "9785fb51d3213b705311a6d6abea91dc",
     "semantic_hash": "9785fb51d3213b705311a6d6abea91dc"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/next.config.ts": {
+  "next.config.ts": {
     "mtime": 1780746449.6254883,
     "ast_hash": "6bc19589d4f4026bda9fc6e6699674cb",
     "semantic_hash": "6bc19589d4f4026bda9fc6e6699674cb"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/package.json": {
+  "package.json": {
     "mtime": 1780748449.5562692,
     "ast_hash": "eac3223bf45812b147093477bf48fe12",
     "semantic_hash": "eac3223bf45812b147093477bf48fe12"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/postcss.config.mjs": {
+  "postcss.config.mjs": {
     "mtime": 1749560198.0,
     "ast_hash": "675899342e765a4d16acd75a53389101",
     "semantic_hash": "675899342e765a4d16acd75a53389101"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/prisma/migrations/20260606114649_init/migration.sql": {
+  "prisma/migrations/20260606114649_init/migration.sql": {
     "mtime": 1780746410.106135,
     "ast_hash": "b298dabd0548775b76bd51516478b396",
     "semantic_hash": "b298dabd0548775b76bd51516478b396"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/scripts/generate-templates.mjs": {
+  "scripts/generate-templates.mjs": {
     "mtime": 1780747462.1282265,
     "ast_hash": "117110b06a9544947e225926d3a2a39c",
     "semantic_hash": "117110b06a9544947e225926d3a2a39c"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/tailwind.config.js": {
+  "tailwind.config.js": {
     "mtime": 1749560198.0,
     "ast_hash": "350821e73e77cc421715ca099709ab24",
     "semantic_hash": "350821e73e77cc421715ca099709ab24"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/tsconfig.json": {
+  "tsconfig.json": {
     "mtime": 1749560198.0,
     "ast_hash": "03391bd1893b0dcb6f9dd287b3471e66",
     "semantic_hash": "03391bd1893b0dcb6f9dd287b3471e66"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/worker/worker.ts": {
+  "worker/worker.ts": {
     "mtime": 1780748444.9916997,
     "ast_hash": "393d86532906bf7f394dbd09f578a100",
     "semantic_hash": "393d86532906bf7f394dbd09f578a100"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/.claude/rules/architecture.md": {
+  ".claude/rules/architecture.md": {
     "mtime": 1780744023.6055858,
     "ast_hash": "739da496cd404d0f8438d77b71ae0dba",
     "semantic_hash": "739da496cd404d0f8438d77b71ae0dba"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/.claude/rules/scope.md": {
+  ".claude/rules/scope.md": {
     "mtime": 1780744105.4284341,
     "ast_hash": "2db542f3b76a2b433af46dcdb1a3145d",
     "semantic_hash": "2db542f3b76a2b433af46dcdb1a3145d"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/.claude/rules/templates.md": {
+  ".claude/rules/templates.md": {
     "mtime": 1780744056.126926,
     "ast_hash": "200d6c8d59ce1f9782cc54fc3faeec95",
     "semantic_hash": "200d6c8d59ce1f9782cc54fc3faeec95"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/CLAUDE.md": {
-    "mtime": 1780743986.0032547,
-    "ast_hash": "eeab08c99b08f9da283e7b73dc0843fc",
-    "semantic_hash": "eeab08c99b08f9da283e7b73dc0843fc"
+  "CLAUDE.md": {
+    "mtime": 1780752108.3761425,
+    "ast_hash": "5f9a7e0a16be699dc6226a82110c0270",
+    "semantic_hash": ""
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/README.md": {
+  "README.md": {
     "mtime": 1749560198.0,
     "ast_hash": "ed65594dd96633541f980234ba977632",
     "semantic_hash": "ed65594dd96633541f980234ba977632"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/docker-compose.yml": {
+  "docker-compose.yml": {
     "mtime": 1780746355.1521344,
     "ast_hash": "579a825c360b30ac86330284ddfc14da",
     "semantic_hash": "579a825c360b30ac86330284ddfc14da"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/product.md": {
+  "product.md": {
     "mtime": 1780743436.9166944,
     "ast_hash": "7d309ba95e10692a9c14673bda64d627",
     "semantic_hash": "7d309ba95e10692a9c14673bda64d627"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/public/file.svg": {
+  "public/file.svg": {
     "mtime": 1749560198.0,
     "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
     "semantic_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/public/globe.svg": {
+  "public/globe.svg": {
     "mtime": 1749560198.0,
     "ast_hash": "2aaafa6a49b6563925fe440891e32717",
     "semantic_hash": "2aaafa6a49b6563925fe440891e32717"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/public/next.svg": {
+  "public/next.svg": {
     "mtime": 1749560198.0,
     "ast_hash": "8e061864f388b47f33a1c3780831193e",
     "semantic_hash": "8e061864f388b47f33a1c3780831193e"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/public/vercel.svg": {
+  "public/vercel.svg": {
     "mtime": 1749560198.0,
     "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
     "semantic_hash": "c0af2f507b369b085b35ef4bbe3bcf1e"
   },
-  "/Users/prabhavlamichhane/Documents/ai-video-generator/DataToVideo/public/window.svg": {
+  "public/window.svg": {
     "mtime": 1749560198.0,
     "ast_hash": "a2760511c65806022ad20adf74370ff3",
     "semantic_hash": "a2760511c65806022ad20adf74370ff3"
+  },
+  ".claude/settings.local.json": {
+    "mtime": 1780759652.0883248,
+    "ast_hash": "8888e33e766752ee756fcfa24747a98e",
+    "semantic_hash": ""
+  },
+  "app/api/upload-card-image/route.ts": {
+    "mtime": 1780752487.2116752,
+    "ast_hash": "51434e04a13f3c64afac99382df65599",
+    "semantic_hash": ""
+  },
+  "app/remotion/templates/StatsCards.tsx": {
+    "mtime": 1780765257.9690528,
+    "ast_hash": "8185310d129c9d12e4c96d0bcdf59f85",
+    "semantic_hash": ""
+  },
+  "next-env.d.ts": {
+    "mtime": 1780746488.165831,
+    "ast_hash": "a64595e6014adce3002d3bf762d2dbeb",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T14-36-17-637Z.yml": {
+    "mtime": 1780756577.6564057,
+    "ast_hash": "3664f89b37a69d1546ed6d1233c5741a",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T14-37-41-355Z.yml": {
+    "mtime": 1780756661.3583171,
+    "ast_hash": "fbf339788f0813d3dedfec8faf866917",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-26-53-839Z.yml": {
+    "mtime": 1780759613.8434486,
+    "ast_hash": "7fba6742de41b7fd43413f7d228883fa",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-28-09-512Z.yml": {
+    "mtime": 1780759689.5153856,
+    "ast_hash": "2320002463a92b37f18ed41f8b13aecd",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-35-22-661Z.yml": {
+    "mtime": 1780760122.6621182,
+    "ast_hash": "8993240da725a6fdb14e96b230dc75fd",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-39-16-090Z.yml": {
+    "mtime": 1780760356.0910125,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-39-39-495Z.yml": {
+    "mtime": 1780760379.4959157,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T15-39-47-069Z.yml": {
+    "mtime": 1780760387.0714078,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T14-36-25-465Z.png": {
+    "mtime": 1780756585.477527,
+    "ast_hash": "6245b9d4db83ad89798e51c6128efe36",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T14-37-46-883Z.png": {
+    "mtime": 1780756666.8863413,
+    "ast_hash": "4a38df61a897b68878aa8153641704b6",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-06-06T14-39-05-564Z.png": {
+    "mtime": 1780756745.5984197,
+    "ast_hash": "22add93a4445f7501fadba90b38034d8",
+    "semantic_hash": ""
+  },
+  "app-current.png": {
+    "mtime": 1780760130.5335994,
+    "ast_hash": "3e3cfabe8fd95223a5d938afb8d628c2",
+    "semantic_hash": ""
+  },
+  "remotion-studio.png": {
+    "mtime": 1780760363.2436373,
+    "ast_hash": "4e3f250a18a01bfdc67507052f0a24f7",
+    "semantic_hash": ""
+  },
+  "remotion-studio2.png": {
+    "mtime": 1780760391.6838217,
+    "ast_hash": "4e3f250a18a01bfdc67507052f0a24f7",
+    "semantic_hash": ""
+  },
+  "yt-15s.png": {
+    "mtime": 1780759747.9031048,
+    "ast_hash": "7813299f14c4a9967b0b79aa47d0b8fc",
+    "semantic_hash": ""
+  },
+  "yt-8s.png": {
+    "mtime": 1780759889.246844,
+    "ast_hash": "a37f42e1b8a59892f818d7954e58188d",
+    "semantic_hash": ""
+  },
+  "yt-frame-3s.png": {
+    "mtime": 1780759666.232913,
+    "ast_hash": "d551415405f670542eee367998385e01",
+    "semantic_hash": ""
+  },
+  "yt-reference-compare.png": {
+    "mtime": 1780760662.278889,
+    "ast_hash": "a37f42e1b8a59892f818d7954e58188d",
+    "semantic_hash": ""
+  },
+  "yt-theater-10s.png": {
+    "mtime": 1780759706.2798193,
+    "ast_hash": "6e39baca7455541445c4b2695c8b56d7",
+    "semantic_hash": ""
+  },
+  "yt-video-initial.png": {
+    "mtime": 1780759628.3782854,
+    "ast_hash": "12439cf22a308462aca882baae1bf5c5",
+    "semantic_hash": ""
   }
 }

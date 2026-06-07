@@ -1,12 +1,18 @@
-# Graph Report - .  (2026-06-06)
+# Graph Report - DataToVideo  (2026-06-06)
 
 ## Corpus Check
-- Corpus is ~19,887 words - fits in a single context window. You may not need a graph.
+- 74 files · ~175,549 words
+- Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 369 nodes · 484 edges · 34 communities (20 shown, 14 thin omitted)
+- 385 nodes · 508 edges · 34 communities (21 shown, 13 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.88)
-- Token cost: 3,800 input · 2,100 output
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `25237223`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_Theme System|Theme System]]
@@ -52,8 +58,8 @@
 6. `Remotion Template Compositions` - 9 edges
 7. `scripts` - 8 edges
 8. `Product Spec — Spreadsheet to Video` - 8 edges
-9. `auth` - 7 edges
-10. `getTemplate()` - 7 edges
+9. `getTemplate()` - 7 edges
+10. `ThemeProvider()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Next.js Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
@@ -77,7 +83,7 @@
 - **Payment & Queue Flow** — concept_stripe_checkout_api, concept_stripe_webhook_api, concept_bullmq_queue, concept_project_status_enum [EXTRACTED 1.00]
 - **Local Dev Infrastructure** — docker_compose_postgres, docker_compose_redis, concept_prisma_schema, concept_bullmq_queue [INFERRED 0.95]
 
-## Communities (34 total, 14 thin omitted)
+## Communities (34 total, 13 thin omitted)
 
 ### Community 0 - "Theme System"
 Cohesion: 0.08
@@ -92,12 +98,12 @@ Cohesion: 0.06
 Nodes (35): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-variance-authority, clsx, framer-motion, @heroui/react (+27 more)
 
 ### Community 3 - "API Routes"
-Cohesion: 0.10
-Nodes (9): { GET, POST }, STATUS_STYLES, auth, Session, User, globalForPrisma, redisConnection, renderQueue (+1 more)
+Cohesion: 0.11
+Nodes (9): processes(), getBundle(), renderVideo(), globalForPrisma, redisConnection, renderQueue, stripe, connection (+1 more)
 
 ### Community 4 - "Template Config"
-Cohesion: 0.11
-Nodes (14): getTemplate(), Template, TEMPLATES, TemplateSlug, POST(), CreateProject(), FormState, Props (+6 more)
+Cohesion: 0.08
+Nodes (20): { GET, POST }, STATUS_STYLES, auth, Session, User, getTemplate(), Template, TEMPLATES (+12 more)
 
 ### Community 5 - "Dev Tooling"
 Cohesion: 0.08
@@ -128,8 +134,8 @@ Cohesion: 0.18
 Nodes (6): DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(), DialogOverlay(), DialogTitle()
 
 ### Community 12 - "Render Pipeline"
-Cohesion: 0.33
-Nodes (6): processes(), DURATIONS, getBundle(), renderVideo(), connection, worker
+Cohesion: 0.23
+Nodes (11): calcStatsCardsDuration(), computeStripX(), fillEnd(), hexLighten(), hexPoints(), HexStat(), resolveHexColor(), StatsCardRow (+3 more)
 
 ### Community 13 - "Cover & Sparkles UI"
 Cohesion: 0.33
@@ -151,24 +157,28 @@ Nodes (4): compat, __dirname, eslintConfig, __filename
 Cohesion: 0.40
 Nodes (3): Status, STATUS_LABELS, STEP_ORDER
 
+### Community 20 - "Community 20"
+Cohesion: 0.29
+Nodes (3): LOCAL_STORAGE, uploadFile(), ALLOWED_TYPES
+
 ### Community 21 - "Community 21"
 Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
 ## Knowledge Gaps
-- **160 isolated node(s):** `DURATIONS`, `{ GET, POST }`, `CONTENT_TYPES`, `stripe`, `STATUS_STYLES` (+155 more)
+- **163 isolated node(s):** `ALLOWED_TYPES`, `TemplateSlug`, `Step`, `FormState`, `THEMES` (+158 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `Package Dependencies` to `Dev Tooling`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
-- **What connects `DURATIONS`, `{ GET, POST }`, `CONTENT_TYPES` to the rest of the system?**
-  _164 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **What connects `ALLOWED_TYPES`, `TemplateSlug`, `Step` to the rest of the system?**
+  _167 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Theme System` be split into smaller, more focused modules?**
   _Cohesion score 0.07716701902748414 - nodes in this community are weakly interconnected._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
@@ -176,4 +186,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11231884057971014 - nodes in this community are weakly interconnected._
