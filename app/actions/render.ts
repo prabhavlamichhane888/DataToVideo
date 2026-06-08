@@ -49,6 +49,8 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       aspectRatio: project.aspectRatio,
     }
 
+    console.log('[renderVideo LOCAL] rows count:', Array.isArray(project.sheetData) ? (project.sheetData as unknown[]).length : 'not array', project.sheetData)
+
     const composition = await selectComposition({
       serveUrl,
       id: project.templateId,

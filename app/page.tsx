@@ -1,18 +1,13 @@
 import Link from 'next/link'
 
 const TICKER_ITEMS = [
-  'Fortune 500 Rankings', 'Country GDP Comparison', 'AI Model Benchmarks',
-  'Population Growth Race', 'Military Power Index', 'Brand Value Rankings',
-  'Market Share Evolution', 'Technology Timeline', 'Sports Standings',
-  'Company Milestones',
+  'How Rare Are You?', 'Fun Human Body Facts', 'Population Percentages',
+  'Weird Science Stats', 'Did You Know?', 'One in a Million',
+  'Biology Superpowers', 'Rare Traits Revealed',
 ]
 
 const TEMPLATE_PILLS = [
-  { label: 'Ranking', color: '#00d4ff' },
-  { label: 'Leaderboard', color: '#ff6b35' },
-  { label: 'Comparison', color: '#a855f7' },
-  { label: 'Bar Chart Race', color: '#00e87a' },
-  { label: 'Timeline', color: '#fbbf24' },
+  { label: 'Stats Cards', color: '#e74c3c' },
 ]
 
 export default function LandingPage() {
@@ -149,7 +144,7 @@ export default function LandingPage() {
               fontFamily: 'var(--font-jetbrains), monospace',
               fontSize: '11px', color: '#2a3a50', letterSpacing: '0.08em',
             }}>
-              5 templates · MP4 export · Stripe-secured
+              Stats Cards · MP4 export · Stripe-secured
             </span>
           </div>
 
@@ -183,7 +178,7 @@ export default function LandingPage() {
         <div style={{ position: 'relative', zIndex: 10, borderTop: '1px solid #1a2638', borderBottom: '1px solid #1a2638' }}>
           <div className="stat-row">
             {[
-              { num: '5', label: 'Templates' },
+              { num: 'up to 8', label: 'Stats per video' },
               { num: '<5 min', label: 'Render time' },
               { num: '1080p', label: 'Output quality' },
               { num: '16:9 / 9:16', label: 'Aspect ratios' },

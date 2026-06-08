@@ -9,6 +9,8 @@ export async function POST(req: NextRequest) {
 
   const { templateId, title, theme, aspectRatio, sheetData } = await req.json()
 
+  console.log('[POST /api/projects] sheetData received:', Array.isArray(sheetData) ? sheetData.length : 'not array', sheetData)
+
   if (!templateId || !title || !sheetData) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
