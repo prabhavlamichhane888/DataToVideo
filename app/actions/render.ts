@@ -1,9 +1,9 @@
 import { prisma } from '../lib/db'
+import { redisConnection } from '../lib/queue'
 import path from 'path'
 import { mkdirSync } from 'fs'
 
 const LOCAL_RENDER = process.env.LOCAL_RENDER === 'true'
-
 
 let bundleCache: string | null = null
 
@@ -40,7 +40,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     const isPortrait = project.aspectRatio === '9:16'
     const serveUrl = await getBundle()
 
-    const { renderMedia, selectComposition } = await import('@remotion/renderer')
+    const { renderMedia, selectComposition, makeCancelSignal } = await import('@remotion/renderer')
 
     const inputProps = {
       rows: project.sheetData,
@@ -61,15 +61,35 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     composition.height = isPortrait ? 1920 : 1080
     // durationInFrames comes from calculateMetadata (or <Composition> default) — do not override
 
-    await renderMedia({
-      composition,
-      serveUrl,
-      codec: 'h264',
-      outputLocation: outFile,
-      inputProps,
-      onProgress: ({ progress }) =>
-        console.log(`Render ${projectId}: ${Math.floor(progress * 100)}%`),
-    })
+    const { cancelSignal, cancel } = makeCancelSignal()
+
+    // Poll Redis abort flag and trigger cancel() if set
+    const abortPoller = setInterval(() => {
+      redisConnection.get(`render:abort:${projectId}`).then((flag) => {
+        if (flag) {
+          cancel()
+          clearInterval(abortPoller)
+        }
+      }).catch(() => {})
+    }, 1000)
+
+    try {
+      await renderMedia({
+        composition,
+        serveUrl,
+        codec: 'h264',
+        outputLocation: outFile,
+        inputProps,
+        cancelSignal,
+        onProgress: ({ progress }) => {
+          const pct = Math.floor(progress * 100)
+          redisConnection.set(`render:progress:${projectId}`, pct, 'EX', 3600).catch(() => {})
+          console.log(`Render ${projectId}: ${pct}%`)
+        },
+      })
+    } finally {
+      clearInterval(abortPoller)
+    }
 
     const appUrl = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
     return `${appUrl}/api/local-file/renders/${projectId}/output.mp4`
@@ -103,6 +123,12 @@ export const renderVideo = async (projectId: string): Promise<string> => {
   })
 
   while (true) {
+    const abortFlag = await redisConnection.get(`render:abort:${projectId}`)
+    if (abortFlag) {
+      // Lambda functions will run to completion but we abandon tracking
+      throw new Error('Render aborted')
+    }
+
     const progress = await getRenderProgress({ region, functionName, renderId, bucketName })
 
     if (progress.fatalErrorEncountered) {
@@ -116,7 +142,9 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       )
     }
 
-    console.log(`Render ${projectId}: ${Math.floor(progress.overallProgress * 100)}%`)
+    const pct = Math.floor(progress.overallProgress * 100)
+    await redisConnection.set(`render:progress:${projectId}`, pct, 'EX', 3600)
+    console.log(`Render ${projectId}: ${pct}%`)
     await new Promise((r) => setTimeout(r, 2000))
   }
 }

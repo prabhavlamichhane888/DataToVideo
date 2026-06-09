@@ -27,5 +27,5 @@ export async function POST(req: NextRequest) {
   await renderQueue.add('render', { projectId }, { jobId: projectId })
 
   const appUrl = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
-  return NextResponse.json({ url: `${appUrl}/projects/${projectId}/status` })
+  return NextResponse.json({ url: `${appUrl}/dashboard` })
 }

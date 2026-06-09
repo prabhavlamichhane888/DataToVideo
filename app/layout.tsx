@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
+import RenderProgressFloater from "@/app/components/RenderProgressFloater";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -30,8 +31,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="dark">
       <body className={`${syne.variable} ${jetbrainsMono.variable} antialiased`}>
-        {/* TODO: wrap with Better Auth SessionProvider once auth is set up */}
         {children}
+        <RenderProgressFloater />
         <Toaster theme="dark" position="top-right" richColors />
       </body>
     </html>

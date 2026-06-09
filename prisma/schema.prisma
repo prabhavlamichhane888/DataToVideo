@@ -83,4 +83,6 @@ enum ProjectStatus {
   RENDERING
   COMPLETED
   FAILED
+  PAUSED
+  CANCELLED
 }

@@ -60,6 +60,7 @@ export function CreateProject({ template }: Props) {
     errors: null,
   })
   const [isDragging, setIsDragging] = useState(false)
+  const [isPaying, setIsPaying] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [editableRows, setEditableRows] = useState<EditableRow[]>(
     template.slug === 'stats-cards' ? [emptyRow()] : []
@@ -141,6 +142,22 @@ export function CreateProject({ template }: Props) {
     r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim()
   )
 
+  const previewRows = isStatsCards
+    ? filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
+        imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
+      )
+    : (form.parsedRows ?? []) as { stat: string; sublabel: string; title: string; description: string }[]
+
+  const isPreviewVertical = form.aspectRatio === '9:16'
+  const previewCompW = isPreviewVertical ? 1080 : 1920
+  const previewCompH = isPreviewVertical ? 1920 : 1080
+  const previewW = isPreviewVertical ? 200 : 340
+  const previewH = isPreviewVertical
+    ? Math.round(previewW * (1920 / 1080))
+    : Math.round(previewW * (1080 / 1920))
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio)
+  const showPreview = isStatsCards && previewRows.length > 0
+
   const dataReady = isStatsCards
     ? filledRows.length > 0 && filledRows.every(r =>
         r.stat.trim() && r.sublabel.trim() && r.title.trim() && r.description.trim()
@@ -151,7 +168,8 @@ export function CreateProject({ template }: Props) {
   const canProceedStep2 = form.title.trim().length > 0
 
   const handlePay = async () => {
-    if (!form.title.trim()) return
+    if (!form.title.trim() || isPaying) return
+    setIsPaying(true)
     const sheetData = isStatsCards
       ? filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
           imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
@@ -181,7 +199,7 @@ export function CreateProject({ template }: Props) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ projectId }),
     })
-    if (!checkoutRes.ok) return
+    if (!checkoutRes.ok) { setIsPaying(false); return }
     const { url } = await checkoutRes.json()
     window.location.href = url
   }
@@ -283,7 +301,7 @@ export function CreateProject({ template }: Props) {
           </aside>
 
           {/* Main content */}
-          <main style={{ flex: 1, padding: '48px', maxWidth: '900px', overflowX: 'hidden' }}>
+          <main style={{ flex: 1, padding: '48px', maxWidth: '640px', overflowX: 'hidden' }}>
 
             {/* ── Step 1: Enter Data ── */}
             {step === 1 && (
@@ -667,21 +685,7 @@ export function CreateProject({ template }: Props) {
             )}
 
             {/* ── Step 2: Configure ── */}
-            {step === 2 && (() => {
-              const previewRows = isStatsCards
-                ? filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
-                    imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
-                  )
-                : (form.parsedRows ?? []) as { stat: string; sublabel: string; title: string; description: string }[]
-
-              const isVertical = form.aspectRatio === '9:16'
-              const compW = isVertical ? 1080 : 1920
-              const compH = isVertical ? 1920 : 1080
-              const previewW = isVertical ? 200 : 380
-              const previewH = isVertical ? Math.round(previewW * (1920 / 1080)) : Math.round(previewW * (1080 / 1920))
-              const durationInFrames = calcStatsCardsDuration(previewRows, form.aspectRatio)
-
-              return (
+            {step === 2 && (
                 <div className="step-content">
                   <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: accentColor, letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '20px' }}>
                     step 02 / 03
@@ -693,9 +697,7 @@ export function CreateProject({ template }: Props) {
                     Name your video and choose how it looks. Preview updates live.
                   </p>
 
-                  <div style={{ display: 'flex', gap: '40px', alignItems: 'flex-start' }}>
-                    {/* Controls */}
-                    <div style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '28px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
 
                       {/* Title */}
                       <div>
@@ -772,43 +774,9 @@ export function CreateProject({ template }: Props) {
                           </svg>
                         </button>
                       </div>
-                    </div>
-
-                    {/* Live preview */}
-                    {isStatsCards && previewRows.length > 0 && (
-                      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                          Live preview
-                        </div>
-                        <div style={{ border: '1px solid #1a2638', overflow: 'hidden', width: previewW, height: previewH }}>
-                          <Player
-                            key={`${form.aspectRatio}`}
-                            component={StatsCards}
-                            compositionWidth={compW}
-                            compositionHeight={compH}
-                            durationInFrames={durationInFrames}
-                            fps={30}
-                            style={{ width: previewW, height: previewH }}
-                            inputProps={{
-                              rows: previewRows,
-                              theme: form.theme,
-                              title: form.title || template.name,
-                              aspectRatio: form.aspectRatio,
-                            }}
-                            controls
-                            autoPlay
-                            loop
-                          />
-                        </div>
-                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em', textAlign: 'center' }}>
-                          {form.aspectRatio} · {previewRows.length} card{previewRows.length !== 1 ? 's' : ''}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
-              )
-            })()}
+            )}
 
             {/* ── Step 3: Review & Pay ── */}
             {step === 3 && (
@@ -849,12 +817,24 @@ export function CreateProject({ template }: Props) {
                   </div>
                 </div>
 
-                <button onClick={handlePay} className="pay-btn" style={{ background: accentColor, color: '#070b12', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '16px', letterSpacing: '0.03em', padding: '16px 40px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                    <rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/>
-                    <path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/>
-                  </svg>
-                  Pay ${PRICE.toFixed(2)} & Render
+                <button onClick={handlePay} disabled={isPaying} className="pay-btn" style={{ background: isPaying ? `${accentColor}80` : accentColor, color: '#070b12', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '16px', letterSpacing: '0.03em', padding: '16px 40px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                  {isPaying ? (
+                    <>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}>
+                        <circle cx="8" cy="8" r="6" stroke="rgba(7,11,18,0.3)" strokeWidth="2"/>
+                        <path d="M8 2a6 6 0 0 1 6 6" stroke="#070b12" strokeWidth="2" strokeLinecap="round"/>
+                      </svg>
+                      Queuing render…
+                    </>
+                  ) : (
+                    <>
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/>
+                        <path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/>
+                      </svg>
+                      Pay ${PRICE.toFixed(2)} & Render
+                    </>
+                  )}
                 </button>
 
                 <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#2a3a50', textAlign: 'center', marginTop: '12px', letterSpacing: '0.06em' }}>
@@ -869,6 +849,50 @@ export function CreateProject({ template }: Props) {
               </div>
             )}
           </main>
+
+          {showPreview && (
+            <div style={{
+              width: previewW + 48,
+              flexShrink: 0,
+              borderLeft: '1px solid #1a2638',
+              padding: '48px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+              position: 'sticky',
+              top: '73px',
+              alignSelf: 'flex-start',
+              height: 'calc(100vh - 73px)',
+              overflowY: 'auto',
+            }}>
+              <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                Live preview
+              </div>
+              <div style={{ border: '1px solid #1a2638', overflow: 'hidden', width: previewW, height: previewH }}>
+                <Player
+                  key={`${form.aspectRatio}`}
+                  component={StatsCards}
+                  compositionWidth={previewCompW}
+                  compositionHeight={previewCompH}
+                  durationInFrames={previewDuration}
+                  fps={30}
+                  style={{ width: previewW, height: previewH }}
+                  inputProps={{
+                    rows: previewRows,
+                    theme: form.theme,
+                    title: form.title || template.name,
+                    aspectRatio: form.aspectRatio,
+                  }}
+                  controls
+                  autoPlay
+                  loop
+                />
+              </div>
+              <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em', textAlign: 'center' }}>
+                {form.aspectRatio} · {previewRows.length} card{previewRows.length !== 1 ? 's' : ''}
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </>
