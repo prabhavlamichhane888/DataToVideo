@@ -78,346 +78,580 @@
   },
   "nodes": [
     {
-      "label": "render.ts",
+      "label": "package.json",
       "file_type": "code",
-      "source_file": "app/actions/render.ts",
+      "source_file": "package.json",
       "source_location": "L1",
-      "id": "actions_render",
-      "community": 3,
-      "norm_label": "render.ts"
+      "id": "package",
+      "community": 5,
+      "norm_label": "package.json"
     },
     {
-      "label": "getBundle()",
+      "label": "name",
       "file_type": "code",
-      "source_file": "app/actions/render.ts",
-      "source_location": "L10",
-      "id": "actions_render_getbundle",
-      "community": 3,
-      "norm_label": "getbundle()"
+      "source_file": "package.json",
+      "source_location": "L2",
+      "id": "package_name",
+      "community": 5,
+      "norm_label": "name"
     },
     {
-      "label": "renderVideo()",
+      "label": "version",
       "file_type": "code",
-      "source_file": "app/actions/render.ts",
-      "source_location": "L31",
-      "id": "actions_render_rendervideo",
-      "community": 3,
-      "norm_label": "rendervideo()"
+      "source_file": "package.json",
+      "source_location": "L3",
+      "id": "package_version",
+      "community": 5,
+      "norm_label": "version"
     },
     {
-      "label": "route.ts",
+      "label": "private",
       "file_type": "code",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L1",
-      "id": "upload_card_image_route",
-      "community": 20,
-      "norm_label": "route.ts"
-    },
-    {
-      "label": "ALLOWED_TYPES",
-      "file_type": "code",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L5",
-      "id": "upload_card_image_route_allowed_types",
-      "community": 20,
-      "norm_label": "allowed_types"
-    },
-    {
-      "label": "POST()",
-      "file_type": "code",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L8",
-      "id": "upload_card_image_route_post",
-      "community": 20,
-      "norm_label": "post()"
-    },
-    {
-      "label": "templates.ts",
-      "file_type": "code",
-      "source_file": "app/lib/templates.ts",
-      "source_location": "L1",
-      "id": "lib_templates",
-      "community": 4,
-      "norm_label": "templates.ts"
-    },
-    {
-      "label": "TEMPLATES",
-      "file_type": "code",
-      "source_file": "app/lib/templates.ts",
-      "source_location": "L1",
-      "id": "lib_templates_templates",
-      "community": 4,
-      "norm_label": "templates"
-    },
-    {
-      "label": "TemplateSlug",
-      "file_type": "code",
-      "source_file": "app/lib/templates.ts",
-      "source_location": "L64",
-      "id": "lib_templates_templateslug",
-      "community": 4,
-      "norm_label": "templateslug"
-    },
-    {
-      "label": "Template",
-      "file_type": "code",
-      "source_file": "app/lib/templates.ts",
-      "source_location": "L65",
-      "id": "lib_templates_template",
-      "community": 4,
-      "norm_label": "template"
-    },
-    {
-      "label": "getTemplate()",
-      "file_type": "code",
-      "source_file": "app/lib/templates.ts",
-      "source_location": "L67",
-      "id": "lib_templates_gettemplate",
-      "community": 4,
-      "norm_label": "gettemplate()"
-    },
-    {
-      "label": "CreateProject.tsx",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L1",
-      "id": "slug_createproject",
-      "community": 4,
-      "norm_label": "createproject.tsx"
-    },
-    {
-      "label": "Props",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L7",
-      "id": "slug_createproject_props",
-      "community": 4,
-      "norm_label": "props"
-    },
-    {
-      "label": "Step",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L11",
-      "id": "slug_createproject_step",
-      "community": 4,
-      "norm_label": "step"
-    },
-    {
-      "label": "FormState",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L13",
-      "id": "slug_createproject_formstate",
-      "community": 4,
-      "norm_label": "formstate"
-    },
-    {
-      "label": "THEMES",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L22",
-      "id": "slug_createproject_themes",
-      "community": 4,
-      "norm_label": "themes"
-    },
-    {
-      "label": "CARD_COLORS",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L29",
-      "id": "slug_createproject_card_colors",
-      "community": 4,
-      "norm_label": "card_colors"
-    },
-    {
-      "label": "CreateProject()",
-      "file_type": "code",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L40",
-      "id": "slug_createproject_createproject",
-      "community": 4,
-      "norm_label": "createproject()"
-    },
-    {
-      "label": "Root.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L1",
-      "id": "remotion_root",
-      "community": 0,
-      "norm_label": "root.tsx"
-    },
-    {
-      "label": "DEFAULT_PROPS",
-      "file_type": "code",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L10",
-      "id": "remotion_root_default_props",
-      "community": 0,
-      "norm_label": "default_props"
-    },
-    {
-      "label": "RemotionRoot()",
-      "file_type": "code",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L17",
-      "id": "remotion_root_remotionroot",
-      "community": 0,
-      "norm_label": "remotionroot()"
-    },
-    {
-      "label": "ThemeProvider.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/shared/ThemeProvider.tsx",
-      "source_location": "L1",
-      "id": "shared_themeprovider",
-      "community": 0,
-      "norm_label": "themeprovider.tsx"
-    },
-    {
-      "label": "ThemeContext",
-      "file_type": "code",
-      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_file": "package.json",
       "source_location": "L4",
-      "id": "shared_themeprovider_themecontext",
-      "community": 0,
-      "norm_label": "themecontext"
+      "id": "package_private",
+      "community": 5,
+      "norm_label": "private"
     },
     {
-      "label": "useTheme()",
+      "label": "scripts",
       "file_type": "code",
-      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_file": "package.json",
+      "source_location": "L5",
+      "id": "package_scripts",
+      "community": 5,
+      "norm_label": "scripts"
+    },
+    {
+      "label": "dev",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L6",
-      "id": "shared_themeprovider_usetheme",
-      "community": 0,
-      "norm_label": "usetheme()"
+      "id": "package_scripts_dev",
+      "community": 5,
+      "norm_label": "dev"
     },
     {
-      "label": "ThemeProvider()",
+      "label": "build",
       "file_type": "code",
-      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_file": "package.json",
+      "source_location": "L7",
+      "id": "package_scripts_build",
+      "community": 5,
+      "norm_label": "build"
+    },
+    {
+      "label": "start",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L8",
-      "id": "shared_themeprovider_themeprovider",
-      "community": 0,
-      "norm_label": "themeprovider()"
+      "id": "package_scripts_start",
+      "community": 5,
+      "norm_label": "start"
     },
     {
-      "label": "StatsCards.tsx",
+      "label": "lint",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L1",
-      "id": "templates_statscards",
-      "community": 12,
-      "norm_label": "statscards.tsx"
+      "source_file": "package.json",
+      "source_location": "L9",
+      "id": "package_scripts_lint",
+      "community": 5,
+      "norm_label": "lint"
     },
     {
-      "label": "StatsCardRow",
+      "label": "worker",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L10",
+      "id": "package_scripts_worker",
+      "community": 5,
+      "norm_label": "worker"
+    },
+    {
+      "label": "worker:dev",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L11",
+      "id": "package_scripts_worker_dev",
+      "community": 5,
+      "norm_label": "worker:dev"
+    },
+    {
+      "label": "queue:clear",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L12",
-      "id": "templates_statscards_statscardrow",
-      "community": 12,
-      "norm_label": "statscardrow"
+      "id": "package_scripts_queue_clear",
+      "community": 5,
+      "norm_label": "queue:clear"
     },
     {
-      "label": "StatsCardsProps",
+      "label": "postinstall",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L13",
+      "id": "package_scripts_postinstall",
+      "community": 5,
+      "norm_label": "postinstall"
+    },
+    {
+      "label": "dependencies",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L15",
+      "id": "package_dependencies",
+      "community": 2,
+      "norm_label": "dependencies"
+    },
+    {
+      "label": "@aws-sdk/client-s3",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L16",
+      "id": "package_dependencies_aws_sdk_client_s3",
+      "community": 2,
+      "norm_label": "@aws-sdk/client-s3"
+    },
+    {
+      "label": "@heroui/react",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L17",
+      "id": "package_dependencies_heroui_react",
+      "community": 2,
+      "norm_label": "@heroui/react"
+    },
+    {
+      "label": "@heroui/system",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L18",
+      "id": "package_dependencies_heroui_system",
+      "community": 2,
+      "norm_label": "@heroui/system"
+    },
+    {
+      "label": "@heroui/theme",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L19",
+      "id": "package_dependencies_heroui_theme",
+      "community": 2,
+      "norm_label": "@heroui/theme"
+    },
+    {
+      "label": "@heroui/tooltip",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L20",
-      "id": "templates_statscards_statscardsprops",
-      "community": 12,
-      "norm_label": "statscardsprops"
+      "id": "package_dependencies_heroui_tooltip",
+      "community": 2,
+      "norm_label": "@heroui/tooltip"
     },
     {
-      "label": "resolveHexColor()",
+      "label": "@prisma/client",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L21",
+      "id": "package_dependencies_prisma_client",
+      "community": 2,
+      "norm_label": "@prisma/client"
+    },
+    {
+      "label": "@radix-ui/react-alert-dialog",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L22",
+      "id": "package_dependencies_radix_ui_react_alert_dialog",
+      "community": 2,
+      "norm_label": "@radix-ui/react-alert-dialog"
+    },
+    {
+      "label": "@radix-ui/react-dialog",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L23",
+      "id": "package_dependencies_radix_ui_react_dialog",
+      "community": 2,
+      "norm_label": "@radix-ui/react-dialog"
+    },
+    {
+      "label": "@radix-ui/react-dropdown-menu",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L24",
+      "id": "package_dependencies_radix_ui_react_dropdown_menu",
+      "community": 2,
+      "norm_label": "@radix-ui/react-dropdown-menu"
+    },
+    {
+      "label": "@radix-ui/react-slot",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L25",
+      "id": "package_dependencies_radix_ui_react_slot",
+      "community": 2,
+      "norm_label": "@radix-ui/react-slot"
+    },
+    {
+      "label": "@remotion/cli",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L26",
+      "id": "package_dependencies_remotion_cli",
+      "community": 2,
+      "norm_label": "@remotion/cli"
+    },
+    {
+      "label": "@remotion/lambda",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L27",
+      "id": "package_dependencies_remotion_lambda",
+      "community": 2,
+      "norm_label": "@remotion/lambda"
+    },
+    {
+      "label": "@remotion/player",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L28",
+      "id": "package_dependencies_remotion_player",
+      "community": 2,
+      "norm_label": "@remotion/player"
+    },
+    {
+      "label": "@tabler/icons-react",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L29",
-      "id": "templates_statscards_resolvehexcolor",
-      "community": 12,
-      "norm_label": "resolvehexcolor()"
+      "id": "package_dependencies_tabler_icons_react",
+      "community": 2,
+      "norm_label": "@tabler/icons-react"
     },
     {
-      "label": "hexLighten()",
+      "label": "@tsparticles/engine",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L30",
+      "id": "package_dependencies_tsparticles_engine",
+      "community": 2,
+      "norm_label": "@tsparticles/engine"
+    },
+    {
+      "label": "@tsparticles/react",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L31",
+      "id": "package_dependencies_tsparticles_react",
+      "community": 2,
+      "norm_label": "@tsparticles/react"
+    },
+    {
+      "label": "@tsparticles/slim",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L32",
+      "id": "package_dependencies_tsparticles_slim",
+      "community": 2,
+      "norm_label": "@tsparticles/slim"
+    },
+    {
+      "label": "better-auth",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L33",
-      "id": "templates_statscards_hexlighten",
-      "community": 12,
-      "norm_label": "hexlighten()"
+      "id": "package_dependencies_better_auth",
+      "community": 2,
+      "norm_label": "better-auth"
     },
     {
-      "label": "hexPoints()",
+      "label": "bullmq",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L34",
+      "id": "package_dependencies_bullmq",
+      "community": 2,
+      "norm_label": "bullmq"
+    },
+    {
+      "label": "class-variance-authority",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L35",
+      "id": "package_dependencies_class_variance_authority",
+      "community": 2,
+      "norm_label": "class-variance-authority"
+    },
+    {
+      "label": "clsx",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L36",
+      "id": "package_dependencies_clsx",
+      "community": 2,
+      "norm_label": "clsx"
+    },
+    {
+      "label": "framer-motion",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L37",
+      "id": "package_dependencies_framer_motion",
+      "community": 2,
+      "norm_label": "framer-motion"
+    },
+    {
+      "label": "ioredis",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L38",
+      "id": "package_dependencies_ioredis",
+      "community": 2,
+      "norm_label": "ioredis"
+    },
+    {
+      "label": "lucide-react",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L39",
+      "id": "package_dependencies_lucide_react",
+      "community": 2,
+      "norm_label": "lucide-react"
+    },
+    {
+      "label": "motion",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L40",
+      "id": "package_dependencies_motion",
+      "community": 2,
+      "norm_label": "motion"
+    },
+    {
+      "label": "next",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L41",
-      "id": "templates_statscards_hexpoints",
-      "community": 12,
-      "norm_label": "hexpoints()"
+      "id": "package_dependencies_next",
+      "community": 2,
+      "norm_label": "next"
     },
     {
-      "label": "HexStat()",
+      "label": "next-themes",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_file": "package.json",
+      "source_location": "L42",
+      "id": "package_dependencies_next_themes",
+      "community": 2,
+      "norm_label": "next-themes"
+    },
+    {
+      "label": "prisma",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L43",
+      "id": "package_dependencies_prisma",
+      "community": 2,
+      "norm_label": "prisma"
+    },
+    {
+      "label": "react",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L44",
+      "id": "package_dependencies_react",
+      "community": 2,
+      "norm_label": "react"
+    },
+    {
+      "label": "react-dom",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L45",
+      "id": "package_dependencies_react_dom",
+      "community": 2,
+      "norm_label": "react-dom"
+    },
+    {
+      "label": "sonner",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L46",
+      "id": "package_dependencies_sonner",
+      "community": 2,
+      "norm_label": "sonner"
+    },
+    {
+      "label": "stripe",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L47",
+      "id": "package_dependencies_stripe",
+      "community": 2,
+      "norm_label": "stripe"
+    },
+    {
+      "label": "tailwind-merge",
+      "file_type": "code",
+      "source_file": "package.json",
       "source_location": "L48",
-      "id": "templates_statscards_hexstat",
-      "community": 12,
-      "norm_label": "hexstat()"
+      "id": "package_dependencies_tailwind_merge",
+      "community": 2,
+      "norm_label": "tailwind-merge"
     },
     {
-      "label": "fillEnd()",
+      "label": "xlsx",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L137",
-      "id": "templates_statscards_fillend",
-      "community": 12,
-      "norm_label": "fillend()"
+      "source_file": "package.json",
+      "source_location": "L49",
+      "id": "package_dependencies_xlsx",
+      "community": 2,
+      "norm_label": "xlsx"
     },
     {
-      "label": "calcStatsCardsDuration()",
+      "label": "devDependencies",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L142",
-      "id": "templates_statscards_calcstatscardsduration",
-      "community": 12,
-      "norm_label": "calcstatscardsduration()"
+      "source_file": "package.json",
+      "source_location": "L51",
+      "id": "package_devdependencies",
+      "community": 5,
+      "norm_label": "devdependencies"
     },
     {
-      "label": "cardEnterFrame()",
+      "label": "@eslint/eslintrc",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L153",
-      "id": "templates_statscards_cardenterframe",
-      "community": 12,
-      "norm_label": "cardenterframe()"
+      "source_file": "package.json",
+      "source_location": "L52",
+      "id": "package_devdependencies_eslint_eslintrc",
+      "community": 5,
+      "norm_label": "@eslint/eslintrc"
     },
     {
-      "label": "computeStripX()",
+      "label": "@tailwindcss/postcss",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L160",
-      "id": "templates_statscards_computestripx",
-      "community": 12,
-      "norm_label": "computestripx()"
+      "source_file": "package.json",
+      "source_location": "L53",
+      "id": "package_devdependencies_tailwindcss_postcss",
+      "community": 5,
+      "norm_label": "@tailwindcss/postcss"
     },
     {
-      "label": "StatsCardsContent()",
+      "label": "@types/ioredis",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L184",
-      "id": "templates_statscards_statscardscontent",
-      "community": 12,
-      "norm_label": "statscardscontent()"
+      "source_file": "package.json",
+      "source_location": "L54",
+      "id": "package_devdependencies_types_ioredis",
+      "community": 5,
+      "norm_label": "@types/ioredis"
     },
     {
-      "label": "StatsCards()",
+      "label": "@types/node",
       "file_type": "code",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L313",
-      "id": "templates_statscards_statscards",
-      "community": 12,
-      "norm_label": "statscards()"
+      "source_file": "package.json",
+      "source_location": "L55",
+      "id": "package_devdependencies_types_node",
+      "community": 5,
+      "norm_label": "@types/node"
+    },
+    {
+      "label": "@types/react",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L56",
+      "id": "package_devdependencies_types_react",
+      "community": 5,
+      "norm_label": "@types/react"
+    },
+    {
+      "label": "@types/react-dom",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L57",
+      "id": "package_devdependencies_types_react_dom",
+      "community": 5,
+      "norm_label": "@types/react-dom"
+    },
+    {
+      "label": "eslint",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L58",
+      "id": "package_devdependencies_eslint",
+      "community": 5,
+      "norm_label": "eslint"
+    },
+    {
+      "label": "eslint-config-next",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L59",
+      "id": "package_devdependencies_eslint_config_next",
+      "community": 5,
+      "norm_label": "eslint-config-next"
+    },
+    {
+      "label": "tailwindcss",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L60",
+      "id": "package_devdependencies_tailwindcss",
+      "community": 5,
+      "norm_label": "tailwindcss"
+    },
+    {
+      "label": "tsx",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L61",
+      "id": "package_devdependencies_tsx",
+      "community": 5,
+      "norm_label": "tsx"
+    },
+    {
+      "label": "tw-animate-css",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L62",
+      "id": "package_devdependencies_tw_animate_css",
+      "community": 5,
+      "norm_label": "tw-animate-css"
+    },
+    {
+      "label": "typescript",
+      "file_type": "code",
+      "source_file": "package.json",
+      "source_location": "L63",
+      "id": "package_devdependencies_typescript",
+      "community": 5,
+      "norm_label": "typescript"
+    },
+    {
+      "label": "clear-queue.ts",
+      "file_type": "code",
+      "source_file": "scripts/clear-queue.ts",
+      "source_location": "L1",
+      "id": "scripts_clear_queue",
+      "community": 34,
+      "norm_label": "clear-queue.ts"
+    },
+    {
+      "label": "redis",
+      "file_type": "code",
+      "source_file": "scripts/clear-queue.ts",
+      "source_location": "L4",
+      "id": "scripts_clear_queue_redis",
+      "community": 34,
+      "norm_label": "redis"
+    },
+    {
+      "label": "q",
+      "file_type": "code",
+      "source_file": "scripts/clear-queue.ts",
+      "source_location": "L9",
+      "id": "scripts_clear_queue_q",
+      "community": 34,
+      "norm_label": "q"
     },
     {
       "label": "processes.ts",
@@ -432,10 +666,748 @@
       "label": "processes()",
       "file_type": "code",
       "source_file": "app/actions/processes.ts",
-      "source_location": "L4",
+      "source_location": "L5",
       "community": 3,
       "norm_label": "processes()",
       "id": "actions_processes_processes"
+    },
+    {
+      "label": "render.ts",
+      "file_type": "code",
+      "source_file": "app/actions/render.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "render.ts",
+      "id": "actions_render"
+    },
+    {
+      "label": "getBundle()",
+      "file_type": "code",
+      "source_file": "app/actions/render.ts",
+      "source_location": "L10",
+      "community": 3,
+      "norm_label": "getbundle()",
+      "id": "actions_render_getbundle"
+    },
+    {
+      "label": "renderVideo()",
+      "file_type": "code",
+      "source_file": "app/actions/render.ts",
+      "source_location": "L31",
+      "community": 3,
+      "norm_label": "rendervideo()",
+      "id": "actions_render_rendervideo"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/active-renders/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "active_renders_route"
+    },
+    {
+      "label": "GET()",
+      "file_type": "code",
+      "source_file": "app/api/active-renders/route.ts",
+      "source_location": "L6",
+      "community": 3,
+      "norm_label": "get()",
+      "id": "active_renders_route_get"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "cancel_route"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L6",
+      "community": 3,
+      "norm_label": "post()",
+      "id": "cancel_route_post"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "pause_route"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L6",
+      "community": 3,
+      "norm_label": "post()",
+      "id": "pause_route_post"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "resume_route"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L6",
+      "community": 3,
+      "norm_label": "post()",
+      "id": "resume_route_post"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "checkout_route"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L7",
+      "community": 3,
+      "norm_label": "post()",
+      "id": "checkout_route_post"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/video-status/[projectId]/route.ts",
+      "source_location": "L1",
+      "community": 3,
+      "norm_label": "route.ts",
+      "id": "projectid_route"
+    },
+    {
+      "label": "GET()",
+      "file_type": "code",
+      "source_file": "app/api/video-status/[projectId]/route.ts",
+      "source_location": "L5",
+      "community": 3,
+      "norm_label": "get()",
+      "id": "projectid_route_get"
+    },
+    {
+      "label": "RenderProgressFloater.tsx",
+      "file_type": "code",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L1",
+      "community": 16,
+      "norm_label": "renderprogressfloater.tsx",
+      "id": "components_renderprogressfloater"
+    },
+    {
+      "label": "RenderStatus",
+      "file_type": "code",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L6",
+      "community": 16,
+      "norm_label": "renderstatus",
+      "id": "components_renderprogressfloater_renderstatus"
+    },
+    {
+      "label": "ActiveRender",
+      "file_type": "code",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L8",
+      "community": 16,
+      "norm_label": "activerender",
+      "id": "components_renderprogressfloater_activerender"
+    },
+    {
+      "label": "RenderProgressFloater()",
+      "file_type": "code",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L20",
+      "community": 16,
+      "norm_label": "renderprogressfloater()",
+      "id": "components_renderprogressfloater_renderprogressfloater"
+    },
+    {
+      "label": "RenderItem()",
+      "file_type": "code",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L163",
+      "community": 16,
+      "norm_label": "renderitem()",
+      "id": "components_renderprogressfloater_renderitem"
+    },
+    {
+      "label": "layout.tsx",
+      "file_type": "code",
+      "source_file": "app/layout.tsx",
+      "source_location": "L1",
+      "community": 16,
+      "norm_label": "layout.tsx",
+      "id": "app_layout"
+    },
+    {
+      "label": "syne",
+      "file_type": "code",
+      "source_file": "app/layout.tsx",
+      "source_location": "L7",
+      "community": 16,
+      "norm_label": "syne",
+      "id": "app_layout_syne"
+    },
+    {
+      "label": "jetbrainsMono",
+      "file_type": "code",
+      "source_file": "app/layout.tsx",
+      "source_location": "L13",
+      "community": 16,
+      "norm_label": "jetbrainsmono",
+      "id": "app_layout_jetbrainsmono"
+    },
+    {
+      "label": "metadata",
+      "file_type": "code",
+      "source_file": "app/layout.tsx",
+      "source_location": "L20",
+      "community": 16,
+      "norm_label": "metadata",
+      "id": "app_layout_metadata"
+    },
+    {
+      "label": "RootLayout()",
+      "file_type": "code",
+      "source_file": "app/layout.tsx",
+      "source_location": "L26",
+      "community": 16,
+      "norm_label": "rootlayout()",
+      "id": "app_layout_rootlayout"
+    },
+    {
+      "label": "CreateProject.tsx",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L1",
+      "community": 4,
+      "norm_label": "createproject.tsx",
+      "id": "slug_createproject"
+    },
+    {
+      "label": "Props",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L9",
+      "community": 4,
+      "norm_label": "props",
+      "id": "slug_createproject_props"
+    },
+    {
+      "label": "Step",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L13",
+      "community": 4,
+      "norm_label": "step",
+      "id": "slug_createproject_step"
+    },
+    {
+      "label": "FormState",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L15",
+      "community": 4,
+      "norm_label": "formstate",
+      "id": "slug_createproject_formstate"
+    },
+    {
+      "label": "EditableRow",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L24",
+      "community": 4,
+      "norm_label": "editablerow",
+      "id": "slug_createproject_editablerow"
+    },
+    {
+      "label": "THEMES",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L34",
+      "community": 4,
+      "norm_label": "themes",
+      "id": "slug_createproject_themes"
+    },
+    {
+      "label": "CARD_COLORS",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L40",
+      "community": 4,
+      "norm_label": "card_colors",
+      "id": "slug_createproject_card_colors"
+    },
+    {
+      "label": "emptyRow()",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L50",
+      "community": 4,
+      "norm_label": "emptyrow()",
+      "id": "slug_createproject_emptyrow"
+    },
+    {
+      "label": "CreateProject()",
+      "file_type": "code",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L52",
+      "community": 4,
+      "norm_label": "createproject()",
+      "id": "slug_createproject_createproject"
+    },
+    {
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L1",
+      "community": 18,
+      "norm_label": "page.tsx",
+      "id": "status_page"
+    },
+    {
+      "label": "Status",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L6",
+      "community": 18,
+      "norm_label": "status",
+      "id": "status_page_status"
+    },
+    {
+      "label": "STEP_ORDER",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L8",
+      "community": 18,
+      "norm_label": "step_order",
+      "id": "status_page_step_order"
+    },
+    {
+      "label": "STATUS_LABELS",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L10",
+      "community": 18,
+      "norm_label": "status_labels",
+      "id": "status_page_status_labels"
+    },
+    {
+      "label": "TERMINAL",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L21",
+      "community": 18,
+      "norm_label": "terminal",
+      "id": "status_page_terminal"
+    },
+    {
+      "label": "StatusPage()",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L23",
+      "community": 18,
+      "norm_label": "statuspage()",
+      "id": "status_page_statuspage"
+    },
+    {
+      "label": "TerminalState()",
+      "file_type": "code",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L394",
+      "community": 18,
+      "norm_label": "terminalstate()",
+      "id": "status_page_terminalstate"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L1",
+      "community": 4,
+      "norm_label": "route.ts",
+      "id": "projects_route"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L6",
+      "community": 4,
+      "norm_label": "post()",
+      "id": "projects_route_post"
+    },
+    {
+      "label": "templates.ts",
+      "file_type": "code",
+      "source_file": "app/lib/templates.ts",
+      "source_location": "L1",
+      "community": 4,
+      "norm_label": "templates.ts",
+      "id": "lib_templates"
+    },
+    {
+      "label": "TEMPLATES",
+      "file_type": "code",
+      "source_file": "app/lib/templates.ts",
+      "source_location": "L1",
+      "community": 4,
+      "norm_label": "templates",
+      "id": "lib_templates_templates"
+    },
+    {
+      "label": "TemplateSlug",
+      "file_type": "code",
+      "source_file": "app/lib/templates.ts",
+      "source_location": "L14",
+      "community": 4,
+      "norm_label": "templateslug",
+      "id": "lib_templates_templateslug"
+    },
+    {
+      "label": "Template",
+      "file_type": "code",
+      "source_file": "app/lib/templates.ts",
+      "source_location": "L15",
+      "community": 4,
+      "norm_label": "template",
+      "id": "lib_templates_template"
+    },
+    {
+      "label": "getTemplate()",
+      "file_type": "code",
+      "source_file": "app/lib/templates.ts",
+      "source_location": "L17",
+      "community": 4,
+      "norm_label": "gettemplate()",
+      "id": "lib_templates_gettemplate"
+    },
+    {
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "app/page.tsx",
+      "source_location": "L1",
+      "community": 19,
+      "norm_label": "page.tsx",
+      "id": "app_page"
+    },
+    {
+      "label": "TICKER_ITEMS",
+      "file_type": "code",
+      "source_file": "app/page.tsx",
+      "source_location": "L3",
+      "community": 19,
+      "norm_label": "ticker_items",
+      "id": "app_page_ticker_items"
+    },
+    {
+      "label": "TEMPLATE_PILLS",
+      "file_type": "code",
+      "source_file": "app/page.tsx",
+      "source_location": "L9",
+      "community": 19,
+      "norm_label": "template_pills",
+      "id": "app_page_template_pills"
+    },
+    {
+      "label": "LandingPage()",
+      "file_type": "code",
+      "source_file": "app/page.tsx",
+      "source_location": "L13",
+      "community": 19,
+      "norm_label": "landingpage()",
+      "id": "app_page_landingpage"
+    },
+    {
+      "label": "Root.tsx",
+      "file_type": "code",
+      "source_file": "app/remotion/Root.tsx",
+      "source_location": "L1",
+      "community": 12,
+      "norm_label": "root.tsx",
+      "id": "remotion_root"
+    },
+    {
+      "label": "DEFAULT_PROPS",
+      "file_type": "code",
+      "source_file": "app/remotion/Root.tsx",
+      "source_location": "L5",
+      "community": 12,
+      "norm_label": "default_props",
+      "id": "remotion_root_default_props"
+    },
+    {
+      "label": "RemotionRoot()",
+      "file_type": "code",
+      "source_file": "app/remotion/Root.tsx",
+      "source_location": "L12",
+      "community": 12,
+      "norm_label": "remotionroot()",
+      "id": "remotion_root_remotionroot"
+    },
+    {
+      "label": "StatsCards.tsx",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L1",
+      "community": 12,
+      "norm_label": "statscards.tsx",
+      "id": "templates_statscards"
+    },
+    {
+      "label": "StatsCardRow",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L13",
+      "community": 12,
+      "norm_label": "statscardrow",
+      "id": "templates_statscards_statscardrow"
+    },
+    {
+      "label": "StatsCardsProps",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L21",
+      "community": 12,
+      "norm_label": "statscardsprops",
+      "id": "templates_statscards_statscardsprops"
+    },
+    {
+      "label": "resolveAccent()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L30",
+      "community": 12,
+      "norm_label": "resolveaccent()",
+      "id": "templates_statscards_resolveaccent"
+    },
+    {
+      "label": "hexLighten()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L35",
+      "community": 12,
+      "norm_label": "hexlighten()",
+      "id": "templates_statscards_hexlighten"
+    },
+    {
+      "label": "hexPoints()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L45",
+      "community": 12,
+      "norm_label": "hexpoints()",
+      "id": "templates_statscards_hexpoints"
+    },
+    {
+      "label": "animateStat()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L54",
+      "community": 12,
+      "norm_label": "animatestat()",
+      "id": "templates_statscards_animatestat"
+    },
+    {
+      "label": "getLayout()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L93",
+      "community": 12,
+      "norm_label": "getlayout()",
+      "id": "templates_statscards_getlayout"
+    },
+    {
+      "label": "fillEndFn()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L99",
+      "community": 12,
+      "norm_label": "fillendfn()",
+      "id": "templates_statscards_fillendfn"
+    },
+    {
+      "label": "calcStatsCardsDuration()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L103",
+      "community": 12,
+      "norm_label": "calcstatscardsduration()",
+      "id": "templates_statscards_calcstatscardsduration"
+    },
+    {
+      "label": "cardEnterFrame()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L117",
+      "community": 12,
+      "norm_label": "cardenterframe()",
+      "id": "templates_statscards_cardenterframe"
+    },
+    {
+      "label": "computeStripX()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L123",
+      "community": 12,
+      "norm_label": "computestripx()",
+      "id": "templates_statscards_computestripx"
+    },
+    {
+      "label": "HexStat()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L149",
+      "community": 12,
+      "norm_label": "hexstat()",
+      "id": "templates_statscards_hexstat"
+    },
+    {
+      "label": "TitleIntro()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L234",
+      "community": 12,
+      "norm_label": "titleintro()",
+      "id": "templates_statscards_titleintro"
+    },
+    {
+      "label": "StatsCardsContent()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L284",
+      "community": 12,
+      "norm_label": "statscardscontent()",
+      "id": "templates_statscards_statscardscontent"
+    },
+    {
+      "label": "StatsCards()",
+      "file_type": "code",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L439",
+      "community": 12,
+      "norm_label": "statscards()",
+      "id": "templates_statscards_statscards"
+    },
+    {
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L1",
+      "community": 4,
+      "norm_label": "page.tsx",
+      "id": "templates_page"
+    },
+    {
+      "label": "StatsCardsViz()",
+      "file_type": "code",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L35",
+      "community": 4,
+      "norm_label": "statscardsviz()",
+      "id": "templates_page_statscardsviz"
+    },
+    {
+      "label": "VIZ_MAP",
+      "file_type": "code",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L118",
+      "community": 4,
+      "norm_label": "viz_map",
+      "id": "templates_page_viz_map"
+    },
+    {
+      "label": "TemplatesPage()",
+      "file_type": "code",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L122",
+      "community": 4,
+      "norm_label": "templatespage()",
+      "id": "templates_page_templatespage"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L1",
+      "community": 20,
+      "norm_label": "route.ts",
+      "id": "upload_card_image_route"
+    },
+    {
+      "label": "ALLOWED_TYPES",
+      "file_type": "code",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L5",
+      "community": 20,
+      "norm_label": "allowed_types",
+      "id": "upload_card_image_route_allowed_types"
+    },
+    {
+      "label": "POST()",
+      "file_type": "code",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L8",
+      "community": 20,
+      "norm_label": "post()",
+      "id": "upload_card_image_route_post"
+    },
+    {
+      "label": "ThemeProvider.tsx",
+      "file_type": "code",
+      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_location": "L1",
+      "community": 0,
+      "norm_label": "themeprovider.tsx",
+      "id": "shared_themeprovider"
+    },
+    {
+      "label": "ThemeContext",
+      "file_type": "code",
+      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_location": "L4",
+      "community": 0,
+      "norm_label": "themecontext",
+      "id": "shared_themeprovider_themecontext"
+    },
+    {
+      "label": "useTheme()",
+      "file_type": "code",
+      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_location": "L6",
+      "community": 0,
+      "norm_label": "usetheme()",
+      "id": "shared_themeprovider_usetheme"
+    },
+    {
+      "label": "ThemeProvider()",
+      "file_type": "code",
+      "source_file": "app/remotion/shared/ThemeProvider.tsx",
+      "source_location": "L8",
+      "community": 0,
+      "norm_label": "themeprovider()",
+      "id": "shared_themeprovider_themeprovider"
     },
     {
       "label": "route.ts",
@@ -503,42 +1475,6 @@
     {
       "label": "route.ts",
       "file_type": "code",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L1",
-      "community": 4,
-      "norm_label": "route.ts",
-      "id": "projects_route"
-    },
-    {
-      "label": "POST()",
-      "file_type": "code",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L6",
-      "community": 4,
-      "norm_label": "post()",
-      "id": "projects_route_post"
-    },
-    {
-      "label": "route.ts",
-      "file_type": "code",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L1",
-      "community": 3,
-      "norm_label": "route.ts",
-      "id": "checkout_route"
-    },
-    {
-      "label": "POST()",
-      "file_type": "code",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L7",
-      "community": 3,
-      "norm_label": "post()",
-      "id": "checkout_route_post"
-    },
-    {
-      "label": "route.ts",
-      "file_type": "code",
       "source_file": "app/api/stripe/webhook/route.ts",
       "source_location": "L1",
       "community": 3,
@@ -582,24 +1518,6 @@
       "id": "validate_sheet_route_post"
     },
     {
-      "label": "route.ts",
-      "file_type": "code",
-      "source_file": "app/api/video-status/[projectId]/route.ts",
-      "source_location": "L1",
-      "community": 3,
-      "norm_label": "route.ts",
-      "id": "app_api_video_status_projectid_route_ts_projectid_route"
-    },
-    {
-      "label": "GET()",
-      "file_type": "code",
-      "source_file": "app/api/video-status/[projectId]/route.ts",
-      "source_location": "L4",
-      "community": 3,
-      "norm_label": "get()",
-      "id": "app_api_video_status_projectid_route_ts_projectid_route_get"
-    },
-    {
       "label": "page.tsx",
       "file_type": "code",
       "source_file": "app/dashboard/page.tsx",
@@ -625,51 +1543,6 @@
       "community": 4,
       "norm_label": "dashboardpage()",
       "id": "dashboard_page_dashboardpage"
-    },
-    {
-      "label": "layout.tsx",
-      "file_type": "code",
-      "source_file": "app/layout.tsx",
-      "source_location": "L1",
-      "community": 16,
-      "norm_label": "layout.tsx",
-      "id": "app_layout"
-    },
-    {
-      "label": "syne",
-      "file_type": "code",
-      "source_file": "app/layout.tsx",
-      "source_location": "L6",
-      "community": 16,
-      "norm_label": "syne",
-      "id": "app_layout_syne"
-    },
-    {
-      "label": "jetbrainsMono",
-      "file_type": "code",
-      "source_file": "app/layout.tsx",
-      "source_location": "L12",
-      "community": 16,
-      "norm_label": "jetbrainsmono",
-      "id": "app_layout_jetbrainsmono"
-    },
-    {
-      "label": "metadata",
-      "file_type": "code",
-      "source_file": "app/layout.tsx",
-      "source_location": "L19",
-      "community": 16,
-      "norm_label": "metadata",
-      "id": "app_layout_metadata"
-    },
-    {
-      "label": "RootLayout()",
-      "file_type": "code",
-      "source_file": "app/layout.tsx",
-      "source_location": "L25",
-      "community": 16,
-      "norm_label": "rootlayout()",
-      "id": "app_layout_rootlayout"
     },
     {
       "label": "auth-client.ts",
@@ -899,42 +1772,6 @@
     {
       "label": "page.tsx",
       "file_type": "code",
-      "source_file": "app/page.tsx",
-      "source_location": "L1",
-      "community": 19,
-      "norm_label": "page.tsx",
-      "id": "app_page"
-    },
-    {
-      "label": "TICKER_ITEMS",
-      "file_type": "code",
-      "source_file": "app/page.tsx",
-      "source_location": "L3",
-      "community": 19,
-      "norm_label": "ticker_items",
-      "id": "app_page_ticker_items"
-    },
-    {
-      "label": "TEMPLATE_PILLS",
-      "file_type": "code",
-      "source_file": "app/page.tsx",
-      "source_location": "L10",
-      "community": 19,
-      "norm_label": "template_pills",
-      "id": "app_page_template_pills"
-    },
-    {
-      "label": "LandingPage()",
-      "file_type": "code",
-      "source_file": "app/page.tsx",
-      "source_location": "L18",
-      "community": 19,
-      "norm_label": "landingpage()",
-      "id": "app_page_landingpage"
-    },
-    {
-      "label": "page.tsx",
-      "file_type": "code",
       "source_file": "app/projects/[id]/page.tsx",
       "source_location": "L1",
       "community": 4,
@@ -951,56 +1788,11 @@
       "id": "id_page_projectdetailpage"
     },
     {
-      "label": "page.tsx",
-      "file_type": "code",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L1",
-      "community": 18,
-      "norm_label": "page.tsx",
-      "id": "status_page"
-    },
-    {
-      "label": "Status",
-      "file_type": "code",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L6",
-      "community": 18,
-      "norm_label": "status",
-      "id": "status_page_status"
-    },
-    {
-      "label": "STEP_ORDER",
-      "file_type": "code",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L8",
-      "community": 18,
-      "norm_label": "step_order",
-      "id": "status_page_step_order"
-    },
-    {
-      "label": "STATUS_LABELS",
-      "file_type": "code",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L10",
-      "community": 18,
-      "norm_label": "status_labels",
-      "id": "status_page_status_labels"
-    },
-    {
-      "label": "StatusPage()",
-      "file_type": "code",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L19",
-      "community": 18,
-      "norm_label": "statuspage()",
-      "id": "status_page_statuspage"
-    },
-    {
       "label": "index.tsx",
       "file_type": "code",
       "source_file": "app/remotion/index.tsx",
       "source_location": "L1",
-      "community": 0,
+      "community": 12,
       "norm_label": "index.tsx",
       "id": "remotion_index"
     },
@@ -1021,249 +1813,6 @@
       "community": 0,
       "norm_label": "aspectratiowrapper()",
       "id": "shared_aspectratiowrapper_aspectratiowrapper"
-    },
-    {
-      "label": "BarChartRace.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L1",
-      "community": 0,
-      "norm_label": "barchartrace.tsx",
-      "id": "templates_barchartrace"
-    },
-    {
-      "label": "BarChartRaceRow",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L5",
-      "community": 0,
-      "norm_label": "barchartracerow",
-      "id": "templates_barchartrace_barchartracerow"
-    },
-    {
-      "label": "BarChartRaceProps",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L7",
-      "community": 0,
-      "norm_label": "barchartraceprops",
-      "id": "templates_barchartrace_barchartraceprops"
-    },
-    {
-      "label": "BarChartRaceContent()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L14",
-      "community": 0,
-      "norm_label": "barchartracecontent()",
-      "id": "templates_barchartrace_barchartracecontent"
-    },
-    {
-      "label": "BarChartRace()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L150",
-      "community": 0,
-      "norm_label": "barchartrace()",
-      "id": "templates_barchartrace_barchartrace"
-    },
-    {
-      "label": "Comparison.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L1",
-      "community": 0,
-      "norm_label": "comparison.tsx",
-      "id": "templates_comparison"
-    },
-    {
-      "label": "ComparisonRow",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L5",
-      "community": 0,
-      "norm_label": "comparisonrow",
-      "id": "templates_comparison_comparisonrow"
-    },
-    {
-      "label": "ComparisonProps",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L7",
-      "community": 0,
-      "norm_label": "comparisonprops",
-      "id": "templates_comparison_comparisonprops"
-    },
-    {
-      "label": "METRIC_COLORS",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L14",
-      "community": 0,
-      "norm_label": "metric_colors",
-      "id": "templates_comparison_metric_colors"
-    },
-    {
-      "label": "METRIC_LABELS",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L15",
-      "community": 0,
-      "norm_label": "metric_labels",
-      "id": "templates_comparison_metric_labels"
-    },
-    {
-      "label": "ComparisonContent()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L17",
-      "community": 0,
-      "norm_label": "comparisoncontent()",
-      "id": "templates_comparison_comparisoncontent"
-    },
-    {
-      "label": "Comparison()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L123",
-      "community": 0,
-      "norm_label": "comparison()",
-      "id": "templates_comparison_comparison"
-    },
-    {
-      "label": "Leaderboard.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L1",
-      "community": 0,
-      "norm_label": "leaderboard.tsx",
-      "id": "templates_leaderboard"
-    },
-    {
-      "label": "LeaderboardRow",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L5",
-      "community": 0,
-      "norm_label": "leaderboardrow",
-      "id": "templates_leaderboard_leaderboardrow"
-    },
-    {
-      "label": "LeaderboardProps",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L7",
-      "community": 0,
-      "norm_label": "leaderboardprops",
-      "id": "templates_leaderboard_leaderboardprops"
-    },
-    {
-      "label": "LeaderboardContent()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L14",
-      "community": 0,
-      "norm_label": "leaderboardcontent()",
-      "id": "templates_leaderboard_leaderboardcontent"
-    },
-    {
-      "label": "Leaderboard()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L126",
-      "community": 0,
-      "norm_label": "leaderboard()",
-      "id": "templates_leaderboard_leaderboard"
-    },
-    {
-      "label": "Ranking.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L1",
-      "community": 0,
-      "norm_label": "ranking.tsx",
-      "id": "templates_ranking"
-    },
-    {
-      "label": "RankingRow",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L5",
-      "community": 0,
-      "norm_label": "rankingrow",
-      "id": "templates_ranking_rankingrow"
-    },
-    {
-      "label": "RankingProps",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L7",
-      "community": 0,
-      "norm_label": "rankingprops",
-      "id": "templates_ranking_rankingprops"
-    },
-    {
-      "label": "RankingContent()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L17",
-      "community": 0,
-      "norm_label": "rankingcontent()",
-      "id": "templates_ranking_rankingcontent"
-    },
-    {
-      "label": "Ranking()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L136",
-      "community": 0,
-      "norm_label": "ranking()",
-      "id": "templates_ranking_ranking"
-    },
-    {
-      "label": "Timeline.tsx",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L1",
-      "community": 0,
-      "norm_label": "timeline.tsx",
-      "id": "templates_timeline"
-    },
-    {
-      "label": "TimelineRow",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L5",
-      "community": 0,
-      "norm_label": "timelinerow",
-      "id": "templates_timeline_timelinerow"
-    },
-    {
-      "label": "TimelineProps",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L7",
-      "community": 0,
-      "norm_label": "timelineprops",
-      "id": "templates_timeline_timelineprops"
-    },
-    {
-      "label": "TimelineContent()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L17",
-      "community": 0,
-      "norm_label": "timelinecontent()",
-      "id": "templates_timeline_timelinecontent"
-    },
-    {
-      "label": "Timeline()",
-      "file_type": "code",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L139",
-      "community": 0,
-      "norm_label": "timeline()",
-      "id": "templates_timeline_timeline"
     },
     {
       "label": "page.tsx",
@@ -1300,78 +1849,6 @@
       "community": 14,
       "norm_label": "signuppage()",
       "id": "sign_up_page_signuppage"
-    },
-    {
-      "label": "page.tsx",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L1",
-      "community": 4,
-      "norm_label": "page.tsx",
-      "id": "templates_page"
-    },
-    {
-      "label": "RankingViz()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L58",
-      "community": 4,
-      "norm_label": "rankingviz()",
-      "id": "templates_page_rankingviz"
-    },
-    {
-      "label": "LeaderboardViz()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L102",
-      "community": 4,
-      "norm_label": "leaderboardviz()",
-      "id": "templates_page_leaderboardviz"
-    },
-    {
-      "label": "ComparisonViz()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L141",
-      "community": 4,
-      "norm_label": "comparisonviz()",
-      "id": "templates_page_comparisonviz"
-    },
-    {
-      "label": "BarChartRaceViz()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L170",
-      "community": 4,
-      "norm_label": "barchartraceviz()",
-      "id": "templates_page_barchartraceviz"
-    },
-    {
-      "label": "TimelineViz()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L196",
-      "community": 4,
-      "norm_label": "timelineviz()",
-      "id": "templates_page_timelineviz"
-    },
-    {
-      "label": "VIZ_MAP",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L236",
-      "community": 4,
-      "norm_label": "viz_map",
-      "id": "templates_page_viz_map"
-    },
-    {
-      "label": "TemplatesPage()",
-      "file_type": "code",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L244",
-      "community": 4,
-      "norm_label": "templatespage()",
-      "id": "templates_page_templatespage"
     },
     {
       "label": "components.json",
@@ -2310,546 +2787,6 @@
       "id": "next_config_nextconfig"
     },
     {
-      "label": "package.json",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L1",
-      "community": 5,
-      "norm_label": "package.json",
-      "id": "package"
-    },
-    {
-      "label": "name",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L2",
-      "community": 5,
-      "norm_label": "name",
-      "id": "package_name"
-    },
-    {
-      "label": "version",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L3",
-      "community": 5,
-      "norm_label": "version",
-      "id": "package_version"
-    },
-    {
-      "label": "private",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L4",
-      "community": 5,
-      "norm_label": "private",
-      "id": "package_private"
-    },
-    {
-      "label": "scripts",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L5",
-      "community": 5,
-      "norm_label": "scripts",
-      "id": "package_scripts"
-    },
-    {
-      "label": "dev",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L6",
-      "community": 5,
-      "norm_label": "dev",
-      "id": "package_scripts_dev"
-    },
-    {
-      "label": "build",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L7",
-      "community": 5,
-      "norm_label": "build",
-      "id": "package_scripts_build"
-    },
-    {
-      "label": "start",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L8",
-      "community": 5,
-      "norm_label": "start",
-      "id": "package_scripts_start"
-    },
-    {
-      "label": "lint",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L9",
-      "community": 5,
-      "norm_label": "lint",
-      "id": "package_scripts_lint"
-    },
-    {
-      "label": "worker",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L10",
-      "community": 5,
-      "norm_label": "worker",
-      "id": "package_scripts_worker"
-    },
-    {
-      "label": "worker:dev",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L11",
-      "community": 5,
-      "norm_label": "worker:dev",
-      "id": "package_scripts_worker_dev"
-    },
-    {
-      "label": "postinstall",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L12",
-      "community": 5,
-      "norm_label": "postinstall",
-      "id": "package_scripts_postinstall"
-    },
-    {
-      "label": "dependencies",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L14",
-      "community": 2,
-      "norm_label": "dependencies",
-      "id": "package_dependencies"
-    },
-    {
-      "label": "@aws-sdk/client-s3",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L15",
-      "community": 2,
-      "norm_label": "@aws-sdk/client-s3",
-      "id": "package_dependencies_aws_sdk_client_s3"
-    },
-    {
-      "label": "@heroui/react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L16",
-      "community": 2,
-      "norm_label": "@heroui/react",
-      "id": "package_dependencies_heroui_react"
-    },
-    {
-      "label": "@heroui/system",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L17",
-      "community": 2,
-      "norm_label": "@heroui/system",
-      "id": "package_dependencies_heroui_system"
-    },
-    {
-      "label": "@heroui/theme",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L18",
-      "community": 2,
-      "norm_label": "@heroui/theme",
-      "id": "package_dependencies_heroui_theme"
-    },
-    {
-      "label": "@heroui/tooltip",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L19",
-      "community": 2,
-      "norm_label": "@heroui/tooltip",
-      "id": "package_dependencies_heroui_tooltip"
-    },
-    {
-      "label": "@prisma/client",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L20",
-      "community": 2,
-      "norm_label": "@prisma/client",
-      "id": "package_dependencies_prisma_client"
-    },
-    {
-      "label": "@radix-ui/react-alert-dialog",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L21",
-      "community": 2,
-      "norm_label": "@radix-ui/react-alert-dialog",
-      "id": "package_dependencies_radix_ui_react_alert_dialog"
-    },
-    {
-      "label": "@radix-ui/react-dialog",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L22",
-      "community": 2,
-      "norm_label": "@radix-ui/react-dialog",
-      "id": "package_dependencies_radix_ui_react_dialog"
-    },
-    {
-      "label": "@radix-ui/react-dropdown-menu",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L23",
-      "community": 2,
-      "norm_label": "@radix-ui/react-dropdown-menu",
-      "id": "package_dependencies_radix_ui_react_dropdown_menu"
-    },
-    {
-      "label": "@radix-ui/react-slot",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L24",
-      "community": 2,
-      "norm_label": "@radix-ui/react-slot",
-      "id": "package_dependencies_radix_ui_react_slot"
-    },
-    {
-      "label": "@remotion/cli",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L25",
-      "community": 2,
-      "norm_label": "@remotion/cli",
-      "id": "package_dependencies_remotion_cli"
-    },
-    {
-      "label": "@remotion/lambda",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L26",
-      "community": 2,
-      "norm_label": "@remotion/lambda",
-      "id": "package_dependencies_remotion_lambda"
-    },
-    {
-      "label": "@remotion/player",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L27",
-      "community": 2,
-      "norm_label": "@remotion/player",
-      "id": "package_dependencies_remotion_player"
-    },
-    {
-      "label": "@tabler/icons-react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L28",
-      "community": 2,
-      "norm_label": "@tabler/icons-react",
-      "id": "package_dependencies_tabler_icons_react"
-    },
-    {
-      "label": "@tsparticles/engine",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L29",
-      "community": 2,
-      "norm_label": "@tsparticles/engine",
-      "id": "package_dependencies_tsparticles_engine"
-    },
-    {
-      "label": "@tsparticles/react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L30",
-      "community": 2,
-      "norm_label": "@tsparticles/react",
-      "id": "package_dependencies_tsparticles_react"
-    },
-    {
-      "label": "@tsparticles/slim",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L31",
-      "community": 2,
-      "norm_label": "@tsparticles/slim",
-      "id": "package_dependencies_tsparticles_slim"
-    },
-    {
-      "label": "better-auth",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L32",
-      "community": 2,
-      "norm_label": "better-auth",
-      "id": "package_dependencies_better_auth"
-    },
-    {
-      "label": "bullmq",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L33",
-      "community": 2,
-      "norm_label": "bullmq",
-      "id": "package_dependencies_bullmq"
-    },
-    {
-      "label": "class-variance-authority",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L34",
-      "community": 2,
-      "norm_label": "class-variance-authority",
-      "id": "package_dependencies_class_variance_authority"
-    },
-    {
-      "label": "clsx",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L35",
-      "community": 2,
-      "norm_label": "clsx",
-      "id": "package_dependencies_clsx"
-    },
-    {
-      "label": "framer-motion",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L36",
-      "community": 2,
-      "norm_label": "framer-motion",
-      "id": "package_dependencies_framer_motion"
-    },
-    {
-      "label": "ioredis",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L37",
-      "community": 2,
-      "norm_label": "ioredis",
-      "id": "package_dependencies_ioredis"
-    },
-    {
-      "label": "lucide-react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L38",
-      "community": 2,
-      "norm_label": "lucide-react",
-      "id": "package_dependencies_lucide_react"
-    },
-    {
-      "label": "motion",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L39",
-      "community": 2,
-      "norm_label": "motion",
-      "id": "package_dependencies_motion"
-    },
-    {
-      "label": "next",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L40",
-      "community": 2,
-      "norm_label": "next",
-      "id": "package_dependencies_next"
-    },
-    {
-      "label": "next-themes",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L41",
-      "community": 2,
-      "norm_label": "next-themes",
-      "id": "package_dependencies_next_themes"
-    },
-    {
-      "label": "prisma",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L42",
-      "community": 2,
-      "norm_label": "prisma",
-      "id": "package_dependencies_prisma"
-    },
-    {
-      "label": "react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L43",
-      "community": 2,
-      "norm_label": "react",
-      "id": "package_dependencies_react"
-    },
-    {
-      "label": "react-dom",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L44",
-      "community": 2,
-      "norm_label": "react-dom",
-      "id": "package_dependencies_react_dom"
-    },
-    {
-      "label": "sonner",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L45",
-      "community": 2,
-      "norm_label": "sonner",
-      "id": "package_dependencies_sonner"
-    },
-    {
-      "label": "stripe",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L46",
-      "community": 2,
-      "norm_label": "stripe",
-      "id": "package_dependencies_stripe"
-    },
-    {
-      "label": "tailwind-merge",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L47",
-      "community": 2,
-      "norm_label": "tailwind-merge",
-      "id": "package_dependencies_tailwind_merge"
-    },
-    {
-      "label": "xlsx",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L48",
-      "community": 2,
-      "norm_label": "xlsx",
-      "id": "package_dependencies_xlsx"
-    },
-    {
-      "label": "devDependencies",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L50",
-      "community": 5,
-      "norm_label": "devdependencies",
-      "id": "package_devdependencies"
-    },
-    {
-      "label": "@eslint/eslintrc",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L51",
-      "community": 5,
-      "norm_label": "@eslint/eslintrc",
-      "id": "package_devdependencies_eslint_eslintrc"
-    },
-    {
-      "label": "@tailwindcss/postcss",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L52",
-      "community": 5,
-      "norm_label": "@tailwindcss/postcss",
-      "id": "package_devdependencies_tailwindcss_postcss"
-    },
-    {
-      "label": "@types/ioredis",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L53",
-      "community": 5,
-      "norm_label": "@types/ioredis",
-      "id": "package_devdependencies_types_ioredis"
-    },
-    {
-      "label": "@types/node",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L54",
-      "community": 5,
-      "norm_label": "@types/node",
-      "id": "package_devdependencies_types_node"
-    },
-    {
-      "label": "@types/react",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L55",
-      "community": 5,
-      "norm_label": "@types/react",
-      "id": "package_devdependencies_types_react"
-    },
-    {
-      "label": "@types/react-dom",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L56",
-      "community": 5,
-      "norm_label": "@types/react-dom",
-      "id": "package_devdependencies_types_react_dom"
-    },
-    {
-      "label": "eslint",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L57",
-      "community": 5,
-      "norm_label": "eslint",
-      "id": "package_devdependencies_eslint"
-    },
-    {
-      "label": "eslint-config-next",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L58",
-      "community": 5,
-      "norm_label": "eslint-config-next",
-      "id": "package_devdependencies_eslint_config_next"
-    },
-    {
-      "label": "tailwindcss",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L59",
-      "community": 5,
-      "norm_label": "tailwindcss",
-      "id": "package_devdependencies_tailwindcss"
-    },
-    {
-      "label": "tsx",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L60",
-      "community": 5,
-      "norm_label": "tsx",
-      "id": "package_devdependencies_tsx"
-    },
-    {
-      "label": "tw-animate-css",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L61",
-      "community": 5,
-      "norm_label": "tw-animate-css",
-      "id": "package_devdependencies_tw_animate_css"
-    },
-    {
-      "label": "typescript",
-      "file_type": "code",
-      "source_file": "package.json",
-      "source_location": "L62",
-      "community": 5,
-      "norm_label": "typescript",
-      "id": "package_devdependencies_typescript"
-    },
-    {
       "label": "postcss.config.mjs",
       "file_type": "code",
       "source_file": "postcss.config.mjs",
@@ -3729,6 +3666,636 @@
   ],
   "links": [
     {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_dependencies"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L50",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_devdependencies"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_name"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_private"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_scripts"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package",
+      "target": "package_version"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L7",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_build"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_dev"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L9",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_lint"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L12",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_postinstall"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_queue_clear",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L8",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_start"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L10",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_worker"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L11",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_scripts",
+      "target": "package_scripts_worker_dev"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L15",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_aws_sdk_client_s3"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L32",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_better_auth"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L33",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_bullmq"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L34",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_class_variance_authority"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L35",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_clsx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L36",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_framer_motion"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_heroui_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L17",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_heroui_system"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L18",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_heroui_theme"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L19",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_heroui_tooltip"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L37",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_ioredis"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L38",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_lucide_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L39",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_motion"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L40",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_next"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L41",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_next_themes"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L42",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_prisma"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L20",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_prisma_client"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L21",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_radix_ui_react_alert_dialog"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L22",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_radix_ui_react_dialog"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L23",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_radix_ui_react_dropdown_menu"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L24",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_radix_ui_react_slot"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L43",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L44",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_react_dom"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L25",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_remotion_cli"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L26",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_remotion_lambda"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L27",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_remotion_player"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L45",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_sonner"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L46",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_stripe"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L28",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_tabler_icons_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L47",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_tailwind_merge"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L29",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_tsparticles_engine"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L30",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_tsparticles_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L31",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_tsparticles_slim"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L48",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_dependencies",
+      "target": "package_dependencies_xlsx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L57",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_eslint"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L58",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_eslint_config_next"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L51",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_eslint_eslintrc"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L59",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_tailwindcss"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L52",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_tailwindcss_postcss"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L60",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_tsx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L61",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_tw_animate_css"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L53",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_types_ioredis"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L54",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_types_node"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L55",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_types_react"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L56",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_types_react_dom"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "package.json",
+      "source_location": "L62",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "package_devdependencies",
+      "target": "package_devdependencies_typescript"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/clear-queue.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "scripts_clear_queue",
+      "target": "scripts_clear_queue_q",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/clear-queue.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "scripts_clear_queue",
+      "target": "scripts_clear_queue_redis",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/actions/processes.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "actions_processes",
+      "target": "actions_processes_processes"
+    },
+    {
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
@@ -3738,6 +4305,72 @@
       "confidence_score": 1.0,
       "source": "actions_processes",
       "target": "actions_render"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/actions/processes.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "actions_processes",
+      "target": "actions_render_rendervideo"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/actions/processes.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "actions_processes",
+      "target": "lib_db"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/actions/processes.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "actions_processes",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "worker/worker.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "worker_worker",
+      "target": "actions_processes"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "app/actions/processes.ts",
+      "source_location": "L14",
+      "weight": 1.0,
+      "source": "actions_processes_processes",
+      "target": "actions_render_rendervideo"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "worker/worker.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "worker_worker",
+      "target": "actions_processes_processes"
     },
     {
       "relation": "contains",
@@ -3771,6 +4404,17 @@
       "target": "lib_db"
     },
     {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/actions/render.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "actions_render",
+      "target": "lib_queue_redisconnection"
+    },
+    {
       "relation": "calls",
       "context": "call",
       "confidence": "EXTRACTED",
@@ -3782,57 +4426,646 @@
       "target": "actions_render_getbundle"
     },
     {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/active-renders/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "active_renders_route",
+      "target": "active_renders_route_get"
+    },
+    {
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "app/actions/processes.ts",
+      "source_file": "app/api/active-renders/route.ts",
       "source_location": "L2",
       "weight": 1.0,
       "confidence_score": 1.0,
-      "source": "actions_processes",
-      "target": "actions_render_rendervideo"
+      "source": "active_renders_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/active-renders/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "active_renders_route",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "cancel_route",
+      "target": "cancel_route_post"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "cancel_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "cancel_route",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/cancel/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "cancel_route",
+      "target": "lib_queue_renderqueue"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "pause_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "pause_route",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "pause_route",
+      "target": "lib_queue_renderqueue"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/pause/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "pause_route",
+      "target": "pause_route_post"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "resume_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "resume_route",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "resume_route",
+      "target": "lib_queue_renderqueue"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/render/[projectId]/resume/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "resume_route",
+      "target": "resume_route_post"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "checkout_route_post"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "lib_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "lib_db"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "lib_queue"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/stripe/checkout/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "checkout_route",
+      "target": "lib_queue_renderqueue"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/video-status/[projectId]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projectid_route",
+      "target": "lib_queue_redisconnection"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/video-status/[projectId]/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projectid_route",
+      "target": "projectid_route_get"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/layout.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "app_layout",
+      "target": "components_renderprogressfloater"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "components_renderprogressfloater",
+      "target": "components_renderprogressfloater_activerender"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L163",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "components_renderprogressfloater",
+      "target": "components_renderprogressfloater_renderitem"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "components_renderprogressfloater",
+      "target": "components_renderprogressfloater_renderprogressfloater"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/components/RenderProgressFloater.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "components_renderprogressfloater",
+      "target": "components_renderprogressfloater_renderstatus"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/layout.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "app_layout",
+      "target": "app_layout_jetbrainsmono"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/layout.tsx",
+      "source_location": "L19",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "app_layout",
+      "target": "app_layout_metadata"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/layout.tsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "app_layout",
+      "target": "app_layout_rootlayout"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/layout.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "app_layout",
+      "target": "app_layout_syne"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "lib_templates"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "lib_templates_template"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L29",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_card_colors"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L48",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_createproject"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_editablerow"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L50",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_emptyrow"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L13",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_formstate"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_props"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_step"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L22",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "slug_createproject_themes"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "templates_statscards_calcstatscardsduration"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject",
+      "target": "templates_statscards_statscards"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/page.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_page",
+      "target": "slug_createproject"
+    },
+    {
+      "relation": "references",
+      "context": "field",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject_props",
+      "target": "lib_templates_template"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/CreateProject.tsx",
+      "source_location": "L65",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_createproject_createproject",
+      "target": "slug_createproject_emptyrow"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/new/[slug]/page.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "slug_page",
+      "target": "slug_createproject_createproject"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_status"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_status_labels"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L19",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_statuspage"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_step_order"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L21",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_terminal"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/projects/[id]/status/page.tsx",
+      "source_location": "L394",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "status_page",
+      "target": "status_page_terminalstate"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "lib_auth"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "lib_auth_auth"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "lib_db"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "lib_templates"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "lib_templates_gettemplate"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "projects_route",
+      "target": "projects_route_post"
     },
     {
       "relation": "calls",
       "context": "call",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "app/actions/processes.ts",
-      "source_location": "L14",
+      "source_file": "app/api/projects/route.ts",
+      "source_location": "L16",
       "weight": 1.0,
-      "source": "actions_processes_processes",
-      "target": "actions_render_rendervideo"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "source": "upload_card_image_route",
-      "target": "lib_storage_uploadfile",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L5",
-      "weight": 1.0,
-      "source": "upload_card_image_route",
-      "target": "upload_card_image_route_allowed_types",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/upload-card-image/route.ts",
-      "source_location": "L8",
-      "weight": 1.0,
-      "source": "upload_card_image_route",
-      "target": "upload_card_image_route_post",
-      "confidence_score": 1.0
+      "source": "projects_route_post",
+      "target": "lib_templates_gettemplate"
     },
     {
       "relation": "contains",
@@ -3878,28 +5111,6 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "lib_templates"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "lib_templates"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
       "source_file": "app/new/[slug]/page.tsx",
       "source_location": "L2",
       "weight": 1.0,
@@ -3939,50 +5150,6 @@
       "confidence_score": 1.0,
       "source": "templates_page",
       "target": "lib_templates_templates"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "lib_templates_template"
-    },
-    {
-      "relation": "references",
-      "context": "field",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject_props",
-      "target": "lib_templates_template"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "lib_templates_gettemplate"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L16",
-      "weight": 1.0,
-      "source": "projects_route_post",
-      "target": "lib_templates_gettemplate"
     },
     {
       "relation": "imports",
@@ -4031,84 +5198,32 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L29",
+      "source_file": "app/page.tsx",
+      "source_location": "L18",
       "weight": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_card_colors",
-      "confidence_score": 1.0
+      "confidence_score": 1.0,
+      "source": "app_page",
+      "target": "app_page_landingpage"
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L48",
+      "source_file": "app/page.tsx",
+      "source_location": "L10",
       "weight": 1.0,
       "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_createproject"
+      "source": "app_page",
+      "target": "app_page_template_pills"
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L13",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_formstate"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_props"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L11",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_step"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/CreateProject.tsx",
-      "source_location": "L22",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_createproject",
-      "target": "slug_createproject_themes"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/page.tsx",
+      "source_file": "app/page.tsx",
       "source_location": "L3",
       "weight": 1.0,
       "confidence_score": 1.0,
-      "source": "slug_page",
-      "target": "slug_createproject"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/new/[slug]/page.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "slug_page",
-      "target": "slug_createproject_createproject"
+      "source": "app_page",
+      "target": "app_page_ticker_items"
     },
     {
       "relation": "imports_from",
@@ -4146,99 +5261,11 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "app/remotion/Root.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_barchartrace"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_barchartrace_barchartrace"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_comparison"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_comparison_comparison"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_leaderboard"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_leaderboard_leaderboard"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_ranking"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_ranking_ranking"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "remotion_root",
-      "target": "templates_statscards",
-      "confidence_score": 1.0
+      "target": "templates_statscards"
     },
     {
       "relation": "imports",
@@ -4247,9 +5274,9 @@
       "source_file": "app/remotion/Root.tsx",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "remotion_root",
-      "target": "templates_statscards_calcstatscardsduration",
-      "confidence_score": 1.0
+      "target": "templates_statscards_calcstatscardsduration"
     },
     {
       "relation": "imports",
@@ -4258,31 +5285,9 @@
       "source_file": "app/remotion/Root.tsx",
       "source_location": "L8",
       "weight": 1.0,
-      "source": "remotion_root",
-      "target": "templates_statscards_statscards",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
       "confidence_score": 1.0,
       "source": "remotion_root",
-      "target": "templates_timeline"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/Root.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "remotion_root",
-      "target": "templates_timeline_timeline"
+      "target": "templates_statscards_statscards"
     },
     {
       "relation": "imports",
@@ -4294,6 +5299,338 @@
       "confidence_score": 1.0,
       "source": "remotion_index",
       "target": "remotion_root_remotionroot"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "lib_themes_gettheme"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L54",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_animatestat"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L142",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_calcstatscardsduration"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L153",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_cardenterframe"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L160",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_computestripx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L99",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_fillendfn"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L93",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_getlayout"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L33",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_hexlighten"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L41",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_hexpoints"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L48",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_hexstat"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L30",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_resolveaccent"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_statscardrow"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L313",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_statscards"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L184",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_statscardscontent"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_statscardsprops"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L234",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards",
+      "target": "templates_statscards_titleintro"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L440",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_statscards",
+      "target": "templates_statscards_resolveaccent"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L63",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_hexstat",
+      "target": "templates_statscards_hexlighten"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L297",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_statscardscontent",
+      "target": "templates_statscards_hexlighten"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L236",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_titleintro",
+      "target": "templates_statscards_hexlighten"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L96",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_hexstat",
+      "target": "templates_statscards_hexpoints"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L105",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_calcstatscardsduration",
+      "target": "templates_statscards_getlayout"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L299",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_statscardscontent",
+      "target": "templates_statscards_getlayout"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L108",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_calcstatscardsduration",
+      "target": "templates_statscards_fillendfn"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L304",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_statscardscontent",
+      "target": "templates_statscards_fillendfn"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "app/remotion/templates/StatsCards.tsx",
+      "source_location": "L192",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_statscards_statscardscontent",
+      "target": "templates_statscards_computestripx"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_page",
+      "target": "templates_page_statscardsviz"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L244",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_page",
+      "target": "templates_page_templatespage"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/templates/page.tsx",
+      "source_location": "L236",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "templates_page",
+      "target": "templates_page_viz_map"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "upload_card_image_route",
+      "target": "lib_storage_uploadfile"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "upload_card_image_route",
+      "target": "upload_card_image_route_allowed_types"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "app/api/upload-card-image/route.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "upload_card_image_route",
+      "target": "upload_card_image_route_post"
     },
     {
       "relation": "imports_from",
@@ -4370,61 +5707,6 @@
       "target": "shared_themeprovider_usetheme"
     },
     {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "shared_themeprovider"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "shared_themeprovider"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "shared_themeprovider"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "shared_themeprovider"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "shared_themeprovider"
-    },
-    {
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
@@ -4444,116 +5726,6 @@
       "source_location": "L6",
       "weight": 1.0,
       "source": "shared_aspectratiowrapper_aspectratiowrapper",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L16",
-      "weight": 1.0,
-      "source": "templates_barchartrace_barchartracecontent",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "source": "templates_comparison_comparisoncontent",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L16",
-      "weight": 1.0,
-      "source": "templates_leaderboard_leaderboardcontent",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "source": "templates_ranking_rankingcontent",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "shared_themeprovider_usetheme"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "source": "templates_timeline_timelinecontent",
       "target": "shared_themeprovider_usetheme"
     },
     {
@@ -4577,290 +5749,6 @@
       "weight": 1.0,
       "source": "shared_themeprovider_themeprovider",
       "target": "lib_themes_gettheme"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "shared_themeprovider_themeprovider"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "shared_themeprovider_themeprovider"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "shared_themeprovider_themeprovider"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "shared_themeprovider_themeprovider"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "shared_themeprovider_themeprovider"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L142",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_calcstatscardsduration",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L153",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_cardenterframe",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L160",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_computestripx",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L137",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_fillend",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L33",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_hexlighten",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L41",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_hexpoints",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L48",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_hexstat",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L29",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_resolvehexcolor",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L12",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_statscardrow",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L313",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_statscards",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L184",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_statscardscontent",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L20",
-      "weight": 1.0,
-      "source": "templates_statscards",
-      "target": "templates_statscards_statscardsprops",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L314",
-      "weight": 1.0,
-      "source": "templates_statscards_statscards",
-      "target": "templates_statscards_resolvehexcolor",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L63",
-      "weight": 1.0,
-      "source": "templates_statscards_hexstat",
-      "target": "templates_statscards_hexlighten",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L96",
-      "weight": 1.0,
-      "source": "templates_statscards_hexstat",
-      "target": "templates_statscards_hexpoints",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L145",
-      "weight": 1.0,
-      "source": "templates_statscards_calcstatscardsduration",
-      "target": "templates_statscards_fillend",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L191",
-      "weight": 1.0,
-      "source": "templates_statscards_statscardscontent",
-      "target": "templates_statscards_fillend",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/StatsCards.tsx",
-      "source_location": "L192",
-      "weight": 1.0,
-      "source": "templates_statscards_statscardscontent",
-      "target": "templates_statscards_computestripx",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/actions/processes.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "actions_processes",
-      "target": "actions_processes_processes"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/actions/processes.ts",
-      "source_location": "L1",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "actions_processes",
-      "target": "lib_db"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "worker/worker.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "worker_worker",
-      "target": "actions_processes"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "worker/worker.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "worker_worker",
-      "target": "actions_processes_processes"
     },
     {
       "relation": "contains",
@@ -4934,114 +5822,6 @@
       "confidence_score": 1.0,
       "source": "path_route",
       "target": "path_route_get"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "lib_auth"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "lib_auth_auth"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "lib_db"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/projects/route.ts",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "projects_route",
-      "target": "projects_route_post"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "checkout_route_post"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "lib_auth"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "lib_auth_auth"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "lib_db"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "lib_queue"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/stripe/checkout/route.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "checkout_route",
-      "target": "lib_queue_renderqueue"
     },
     {
       "relation": "imports_from",
@@ -5131,27 +5911,6 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/api/video-status/[projectId]/route.ts",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_api_video_status_projectid_route_ts_projectid_route",
-      "target": "app_api_video_status_projectid_route_ts_projectid_route_get"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "app/api/video-status/[projectId]/route.ts",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_api_video_status_projectid_route_ts_projectid_route",
-      "target": "lib_db"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "app/dashboard/page.tsx",
       "source_location": "L16",
       "weight": 1.0,
@@ -5201,46 +5960,6 @@
       "confidence_score": 1.0,
       "source": "dashboard_page",
       "target": "lib_db"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/layout.tsx",
-      "source_location": "L12",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_layout",
-      "target": "app_layout_jetbrainsmono"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/layout.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_layout",
-      "target": "app_layout_metadata"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/layout.tsx",
-      "source_location": "L25",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_layout",
-      "target": "app_layout_rootlayout"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/layout.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_layout",
-      "target": "app_layout_syne"
     },
     {
       "relation": "contains",
@@ -5492,36 +6211,6 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/page.tsx",
-      "source_location": "L18",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_page",
-      "target": "app_page_landingpage"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/page.tsx",
-      "source_location": "L10",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_page",
-      "target": "app_page_template_pills"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/page.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "app_page",
-      "target": "app_page_ticker_items"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "app/projects/[id]/page.tsx",
       "source_location": "L7",
       "weight": 1.0,
@@ -5532,272 +6221,12 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "status_page",
-      "target": "status_page_status"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L10",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "status_page",
-      "target": "status_page_status_labels"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L19",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "status_page",
-      "target": "status_page_statuspage"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/projects/[id]/status/page.tsx",
-      "source_location": "L8",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "status_page",
-      "target": "status_page_step_order"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "app/remotion/shared/AspectRatioWrapper.tsx",
       "source_location": "L5",
       "weight": 1.0,
       "confidence_score": 1.0,
       "source": "shared_aspectratiowrapper",
       "target": "shared_aspectratiowrapper_aspectratiowrapper"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L150",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "templates_barchartrace_barchartrace"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "templates_barchartrace_barchartracecontent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "templates_barchartrace_barchartraceprops"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/BarChartRace.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_barchartrace",
-      "target": "templates_barchartrace_barchartracerow"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L123",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_comparison"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L17",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_comparisoncontent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_comparisonprops"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_comparisonrow"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_metric_colors"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Comparison.tsx",
-      "source_location": "L15",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_comparison",
-      "target": "templates_comparison_metric_labels"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L126",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "templates_leaderboard_leaderboard"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "templates_leaderboard_leaderboardcontent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "templates_leaderboard_leaderboardprops"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Leaderboard.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_leaderboard",
-      "target": "templates_leaderboard_leaderboardrow"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L136",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "templates_ranking_ranking"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L17",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "templates_ranking_rankingcontent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "templates_ranking_rankingprops"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Ranking.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_ranking",
-      "target": "templates_ranking_rankingrow"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L139",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "templates_timeline_timeline"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L17",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "templates_timeline_timelinecontent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "templates_timeline_timelineprops"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/remotion/templates/Timeline.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_timeline",
-      "target": "templates_timeline_timelinerow"
     },
     {
       "relation": "contains",
@@ -5818,76 +6247,6 @@
       "confidence_score": 1.0,
       "source": "sign_up_page",
       "target": "sign_up_page_signuppage"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L170",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_barchartraceviz"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L141",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_comparisonviz"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L102",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_leaderboardviz"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L58",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_rankingviz"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L244",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_templatespage"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L196",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_timelineviz"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "app/templates/page.tsx",
-      "source_location": "L236",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "templates_page",
-      "target": "templates_page_viz_map"
     },
     {
       "relation": "contains",
@@ -7491,596 +7850,6 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_dependencies"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L50",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_devdependencies"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_name"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_private"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_scripts"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package",
-      "target": "package_version"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_build"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_dev"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L9",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_lint"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L12",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_postinstall"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L8",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_start"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L10",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_worker"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L11",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_scripts",
-      "target": "package_scripts_worker_dev"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L15",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_aws_sdk_client_s3"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L32",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_better_auth"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L33",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_bullmq"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L34",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_class_variance_authority"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L35",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_clsx"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L36",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_framer_motion"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_heroui_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L17",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_heroui_system"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L18",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_heroui_theme"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L19",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_heroui_tooltip"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L37",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_ioredis"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L38",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_lucide_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L39",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_motion"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L40",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_next"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L41",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_next_themes"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L42",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_prisma"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L20",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_prisma_client"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L21",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_alert_dialog"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L22",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_dialog"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L23",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_dropdown_menu"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L24",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_radix_ui_react_slot"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L43",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L44",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_react_dom"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L25",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_remotion_cli"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L26",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_remotion_lambda"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L27",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_remotion_player"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L45",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_sonner"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L46",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_stripe"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L28",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_tabler_icons_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L47",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_tailwind_merge"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L29",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_tsparticles_engine"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L30",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_tsparticles_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L31",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_tsparticles_slim"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L48",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_dependencies",
-      "target": "package_dependencies_xlsx"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L57",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L58",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_config_next"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L51",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_eslint_eslintrc"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L59",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_tailwindcss"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L52",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_tailwindcss_postcss"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L60",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_tsx"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L61",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_tw_animate_css"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L53",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_types_ioredis"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L54",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_types_node"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L55",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_types_react"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L56",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_types_react_dom"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "package.json",
-      "source_location": "L62",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "package_devdependencies",
-      "target": "package_devdependencies_typescript"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "postcss.config.mjs",
       "source_location": "L1",
       "weight": 1.0,
@@ -9052,5 +8821,5 @@
       "source_file": "docker-compose.yml"
     }
   ],
-  "built_at_commit": "25237223a48c56bb04031e6188ad010f3f5bf9ff"
+  "built_at_commit": "c2283b5af688b98273e96040d1ca2c430d51062b"
 }
