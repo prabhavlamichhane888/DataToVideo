@@ -9,6 +9,7 @@
     "lint": "next lint",
     "worker": "tsx worker/worker.ts",
     "worker:dev": "tsx watch worker/worker.ts",
+    "queue:clear": "tsx scripts/clear-queue.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
