@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
+import DeleteProjectButton from '@/app/components/DeleteProjectButton'
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   DRAFT: { bg: '#1a2638', color: '#4a607a' },
@@ -11,6 +12,8 @@ const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   RENDERING: { bg: '#0e1a1a', color: '#34d399' },
   COMPLETED: { bg: '#0a1a0a', color: '#4ade80' },
   FAILED: { bg: '#1a0a0a', color: '#f87171' },
+  PAUSED: { bg: '#1a1a0a', color: '#facc15' },
+  CANCELLED: { bg: '#1a1014', color: '#a78bfa' },
 }
 
 export default async function DashboardPage() {
@@ -120,7 +123,7 @@ export default async function DashboardPage() {
                     {project.status}
                   </span>
 
-                  <div style={{ display: 'flex', gap: 12, flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: 12, flexShrink: 0, alignItems: 'center' }}>
                     {project.status === 'COMPLETED' && (
                       <Link href={`/projects/${project.projectId}`} style={{
                         fontFamily: 'var(--font-jetbrains), monospace',
@@ -141,6 +144,16 @@ export default async function DashboardPage() {
                         Watch
                       </Link>
                     )}
+                    {(project.status === 'PAUSED' || project.status === 'CANCELLED' || project.status === 'FAILED') && (
+                      <Link href={`/projects/${project.projectId}/status`} style={{
+                        fontFamily: 'var(--font-jetbrains), monospace',
+                        fontSize: 11, color: '#facc15', textDecoration: 'none',
+                        border: '1px solid #facc1533', padding: '6px 14px',
+                        letterSpacing: '0.06em',
+                      }}>
+                        Resume
+                      </Link>
+                    )}
                     {project.status === 'DRAFT' && (
                       <Link href={`/new/${project.templateId}`} style={{
                         fontFamily: 'var(--font-jetbrains), monospace',
@@ -151,6 +164,7 @@ export default async function DashboardPage() {
                         Continue
                       </Link>
                     )}
+                    <DeleteProjectButton projectId={project.projectId} status={project.status} />
                   </div>
                 </div>
               )

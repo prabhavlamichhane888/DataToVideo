@@ -31,6 +31,8 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (status && TERMINAL.includes(status)) return
+
     const poll = async () => {
       const res = await fetch(`/api/video-status/${id}`)
       if (!res.ok) return
@@ -41,11 +43,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
     }
 
     poll()
-    const interval = setInterval(() => {
-      if (status && TERMINAL.includes(status)) return
-      poll()
-    }, 3000)
-
+    const interval = setInterval(poll, 3000)
     return () => clearInterval(interval)
   }, [id, status])
 
@@ -65,12 +63,10 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
         setError(body.error ?? `Failed to ${action}`)
         return
       }
-      const statusRes = await fetch(`/api/video-status/${id}`)
-      if (statusRes.ok) {
-        const data = await statusRes.json()
-        setStatus(data.status)
-        setRenderProgress(data.renderProgress ?? null)
-      }
+      // Optimistic update — skip extra round-trip
+      if (action === 'pause') setStatus('PAUSED')
+      else if (action === 'cancel') setStatus('CANCELLED')
+      else if (action === 'resume') { setStatus('QUEUED'); setRenderProgress(null) }
     } catch {
       setError('Network error — try again')
     } finally {

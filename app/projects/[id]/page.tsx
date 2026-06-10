@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
+import ProjectActions from './ProjectActions'
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -47,21 +48,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '56px 48px' }}>
         {/* Header */}
-        <div style={{ marginBottom: 40 }}>
-          <div style={{
-            fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: 10, color: '#4a607a',
-            letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
-          }}>
-            {project.templateId} · {project.theme} · {project.aspectRatio}
-          </div>
-          <h1 style={{
-            color: '#e8edf5', fontSize: 36, fontWeight: 800,
-            margin: 0, letterSpacing: '-0.02em',
-          }}>
-            {project.title}
-          </h1>
+        <div style={{
+          fontFamily: 'var(--font-jetbrains), monospace',
+          fontSize: 10, color: '#4a607a',
+          letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
+        }}>
+          {project.templateId} · {project.theme} · {project.aspectRatio}
         </div>
+        <ProjectActions projectId={project.projectId} initialTitle={project.title} />
 
         {/* Video player */}
         {project.videoUrl && (
