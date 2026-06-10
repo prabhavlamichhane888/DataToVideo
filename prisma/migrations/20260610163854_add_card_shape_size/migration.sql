@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Project" ADD COLUMN     "cardShape" TEXT NOT NULL DEFAULT 'hex',
+ADD COLUMN     "cardSize" DOUBLE PRECISION NOT NULL DEFAULT 1.0;

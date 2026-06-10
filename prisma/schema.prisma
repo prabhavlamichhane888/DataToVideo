@@ -69,10 +69,17 @@ model Project {
   title       String
   theme       String        @default("default")
   aspectRatio String        @default("16:9")
+  quality     String        @default("1080p")
   sheetData   Json?
   status      ProjectStatus @default(DRAFT)
   videoUrl    String?
-  userId      String
+  musicUrl    String?
+  musicVolume Float         @default(0.5)
+  cardShape    String        @default("hex")
+  cardSize     Float         @default(1.0)
+  durationSecs Float?
+  typography   Json?
+  userId       String
   user        User          @relation(fields: [userId], references: [id])
 }
 
