@@ -4,7 +4,7 @@
 
 - Auth profiles / generation history beyond dashboard list
 - Brand presets, saved themes
-- Background music
+- Background music (post-MVP: default music per template + user upload + volume/fade controls)
 - Pre-render preview before payment
 - CSV upload (`.xlsx` only for MVP)
 - Google Sheets / Wikipedia / public-dataset import

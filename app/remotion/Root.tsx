@@ -20,7 +20,7 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={240}
       defaultProps={DEFAULT_PROPS}
       calculateMetadata={({ props }) => ({
-        durationInFrames: calcStatsCardsDuration(props.rows, props.aspectRatio),
+        durationInFrames: calcStatsCardsDuration(props.rows, props.aspectRatio, props.cardSize, props.durationSecs),
         width: props.aspectRatio === '9:16' ? 1080 : 1920,
         height: props.aspectRatio === '9:16' ? 1920 : 1080,
       })}

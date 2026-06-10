@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { templateId, title, theme, aspectRatio, sheetData } = await req.json()
+  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, durationSecs, typography } = await req.json()
 
   console.log('[POST /api/projects] sheetData received:', Array.isArray(sheetData) ? sheetData.length : 'not array', sheetData)
 
@@ -25,7 +25,14 @@ export async function POST(req: NextRequest) {
       title,
       theme: theme ?? 'default',
       aspectRatio: aspectRatio ?? '16:9',
+      quality: quality ?? '1080p',
       sheetData,
+      musicUrl: musicUrl ?? null,
+      musicVolume: typeof musicVolume === 'number' ? musicVolume : 0.5,
+      cardShape: typeof cardShape === 'string' ? cardShape : 'hex',
+      cardSize: typeof cardSize === 'number' ? cardSize : 1.0,
+      durationSecs: typeof durationSecs === 'number' && durationSecs > 0 ? durationSecs : null,
+      typography: typography && typeof typography === 'object' ? typography : null,
       userId: session.user.id,
     },
   })

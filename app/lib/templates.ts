@@ -8,6 +8,7 @@ export const TEMPLATES = [
     columns: ['stat', 'sublabel', 'title', 'description'],
     accentColor: '#e74c3c',
     rowCap: 12,
+    defaultMusicUrl: '/music/stats-cards.mp3',
   },
 ] as const
 

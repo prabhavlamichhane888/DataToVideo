@@ -5,6 +5,18 @@ import { mkdirSync } from 'fs'
 
 const LOCAL_RENDER = process.env.LOCAL_RENDER === 'true'
 
+const QUALITY_DIMS: Record<string, { landscape: [number, number]; portrait: [number, number] }> = {
+  '720p':  { landscape: [1280, 720],  portrait: [720,  1280] },
+  '1080p': { landscape: [1920, 1080], portrait: [1080, 1920] },
+  '1440p': { landscape: [2560, 1440], portrait: [1440, 2560] },
+  '4K':    { landscape: [3840, 2160], portrait: [2160, 3840] },
+}
+
+function getDimensions(quality: string, aspectRatio: string): [number, number] {
+  const dims = QUALITY_DIMS[quality] ?? QUALITY_DIMS['1080p']
+  return aspectRatio === '9:16' ? dims.portrait : dims.landscape
+}
+
 let bundleCache: string | null = null
 
 async function getBundle(): Promise<string> {
@@ -37,7 +49,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     const outFile = path.join(outDir, 'output.mp4')
     mkdirSync(outDir, { recursive: true })
 
-    const isPortrait = project.aspectRatio === '9:16'
+    const [width, height] = getDimensions(project.quality ?? '1080p', project.aspectRatio)
     const serveUrl = await getBundle()
 
     const { renderMedia, selectComposition, makeCancelSignal } = await import('@remotion/renderer')
@@ -47,6 +59,12 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       theme: project.theme,
       title: project.title,
       aspectRatio: project.aspectRatio,
+      musicUrl: project.musicUrl ?? undefined,
+      musicVolume: project.musicVolume,
+      cardShape: project.cardShape ?? 'hex',
+      cardSize: project.cardSize ?? 1.0,
+      durationSecs: project.durationSecs ?? undefined,
+      typography: project.typography ?? undefined,
     }
 
     console.log('[renderVideo LOCAL] rows count:', Array.isArray(project.sheetData) ? (project.sheetData as unknown[]).length : 'not array', project.sheetData)
@@ -57,8 +75,8 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       inputProps,
     })
 
-    composition.width = isPortrait ? 1080 : 1920
-    composition.height = isPortrait ? 1920 : 1080
+    composition.width = width
+    composition.height = height
     // durationInFrames comes from calculateMetadata (or <Composition> default) — do not override
 
     const { cancelSignal, cancel } = makeCancelSignal()
@@ -103,7 +121,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
   const functionName = process.env.REMOTION_FUNCTION_NAME!
   const serveUrl = process.env.REMOTION_SERVE_URL!
 
-  const isPortrait = project.aspectRatio === '9:16'
+  const [width, height] = getDimensions(project.quality ?? '1080p', project.aspectRatio)
 
   const { bucketName, renderId } = await renderMediaOnLambda({
     region,
@@ -116,9 +134,15 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       theme: project.theme,
       title: project.title,
       aspectRatio: project.aspectRatio,
+      musicUrl: project.musicUrl ?? undefined,
+      musicVolume: project.musicVolume,
+      cardShape: project.cardShape ?? 'hex',
+      cardSize: project.cardSize ?? 1.0,
+      durationSecs: project.durationSecs ?? undefined,
+      typography: project.typography ?? undefined,
     },
-    width: isPortrait ? 1080 : 1920,
-    height: isPortrait ? 1920 : 1080,
+    forceWidth: width,
+    forceHeight: height,
     framesPerLambda: 400,
   })
 

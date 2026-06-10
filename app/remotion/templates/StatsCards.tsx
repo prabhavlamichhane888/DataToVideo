@@ -7,8 +7,12 @@ import {
   Img,
   spring,
   useVideoConfig,
+  Audio,
+  staticFile,
 } from 'remotion'
 import { getTheme } from '../../lib/themes'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 type StatsCardRow = {
   stat: string
@@ -18,14 +22,79 @@ type StatsCardRow = {
   imageUrl?: string
 }
 
+export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | 'star'
+export type FontFamily = 'system' | 'serif' | 'mono' | 'condensed'
+
+export type TypographyConfig = {
+  fontFamily: FontFamily
+  statColor: string
+  sublabelColor: string
+  titleColor: string
+  descriptionColor: string
+  statFontScale: number
+  sublabelFontScale: number
+  titleFontScale: number
+  descriptionFontScale: number
+}
+
+export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
+  fontFamily: 'system',
+  statColor: '#ffffff',
+  sublabelColor: '#d4d4d4',
+  titleColor: '#ffffff',
+  descriptionColor: '#999999',
+  statFontScale: 1.0,
+  sublabelFontScale: 1.0,
+  titleFontScale: 1.0,
+  descriptionFontScale: 1.0,
+}
+
+type TimingConfig = {
+  introFrames: number
+  countUpDuration: number
+  fillStagger: number
+  slideDuration: number
+  holdAfterFill: number
+  scrollDuration: number
+  holdBetween: number
+  tailFrames: number
+}
+
+// Default timing at 30fps — tweak these to change animation feel
+const DEFAULT_TIMING: TimingConfig = {
+  introFrames: 48,     // title intro
+  countUpDuration: 45, // stat count-up
+  fillStagger: 52,     // stagger between cards
+  slideDuration: 38,   // card slide-in
+  holdAfterFill: 45,   // hold after first page fills
+  scrollDuration: 55,  // scroll transition
+  holdBetween: 38,     // hold between scrolls
+  tailFrames: 50,      // tail at end
+}
+
 export type StatsCardsProps = {
   rows: StatsCardRow[]
   theme: string
   title: string
   aspectRatio: string
+  musicUrl?: string
+  musicVolume?: number
+  cardShape?: CardShape
+  cardSize?: number
+  durationSecs?: number
+  typography?: Partial<TypographyConfig>
 }
 
-// ─── Theme ───────────────────────────────────────────────────────────────────
+// ─── Font family map ──────────────────────────────────────────────────────────
+
+const FONT_FAMILY_MAP: Record<FontFamily, string> = {
+  system: 'system-ui, Arial, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: '"Courier New", Courier, monospace',
+  condensed: '"Arial Narrow", Arial, sans-serif',
+}
+
+// ─── Theme ────────────────────────────────────────────────────────────────────
 
 function resolveAccent(theme: string): string {
   if (/^#[0-9a-f]{6}$/i.test(theme)) return theme
@@ -40,7 +109,7 @@ function hexLighten(hex: string, pct: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
 }
 
-// ─── Hex shape ───────────────────────────────────────────────────────────────
+// ─── Shape helpers ────────────────────────────────────────────────────────────
 
 function hexPoints(r: number, cx: number, cy: number) {
   return Array.from({ length: 6 }, (_, i) => {
@@ -49,89 +118,151 @@ function hexPoints(r: number, cx: number, cy: number) {
   }).join(' ')
 }
 
-// ─── Count-up animation ───────────────────────────────────────────────────────
+function pentagonPoints(r: number, cx: number, cy: number) {
+  return Array.from({ length: 5 }, (_, i) => {
+    const angle = (2 * Math.PI / 5) * i - Math.PI / 2
+    return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`
+  }).join(' ')
+}
 
-function animateStat(frame: number, stat: string, startFrame: number, duration: number): string {
-  const match = stat.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/)
-  if (!match) return stat
-  const [, prefix, numStr, suffix] = match
-  const target = parseFloat(numStr)
-  const progress = interpolate(frame, [startFrame, startFrame + duration], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  })
-  const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0
-  return prefix + (target * progress).toFixed(decimals) + suffix
+function diamondPoints(r: number, cx: number, cy: number) {
+  return `${cx},${cy - r} ${cx + r * 0.82},${cy} ${cx},${cy + r} ${cx - r * 0.82},${cy}`
+}
+
+function starPoints(r: number, cx: number, cy: number) {
+  const inner = r * 0.42
+  return Array.from({ length: 10 }, (_, i) => {
+    const angle = (Math.PI / 5) * i - Math.PI / 2
+    const radius = i % 2 === 0 ? r : inner
+    return `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`
+  }).join(' ')
+}
+
+function ShapeElement({
+  shape,
+  size,
+  gradId,
+  accentLight,
+}: {
+  shape: CardShape
+  size: number
+  gradId: string
+  accentLight: string
+}) {
+  const r = size * 0.46
+  const cx = size / 2
+  const cy = size / 2
+  const fill = `url(#${gradId})`
+  const filter = `url(#${gradId}-sh)`
+  const stroke = accentLight
+  const strokeWidth = 2
+
+  if (shape === 'circle') {
+    return <circle cx={cx} cy={cy} r={r} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  }
+  if (shape === 'diamond') {
+    return <polygon points={diamondPoints(r * 1.05, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  }
+  if (shape === 'square') {
+    const pad = size * 0.07
+    const s = size - pad * 2
+    return <rect x={pad} y={pad} width={s} height={s} rx={size * 0.1} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  }
+  if (shape === 'pentagon') {
+    return <polygon points={pentagonPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  }
+  if (shape === 'star') {
+    return <polygon points={starPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  }
+  return <polygon points={hexPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+}
+
+// ─── Timing helpers ───────────────────────────────────────────────────────────
+
+function scaleTiming(scale: number): TimingConfig {
+  return {
+    introFrames: Math.max(1, Math.round(DEFAULT_TIMING.introFrames * scale)),
+    countUpDuration: Math.max(1, Math.round(DEFAULT_TIMING.countUpDuration * scale)),
+    fillStagger: Math.max(1, Math.round(DEFAULT_TIMING.fillStagger * scale)),
+    slideDuration: Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * scale)),
+    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill * scale)),
+    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration * scale)),
+    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween * scale)),
+    tailFrames: Math.max(1, Math.round(DEFAULT_TIMING.tailFrames * scale)),
+  }
 }
 
 // ─── Layout constants ─────────────────────────────────────────────────────────
 
-const INTRO_FRAMES = 48
-const COUNT_UP_DURATION = 45
-
-// Horizontal (16:9)
 const H_PAGE_SIZE = 4
 const H_COLUMN_WIDTH = 480
 const H_HEX_SECTION = 440
 const H_HEX_SIZE = 310
 
-// Vertical (9:16)
 const V_PAGE_SIZE = 1
 const V_COLUMN_WIDTH = 1080
 const V_HEX_SECTION = 1000
 const V_HEX_SIZE = 480
 
-// Timing (shared)
-const FILL_STAGGER = 52
-const SLIDE_DURATION = 38
-const HOLD_AFTER_FILL = 45
-const SCROLL_DURATION = 55
-const HOLD_BETWEEN = 38
-const TAIL_FRAMES = 50
-
-function getLayout(isVertical: boolean) {
+function getLayout(isVertical: boolean, cardSize = 1.0) {
+  const s = Math.max(0.5, Math.min(1.5, cardSize))
   return isVertical
-    ? { pageSize: V_PAGE_SIZE, columnWidth: V_COLUMN_WIDTH, hexSection: V_HEX_SECTION, hexSize: V_HEX_SIZE }
-    : { pageSize: H_PAGE_SIZE, columnWidth: H_COLUMN_WIDTH, hexSection: H_HEX_SECTION, hexSize: H_HEX_SIZE }
+    ? { pageSize: V_PAGE_SIZE, columnWidth: V_COLUMN_WIDTH, hexSection: Math.round(V_HEX_SECTION * s), hexSize: Math.round(V_HEX_SIZE * s) }
+    : { pageSize: H_PAGE_SIZE, columnWidth: H_COLUMN_WIDTH, hexSection: Math.round(H_HEX_SECTION * s), hexSize: Math.round(H_HEX_SIZE * s) }
 }
 
-function fillEndFn(numCards: number, pageSize: number): number {
-  return (Math.min(numCards, pageSize) - 1) * FILL_STAGGER + SLIDE_DURATION
+function fillEndFn(numCards: number, pageSize: number, t: TimingConfig): number {
+  return (Math.min(numCards, pageSize) - 1) * t.fillStagger + t.slideDuration
 }
 
-export function calcStatsCardsDuration(rows: { stat?: string }[], aspectRatio?: string): number {
+function computeNaturalFrames(rows: { stat?: string }[], aspectRatio = '16:9', cardSize = 1.0): number {
   const isVertical = aspectRatio === '9:16'
-  const { pageSize } = getLayout(isVertical)
+  const { pageSize } = getLayout(isVertical, cardSize)
   const numCards = Math.min(rows.length, 12)
   if (numCards === 0) return 120
-  const fe = fillEndFn(numCards, pageSize)
+  const t = DEFAULT_TIMING
+  const fe = fillEndFn(numCards, pageSize, t)
   const numScrolls = Math.max(0, numCards - pageSize)
-  const contentEnd =
-    numScrolls === 0
-      ? fe
-      : fe + HOLD_AFTER_FILL + (numScrolls - 1) * (SCROLL_DURATION + HOLD_BETWEEN) + SCROLL_DURATION
-  return INTRO_FRAMES + contentEnd + TAIL_FRAMES
+  const contentEnd = numScrolls === 0
+    ? fe
+    : fe + t.holdAfterFill + (numScrolls - 1) * (t.scrollDuration + t.holdBetween) + t.scrollDuration
+  return t.introFrames + contentEnd + t.tailFrames
 }
 
-function cardEnterFrame(i: number, fe: number, pageSize: number): number {
-  if (i < pageSize) return INTRO_FRAMES + i * FILL_STAGGER
+export function calcStatsCardsDuration(
+  rows: { stat?: string }[],
+  aspectRatio?: string,
+  cardSize?: number,
+  durationSecs?: number,
+): number {
+  if (durationSecs && durationSecs > 0) return Math.round(durationSecs * 30)
+  return computeNaturalFrames(rows, aspectRatio, cardSize)
+}
+
+export function calcNaturalDurationSecs(
+  rows: { stat?: string }[],
+  aspectRatio?: string,
+  cardSize?: number,
+): number {
+  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize) / 30) * 10) / 10
+}
+
+function cardEnterFrame(i: number, fe: number, pageSize: number, t: TimingConfig): number {
+  if (i < pageSize) return t.introFrames + i * t.fillStagger
   const s = i - pageSize
-  return INTRO_FRAMES + fe + HOLD_AFTER_FILL + s * (SCROLL_DURATION + HOLD_BETWEEN)
+  return t.introFrames + fe + t.holdAfterFill + s * (t.scrollDuration + t.holdBetween)
 }
 
-function computeStripX(frame: number, numScrolls: number, fe: number, columnWidth: number): number {
+function computeStripX(frame: number, numScrolls: number, fe: number, columnWidth: number, t: TimingConfig): number {
   if (numScrolls === 0) return 0
   let x = 0
   for (let s = 0; s < numScrolls; s++) {
-    const start = INTRO_FRAMES + fe + HOLD_AFTER_FILL + s * (SCROLL_DURATION + HOLD_BETWEEN)
-    const end = start + SCROLL_DURATION
-    const fromX = -s * columnWidth
-    const toX = -(s + 1) * columnWidth
+    const start = t.introFrames + fe + t.holdAfterFill + s * (t.scrollDuration + t.holdBetween)
+    const end = start + t.scrollDuration
     if (frame >= end) {
-      x = toX
+      x = -(s + 1) * columnWidth
     } else if (frame >= start) {
-      x = interpolate(frame, [start, end], [fromX, toX], {
+      x = interpolate(frame, [start, end], [-s * columnWidth, -(s + 1) * columnWidth], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
         easing: Easing.inOut(Easing.cubic),
@@ -144,6 +275,22 @@ function computeStripX(frame: number, numScrolls: number, fe: number, columnWidt
   return x
 }
 
+// ─── Count-up animation ───────────────────────────────────────────────────────
+
+function animateStat(frame: number, stat: string, startFrame: number, t: TimingConfig): string {
+  const match = stat.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/)
+  if (!match) return stat
+  const [, prefix, numStr, suffix] = match
+  const target = parseFloat(numStr)
+  const progress = interpolate(frame, [startFrame, startFrame + t.countUpDuration], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  })
+  const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0
+  return prefix + (target * progress).toFixed(decimals) + suffix
+}
+
 // ─── Components ───────────────────────────────────────────────────────────────
 
 function HexStat({
@@ -153,6 +300,8 @@ function HexStat({
   scale,
   accentColor,
   gradId,
+  shape = 'hex',
+  typo,
 }: {
   stat: string
   sublabel: string
@@ -160,15 +309,20 @@ function HexStat({
   scale: number
   accentColor: string
   gradId: string
+  shape?: CardShape
+  typo: TypographyConfig
 }) {
   const accentLight = hexLighten(accentColor, 0.22)
   const rawLen = stat.replace(/\s/g, '').length
-  const statFontSize =
+  const baseStatFontSize =
     rawLen <= 2 ? size * 0.46 :
     rawLen === 3 ? size * 0.36 :
     rawLen === 4 ? size * 0.28 :
     rawLen <= 6 ? size * 0.22 :
     size * 0.16
+  const statFontSize = baseStatFontSize * typo.statFontScale
+  const sublabelFontSize = size * 0.088 * typo.sublabelFontScale
+  const fontFamilyStr = FONT_FAMILY_MAP[typo.fontFamily]
 
   return (
     <div style={{ width: size, height: size, position: 'relative', transform: `scale(${scale})`, transformOrigin: 'center' }}>
@@ -180,20 +334,14 @@ function HexStat({
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={accentLight} />
+            <stop offset="0%" stopColor={hexLighten(accentColor, 0.22)} />
             <stop offset="100%" stopColor={accentColor} />
           </linearGradient>
           <filter id={`${gradId}-sh`}>
             <feDropShadow dx="0" dy="8" stdDeviation="16" floodColor="#000" floodOpacity="0.7" />
           </filter>
         </defs>
-        <polygon
-          points={hexPoints(size * 0.46, size / 2, size / 2)}
-          fill={`url(#${gradId})`}
-          filter={`url(#${gradId}-sh)`}
-          stroke={accentLight}
-          strokeWidth="2"
-        />
+        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} />
       </svg>
       <div style={{
         position: 'absolute',
@@ -207,22 +355,24 @@ function HexStat({
         gap: 4,
       }}>
         <span style={{
-          color: '#ffffff',
+          color: typo.statColor,
           fontSize: statFontSize,
           fontWeight: 900,
           lineHeight: 1.0,
           letterSpacing: '-0.02em',
+          fontFamily: fontFamilyStr,
         }}>
           {stat}
         </span>
         <span style={{
-          color: 'rgba(255,255,255,0.82)',
-          fontSize: size * 0.088,
+          color: typo.sublabelColor,
+          fontSize: sublabelFontSize,
           fontWeight: 500,
           letterSpacing: '0.06em',
           textTransform: 'uppercase',
           lineHeight: 1.25,
           wordBreak: 'break-word',
+          fontFamily: fontFamilyStr,
         }}>
           {sublabel}
         </span>
@@ -231,15 +381,26 @@ function HexStat({
   )
 }
 
-function TitleIntro({ title, accentColor }: { title: string; accentColor: string }) {
+function TitleIntro({
+  title,
+  accentColor,
+  timing,
+}: {
+  title: string
+  accentColor: string
+  timing: TimingConfig
+}) {
   const frame = useCurrentFrame()
   const accentLight = hexLighten(accentColor, 0.3)
+  const fadeIn = Math.max(2, Math.round(12 * timing.introFrames / DEFAULT_TIMING.introFrames))
+  const scaleIn = Math.max(2, Math.round(14 * timing.introFrames / DEFAULT_TIMING.introFrames))
+  const fadeOut = Math.max(2, Math.round(10 * timing.introFrames / DEFAULT_TIMING.introFrames))
 
-  const opacity = interpolate(frame, [0, 12, INTRO_FRAMES - 10, INTRO_FRAMES], [0, 1, 1, 0], {
+  const opacity = interpolate(frame, [0, fadeIn, timing.introFrames - fadeOut, timing.introFrames], [0, 1, 1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
-  const scale = interpolate(frame, [0, 14], [0.92, 1], {
+  const scale = interpolate(frame, [0, scaleIn], [0.92, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
@@ -286,26 +447,35 @@ function StatsCardsContent({
   accentColor,
   title,
   isVertical,
+  cardShape,
+  cardSize,
+  timing,
+  typo,
 }: {
   rows: StatsCardRow[]
   accentColor: string
   title: string
   isVertical: boolean
+  cardShape: CardShape
+  cardSize: number
+  timing: TimingConfig
+  typo: TypographyConfig
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
   const accentLight = hexLighten(accentColor, 0.22)
+  const fontFamilyStr = FONT_FAMILY_MAP[typo.fontFamily]
+  const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
 
-  const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical)
-
+  const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical, cardSize)
   const allRows = rows.slice(0, 12)
   const numCards = allRows.length
   const numScrolls = Math.max(0, numCards - pageSize)
-  const fe = fillEndFn(numCards, pageSize)
-  const stripX = computeStripX(frame, numScrolls, fe, columnWidth)
+  const fe = fillEndFn(numCards, pageSize, timing)
+  const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing)
 
   return (
-    <AbsoluteFill style={{ background: '#050505', fontFamily: 'system-ui, sans-serif', overflow: 'hidden' }}>
+    <AbsoluteFill style={{ background: '#050505', fontFamily: fontFamilyStr, overflow: 'hidden' }}>
       <div style={{
         position: 'absolute',
         top: 0,
@@ -316,25 +486,25 @@ function StatsCardsContent({
         transform: `translateX(${stripX}px)`,
       }}>
         {allRows.map((row, i) => {
-          const enterFrame = cardEnterFrame(i, fe, pageSize)
+          const enterFrame = cardEnterFrame(i, fe, pageSize, timing)
 
-          const cardX = interpolate(frame, [enterFrame, enterFrame + SLIDE_DURATION], [100, 0], {
+          const cardX = interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [100, 0], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
             easing: Easing.out(Easing.cubic),
           })
 
           const hexScale = spring({
-            frame: frame - (enterFrame + SLIDE_DURATION),
+            frame: frame - (enterFrame + timing.slideDuration),
             fps,
             config: { damping: 12, stiffness: 180, mass: 0.8 },
           })
 
-          const displayStat = animateStat(frame, row.stat, enterFrame + SLIDE_DURATION, COUNT_UP_DURATION)
+          const displayStat = animateStat(frame, row.stat, enterFrame + timing.slideDuration, timing)
 
           const infoOpacity = interpolate(
             frame,
-            [enterFrame + SLIDE_DURATION, enterFrame + SLIDE_DURATION + 15],
+            [enterFrame + timing.slideDuration, enterFrame + timing.slideDuration + infoFadeDuration],
             [0, 1],
             { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
           )
@@ -350,7 +520,7 @@ function StatsCardsContent({
                 flexDirection: 'column',
                 transform: `translateX(${cardX}%)`,
               }}>
-                {/* Hex stat section */}
+                {/* Stat shape section */}
                 <div style={{
                   height: hexSection,
                   flexShrink: 0,
@@ -367,6 +537,8 @@ function StatsCardsContent({
                     scale={hexScale}
                     accentColor={accentColor}
                     gradId={`hg-${i}`}
+                    shape={cardShape}
+                    typo={typo}
                   />
                 </div>
 
@@ -391,19 +563,21 @@ function StatsCardsContent({
                   opacity: infoOpacity,
                 }}>
                   <div style={{
-                    fontSize: isVertical ? 72 : 52,
+                    fontSize: (isVertical ? 72 : 52) * typo.titleFontScale,
                     fontWeight: 800,
-                    color: '#ffffff',
+                    color: typo.titleColor,
                     lineHeight: 1.15,
                     flexShrink: 0,
+                    fontFamily: fontFamilyStr,
                   }}>
                     {row.title}
                   </div>
                   <div style={{
-                    fontSize: isVertical ? 38 : 24,
-                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: (isVertical ? 38 : 24) * typo.descriptionFontScale,
+                    color: typo.descriptionColor,
                     lineHeight: 1.6,
                     flexShrink: 0,
+                    fontFamily: fontFamilyStr,
                   }}>
                     {row.description}
                   </div>
@@ -429,9 +603,6 @@ function StatsCardsContent({
         })}
       </div>
 
-      {frame < INTRO_FRAMES && title && (
-        <TitleIntro title={title} accentColor={accentColor} />
-      )}
     </AbsoluteFill>
   )
 }
@@ -439,12 +610,34 @@ function StatsCardsContent({
 export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const accentColor = resolveAccent(props.theme)
   const isVertical = props.aspectRatio === '9:16'
+  const cardSize = props.cardSize ?? 1.0
+  const typo: TypographyConfig = { ...DEFAULT_TYPOGRAPHY, ...(props.typography ?? {}) }
+
+  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize)
+  const targetFrames = props.durationSecs && props.durationSecs > 0
+    ? Math.round(props.durationSecs * 30)
+    : naturalFrames
+  const timing = targetFrames === naturalFrames ? DEFAULT_TIMING : scaleTiming(targetFrames / naturalFrames)
+
   return (
-    <StatsCardsContent
-      rows={props.rows}
-      accentColor={accentColor}
-      title={props.title}
-      isVertical={isVertical}
-    />
+    <>
+      {props.musicUrl && (
+        <Audio
+          src={props.musicUrl.startsWith('/') ? staticFile(props.musicUrl) : props.musicUrl}
+          volume={props.musicVolume ?? 0.5}
+          loop
+        />
+      )}
+      <StatsCardsContent
+        rows={props.rows}
+        accentColor={accentColor}
+        title={props.title}
+        isVertical={isVertical}
+        cardShape={props.cardShape ?? 'hex'}
+        cardSize={cardSize}
+        timing={timing}
+        typo={typo}
+      />
+    </>
   )
 }
