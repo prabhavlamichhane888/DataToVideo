@@ -75,11 +75,16 @@ model Project {
   videoUrl    String?
   musicUrl    String?
   musicVolume Float         @default(0.5)
-  cardShape    String        @default("hex")
-  cardSize     Float         @default(1.0)
-  durationSecs Float?
-  typography   Json?
-  userId       String
+  cardShape      String        @default("hex")
+  cardSize       Float         @default(1.0)
+  shapeAreaScale Float         @default(1.0)
+  shapeScale     Float         @default(1.0)
+  durationSecs     Float?
+  typography       Json?
+  backgroundColor  String?
+  backgroundImage  String?
+  animation        Json?
+  userId           String
   user        User          @relation(fields: [userId], references: [id])
 }
 
