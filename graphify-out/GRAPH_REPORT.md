@@ -1,16 +1,16 @@
-# Graph Report - DataToVideo  (2026-06-09)
+# Graph Report - DataToVideo  (2026-06-13)
 
 ## Corpus Check
-- 76 files · ~23,765 words
+- 87 files · ~33,048 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 378 nodes · 492 edges · 35 communities (21 shown, 14 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.88)
+- 411 nodes · 554 edges · 35 communities (21 shown, 14 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c2283b5a`
+- Built from commit: `9bd597a3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,7 +54,7 @@
 1. `cn()` - 50 edges
 2. `compilerOptions` - 16 edges
 3. `Template System` - 14 edges
-4. `auth` - 11 edges
+4. `auth` - 13 edges
 5. `scripts` - 9 edges
 6. `Architecture Rules` - 9 edges
 7. `Remotion Template Compositions` - 9 edges
@@ -67,12 +67,12 @@
   public/next.svg → product.md
 - `Vercel Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
   public/vercel.svg → product.md
+- `Product Roadmap (V1/V2/V3)` --conceptually_related_to--> `MVP Scope`  [INFERRED]
+  product.md → .claude/rules/scope.md
 - `AnimatedGradientText()` --calls--> `cn()`  [EXTRACTED]
   components/magicui/animated-gradient-text.tsx → lib/utils.ts
 - `AnimatedShinyText()` --calls--> `cn()`  [EXTRACTED]
   components/magicui/animated-shiny-text.tsx → lib/utils.ts
-- `ShineBorder()` --calls--> `cn()`  [EXTRACTED]
-  components/magicui/shine-border.tsx → lib/utils.ts
 
 ## Import Cycles
 - None detected.
@@ -91,20 +91,20 @@ Cohesion: 0.22
 Nodes (9): getTheme(), ThemeColors, THEMES, ThemeSlug, AspectRatioWrapper(), ThemeContext, ThemeProvider(), useTheme() (+1 more)
 
 ### Community 1 - "Architecture Concepts"
-Cohesion: 0.08
-Nodes (41): DataToVideo CLAUDE.md, Aspect Ratio (16:9 / 9:16), Better Auth, BullMQ Queue, GET /api/download/[projectId], No AI Generation Constraint, One Render = One Stripe Payment, Prisma DB Schema (+33 more)
+Cohesion: 0.07
+Nodes (42): DataToVideo CLAUDE.md, Aspect Ratio (16:9 / 9:16), Better Auth, BullMQ Queue, GET /api/download/[projectId], No AI Generation Constraint, One Render = One Stripe Payment, Prisma DB Schema (+34 more)
 
 ### Community 2 - "Package Dependencies"
 Cohesion: 0.06
 Nodes (35): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-variance-authority, clsx, framer-motion, @heroui/react (+27 more)
 
 ### Community 3 - "API Routes"
-Cohesion: 0.09
-Nodes (9): processes(), getBundle(), renderVideo(), globalForPrisma, redisConnection, renderQueue, stripe, connection (+1 more)
+Cohesion: 0.05
+Nodes (17): { GET, POST }, STATUS_STYLES, auth, Session, User, globalForPrisma, redisConnection, renderQueue (+9 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.08
-Nodes (22): { GET, POST }, STATUS_STYLES, auth, Session, User, getTemplate(), Template, TEMPLATES (+14 more)
+Cohesion: 0.31
+Nodes (7): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), connection, worker
 
 ### Community 5 - "Dev Tooling"
 Cohesion: 0.08
@@ -135,8 +135,8 @@ Cohesion: 0.18
 Nodes (6): DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(), DialogOverlay(), DialogTitle()
 
 ### Community 12 - "Render Pipeline"
-Cohesion: 0.17
-Nodes (15): DEFAULT_PROPS, RemotionRoot(), calcStatsCardsDuration(), computeStripX(), fillEndFn(), getLayout(), hexLighten(), hexPoints() (+7 more)
+Cohesion: 0.07
+Nodes (44): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+36 more)
 
 ### Community 13 - "Cover & Sparkles UI"
 Cohesion: 0.33
@@ -159,32 +159,32 @@ Cohesion: 0.29
 Nodes (4): Status, STATUS_LABELS, STEP_ORDER, TERMINAL
 
 ### Community 20 - "Community 20"
-Cohesion: 0.29
-Nodes (3): LOCAL_STORAGE, uploadFile(), ALLOWED_TYPES
+Cohesion: 0.20
+Nodes (4): LOCAL_STORAGE, uploadFile(), ALLOWED_TYPES, ALLOWED_TYPES
 
 ### Community 21 - "Community 21"
 Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
 ## Knowledge Gaps
-- **157 isolated node(s):** `name`, `version`, `private`, `dev`, `build` (+152 more)
+- **165 isolated node(s):** `TemplateSlug`, `Quality`, `Panel`, `EditableRow`, `CARD_COLORS` (+160 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
+- **Why does `auth` connect `API Routes` to `Community 20`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `Package Dependencies` to `Dev Tooling`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
-- **Why does `calcStatsCardsDuration()` connect `Render Pipeline` to `Community 4`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
-- **What connects `name`, `version`, `private` to the rest of the system?**
-  _161 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `getTheme()` connect `Theme System` to `Render Pipeline`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **What connects `TemplateSlug`, `Quality`, `Panel` to the rest of the system?**
+  _168 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07804878048780488 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07308970099667775 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.08870967741935484 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05454545454545454 - nodes in this community are weakly interconnected._
