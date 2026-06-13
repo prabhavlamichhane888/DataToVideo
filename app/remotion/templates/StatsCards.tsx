@@ -60,12 +60,41 @@ type TimingConfig = {
   tailFrames: number
 }
 
+export type SlideDirection = 'right' | 'left' | 'bottom' | 'fade'
+export type BouncePreset = 'none' | 'smooth' | 'subtle' | 'bouncy'
+
+export type AnimationConfig = {
+  slideDirection: SlideDirection
+  countUp: boolean
+  bouncePreset: BouncePreset
+  staggerFrames: number
+  animSpeed: number
+  showIntro: boolean
+  countUpDuration?: number  // seconds; overrides natural timing when set
+}
+
+export const DEFAULT_ANIMATION: AnimationConfig = {
+  slideDirection: 'right',
+  countUp: true,
+  bouncePreset: 'subtle',
+  staggerFrames: 8,
+  animSpeed: 1.0,
+  showIntro: false,
+}
+
+const SPRING_CONFIGS: Record<BouncePreset, { damping: number; stiffness: number; mass: number } | null> = {
+  none: null,
+  smooth: null,
+  subtle: { damping: 22, stiffness: 260, mass: 0.7 },
+  bouncy: { damping: 7, stiffness: 100, mass: 1.0 },
+}
+
 // Default timing at 30fps — tweak these to change animation feel
 const DEFAULT_TIMING: TimingConfig = {
-  introFrames: 48,     // title intro
+  introFrames: 10,     // title intro
   countUpDuration: 45, // stat count-up
-  fillStagger: 52,     // stagger between cards
-  slideDuration: 38,   // card slide-in
+  fillStagger: 8,      // stagger between cards
+  slideDuration: 25,   // card slide-in
   holdAfterFill: 45,   // hold after first page fills
   scrollDuration: 55,  // scroll transition
   holdBetween: 38,     // hold between scrolls
@@ -81,8 +110,13 @@ export type StatsCardsProps = {
   musicVolume?: number
   cardShape?: CardShape
   cardSize?: number
+  shapeAreaScale?: number
+  shapeScale?: number
   durationSecs?: number
   typography?: Partial<TypographyConfig>
+  backgroundColor?: string
+  backgroundImage?: string
+  animation?: Partial<AnimationConfig>
 }
 
 // ─── Font family map ──────────────────────────────────────────────────────────
@@ -143,13 +177,15 @@ function ShapeElement({
   size,
   gradId,
   accentLight,
+  shapeScale = 1.0,
 }: {
   shape: CardShape
   size: number
   gradId: string
   accentLight: string
+  shapeScale?: number
 }) {
-  const r = size * 0.46
+  const r = size * 0.46 * Math.max(0.3, Math.min(1.2, shapeScale))
   const cx = size / 2
   const cy = size / 2
   const fill = `url(#${gradId})`
@@ -179,16 +215,16 @@ function ShapeElement({
 
 // ─── Timing helpers ───────────────────────────────────────────────────────────
 
-function scaleTiming(scale: number): TimingConfig {
+function scaleTimingFrom(base: TimingConfig, scale: number, showIntro: boolean): TimingConfig {
   return {
-    introFrames: Math.max(1, Math.round(DEFAULT_TIMING.introFrames * scale)),
-    countUpDuration: Math.max(1, Math.round(DEFAULT_TIMING.countUpDuration * scale)),
-    fillStagger: Math.max(1, Math.round(DEFAULT_TIMING.fillStagger * scale)),
-    slideDuration: Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * scale)),
-    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill * scale)),
-    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration * scale)),
-    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween * scale)),
-    tailFrames: Math.max(1, Math.round(DEFAULT_TIMING.tailFrames * scale)),
+    introFrames: showIntro ? Math.max(1, Math.round(base.introFrames * scale)) : 0,
+    countUpDuration: Math.max(1, Math.round(base.countUpDuration * scale)),
+    fillStagger: Math.max(1, Math.round(base.fillStagger * scale)),
+    slideDuration: Math.max(1, Math.round(base.slideDuration * scale)),
+    holdAfterFill: Math.max(1, Math.round(base.holdAfterFill * scale)),
+    scrollDuration: Math.max(1, Math.round(base.scrollDuration * scale)),
+    holdBetween: Math.max(1, Math.round(base.holdBetween * scale)),
+    tailFrames: Math.max(1, Math.round(base.tailFrames * scale)),
   }
 }
 
@@ -204,23 +240,33 @@ const V_COLUMN_WIDTH = 1080
 const V_HEX_SECTION = 1000
 const V_HEX_SIZE = 480
 
-function getLayout(isVertical: boolean, cardSize = 1.0) {
+function getLayout(isVertical: boolean, cardSize = 1.0, shapeAreaScale = 1.0) {
   const s = Math.max(0.5, Math.min(1.5, cardSize))
+  const sa = Math.max(0.3, Math.min(2.0, shapeAreaScale))
   return isVertical
-    ? { pageSize: V_PAGE_SIZE, columnWidth: V_COLUMN_WIDTH, hexSection: Math.round(V_HEX_SECTION * s), hexSize: Math.round(V_HEX_SIZE * s) }
-    : { pageSize: H_PAGE_SIZE, columnWidth: H_COLUMN_WIDTH, hexSection: Math.round(H_HEX_SECTION * s), hexSize: Math.round(H_HEX_SIZE * s) }
+    ? { pageSize: V_PAGE_SIZE, columnWidth: V_COLUMN_WIDTH, hexSection: Math.round(V_HEX_SECTION * s * sa), hexSize: Math.round(V_HEX_SIZE * s) }
+    : { pageSize: H_PAGE_SIZE, columnWidth: H_COLUMN_WIDTH, hexSection: Math.round(H_HEX_SECTION * s * sa), hexSize: Math.round(H_HEX_SIZE * s) }
 }
 
 function fillEndFn(numCards: number, pageSize: number, t: TimingConfig): number {
   return (Math.min(numCards, pageSize) - 1) * t.fillStagger + t.slideDuration
 }
 
-function computeNaturalFrames(rows: { stat?: string }[], aspectRatio = '16:9', cardSize = 1.0): number {
+function computeNaturalFrames(
+  rows: { stat?: string }[],
+  aspectRatio = '16:9',
+  cardSize = 1.0,
+  staggerFrames = 8,
+  animSpeed = 1.0,
+  showIntro = false,
+): number {
   const isVertical = aspectRatio === '9:16'
   const { pageSize } = getLayout(isVertical, cardSize)
   const numCards = Math.min(rows.length, 12)
   if (numCards === 0) return 120
-  const t = DEFAULT_TIMING
+  const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
+  const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
+  const t = { ...DEFAULT_TIMING, introFrames: intro, slideDuration: slide, fillStagger: Math.max(1, staggerFrames) }
   const fe = fillEndFn(numCards, pageSize, t)
   const numScrolls = Math.max(0, numCards - pageSize)
   const contentEnd = numScrolls === 0
@@ -234,17 +280,23 @@ export function calcStatsCardsDuration(
   aspectRatio?: string,
   cardSize?: number,
   durationSecs?: number,
+  staggerFrames?: number,
+  animSpeed?: number,
+  showIntro?: boolean,
 ): number {
   if (durationSecs && durationSecs > 0) return Math.round(durationSecs * 30)
-  return computeNaturalFrames(rows, aspectRatio, cardSize)
+  return computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro)
 }
 
 export function calcNaturalDurationSecs(
   rows: { stat?: string }[],
   aspectRatio?: string,
   cardSize?: number,
+  staggerFrames?: number,
+  animSpeed?: number,
+  showIntro?: boolean,
 ): number {
-  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize) / 30) * 10) / 10
+  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro) / 30) * 10) / 10
 }
 
 function cardEnterFrame(i: number, fe: number, pageSize: number, t: TimingConfig): number {
@@ -301,6 +353,7 @@ function HexStat({
   accentColor,
   gradId,
   shape = 'hex',
+  shapeScale = 1.0,
   typo,
 }: {
   stat: string
@@ -310,6 +363,7 @@ function HexStat({
   accentColor: string
   gradId: string
   shape?: CardShape
+  shapeScale?: number
   typo: TypographyConfig
 }) {
   const accentLight = hexLighten(accentColor, 0.22)
@@ -341,7 +395,7 @@ function HexStat({
             <feDropShadow dx="0" dy="8" stdDeviation="16" floodColor="#000" floodOpacity="0.7" />
           </filter>
         </defs>
-        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} />
+        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} shapeScale={shapeScale} />
       </svg>
       <div style={{
         position: 'absolute',
@@ -392,11 +446,13 @@ function TitleIntro({
 }) {
   const frame = useCurrentFrame()
   const accentLight = hexLighten(accentColor, 0.3)
-  const fadeIn = Math.max(2, Math.round(12 * timing.introFrames / DEFAULT_TIMING.introFrames))
-  const scaleIn = Math.max(2, Math.round(14 * timing.introFrames / DEFAULT_TIMING.introFrames))
-  const fadeOut = Math.max(2, Math.round(10 * timing.introFrames / DEFAULT_TIMING.introFrames))
+  const half = Math.floor((timing.introFrames - 1) / 2)
+  const fadeIn = Math.min(Math.max(1, Math.round(12 * timing.introFrames / DEFAULT_TIMING.introFrames)), half)
+  const scaleIn = Math.min(Math.max(1, Math.round(14 * timing.introFrames / DEFAULT_TIMING.introFrames)), timing.introFrames - 1)
+  const rawFadeOut = Math.max(1, Math.round(10 * timing.introFrames / DEFAULT_TIMING.introFrames))
+  const fadeOutStart = Math.min(Math.max(fadeIn + 1, timing.introFrames - rawFadeOut), timing.introFrames - 1)
 
-  const opacity = interpolate(frame, [0, fadeIn, timing.introFrames - fadeOut, timing.introFrames], [0, 1, 1, 0], {
+  const opacity = interpolate(frame, [0, fadeIn, fadeOutStart, timing.introFrames], [0, 1, 1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
@@ -449,8 +505,13 @@ function StatsCardsContent({
   isVertical,
   cardShape,
   cardSize,
+  shapeAreaScale,
+  shapeScale,
   timing,
   typo,
+  backgroundColor,
+  backgroundImage,
+  anim,
 }: {
   rows: StatsCardRow[]
   accentColor: string
@@ -458,8 +519,13 @@ function StatsCardsContent({
   isVertical: boolean
   cardShape: CardShape
   cardSize: number
+  shapeAreaScale: number
+  shapeScale: number
   timing: TimingConfig
   typo: TypographyConfig
+  backgroundColor?: string
+  backgroundImage?: string
+  anim: AnimationConfig
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -467,15 +533,25 @@ function StatsCardsContent({
   const fontFamilyStr = FONT_FAMILY_MAP[typo.fontFamily]
   const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
 
-  const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical, cardSize)
+  const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical, cardSize, shapeAreaScale)
   const allRows = rows.slice(0, 12)
   const numCards = allRows.length
   const numScrolls = Math.max(0, numCards - pageSize)
   const fe = fillEndFn(numCards, pageSize, timing)
   const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing)
 
+  const bgColor = backgroundColor ?? '#050505'
+
   return (
-    <AbsoluteFill style={{ background: '#050505', fontFamily: fontFamilyStr, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ background: bgColor, fontFamily: fontFamilyStr, overflow: 'hidden' }}>
+      {backgroundImage && (
+        <AbsoluteFill>
+          <Img
+            src={backgroundImage}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.35 }}
+          />
+        </AbsoluteFill>
+      )}
       <div style={{
         position: 'absolute',
         top: 0,
@@ -488,19 +564,31 @@ function StatsCardsContent({
         {allRows.map((row, i) => {
           const enterFrame = cardEnterFrame(i, fe, pageSize, timing)
 
-          const cardX = interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [100, 0], {
+          const slideProgress = interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
             easing: Easing.out(Easing.cubic),
           })
+          const cardTransform =
+            anim.slideDirection === 'right' ? `translateX(${(1 - slideProgress) * 100}%)` :
+            anim.slideDirection === 'left'  ? `translateX(${-(1 - slideProgress) * 100}%)` :
+            anim.slideDirection === 'bottom' ? `translateY(${(1 - slideProgress) * 100}%)` :
+            'none'
+          const cardOpacity = anim.slideDirection === 'fade'
+            ? interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+            : 1
 
-          const hexScale = spring({
-            frame: frame - (enterFrame + timing.slideDuration),
-            fps,
-            config: { damping: 12, stiffness: 180, mass: 0.8 },
-          })
+          const springCfg = SPRING_CONFIGS[anim.bouncePreset]
+          const shapeFrame = frame - (enterFrame + timing.slideDuration)
+          const hexScale = springCfg
+            ? spring({ frame: shapeFrame, fps, config: springCfg })
+            : anim.bouncePreset === 'smooth'
+              ? interpolate(shapeFrame, [0, 12], [0.6, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
+              : 1
 
-          const displayStat = animateStat(frame, row.stat, enterFrame + timing.slideDuration, timing)
+          const displayStat = anim.countUp
+            ? animateStat(frame, row.stat, enterFrame + timing.slideDuration, timing)
+            : row.stat
 
           const infoOpacity = interpolate(
             frame,
@@ -518,7 +606,8 @@ function StatsCardsContent({
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                transform: `translateX(${cardX}%)`,
+                transform: cardTransform,
+                opacity: cardOpacity,
               }}>
                 {/* Stat shape section */}
                 <div style={{
@@ -538,6 +627,7 @@ function StatsCardsContent({
                     accentColor={accentColor}
                     gradId={`hg-${i}`}
                     shape={cardShape}
+                    shapeScale={shapeScale}
                     typo={typo}
                   />
                 </div>
@@ -612,12 +702,27 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const isVertical = props.aspectRatio === '9:16'
   const cardSize = props.cardSize ?? 1.0
   const typo: TypographyConfig = { ...DEFAULT_TYPOGRAPHY, ...(props.typography ?? {}) }
+  const anim: AnimationConfig = { ...DEFAULT_ANIMATION, ...(props.animation ?? {}) }
+  const animSpeed = anim.animSpeed ?? 1.0
+  const showIntro = anim.showIntro ?? false
 
-  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize)
+  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro)
   const targetFrames = props.durationSecs && props.durationSecs > 0
     ? Math.round(props.durationSecs * 30)
     : naturalFrames
-  const timing = targetFrames === naturalFrames ? DEFAULT_TIMING : scaleTiming(targetFrames / naturalFrames)
+
+  const baseTiming: TimingConfig = {
+    ...DEFAULT_TIMING,
+    introFrames: showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0,
+    countUpDuration: anim.countUpDuration != null
+      ? Math.max(1, Math.round(anim.countUpDuration * 30))
+      : Math.max(1, Math.round(DEFAULT_TIMING.countUpDuration * animSpeed)),
+    slideDuration: Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed)),
+    fillStagger: Math.max(1, anim.staggerFrames),
+  }
+  const timing = targetFrames === naturalFrames
+    ? baseTiming
+    : scaleTimingFrom(baseTiming, targetFrames / naturalFrames, showIntro)
 
   return (
     <>
@@ -635,9 +740,17 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         isVertical={isVertical}
         cardShape={props.cardShape ?? 'hex'}
         cardSize={cardSize}
+        shapeAreaScale={props.shapeAreaScale ?? 1.0}
+        shapeScale={props.shapeScale ?? 1.0}
         timing={timing}
         typo={typo}
+        backgroundColor={props.backgroundColor}
+        backgroundImage={props.backgroundImage}
+        anim={anim}
       />
+      {showIntro && timing.introFrames > 0 && (
+        <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />
+      )}
     </>
   )
 }

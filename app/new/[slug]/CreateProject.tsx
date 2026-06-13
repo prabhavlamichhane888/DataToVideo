@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useCallback } from 'react'
+import React, { useState, useRef, useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import { Player, PlayerRef } from '@remotion/player'
 import {
@@ -8,15 +8,14 @@ import {
   calcStatsCardsDuration,
   calcNaturalDurationSecs,
   DEFAULT_TYPOGRAPHY,
+  DEFAULT_ANIMATION,
 } from '@/app/remotion/templates/StatsCards'
-import type { CardShape, FontFamily, TypographyConfig } from '@/app/remotion/templates/StatsCards'
+import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, AnimationConfig } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
 
-interface Props {
-  template: Template
-}
-
+interface Props { template: Template }
 type Quality = '720p' | '1080p' | '1440p' | '4K'
+type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation'
 
 interface FormState {
   title: string
@@ -31,6 +30,8 @@ interface FormState {
   musicVolume: number
   cardShape: CardShape
   cardSize: number
+  shapeAreaScale: number
+  shapeScale: number
   durationSecs: number | null
   typoFontFamily: FontFamily
   typoStatColor: string
@@ -41,16 +42,20 @@ interface FormState {
   typoSublabelScale: number
   typoTitleScale: number
   typoDescScale: number
+  backgroundColor: string
+  backgroundImage: string | null
+  slideDirection: SlideDirection
+  countUp: boolean
+  bouncePreset: BouncePreset
+  staggerFrames: number
+  animSpeed: number
+  showIntro: boolean
+  countUpDurationSecs: number | null
 }
 
 type EditableRow = {
-  stat: string
-  sublabel: string
-  title: string
-  description: string
-  imageUrl?: string
-  imagePreview?: string
-  imageUploading?: boolean
+  stat: string; sublabel: string; title: string; description: string
+  imageUrl?: string; imagePreview?: string; imageUploading?: boolean
 }
 
 const CARD_COLORS = [
@@ -71,62 +76,11 @@ const THEMES = [
 const PRICE = 5.00
 const emptyRow = (): EditableRow => ({ stat: '', sublabel: '', title: '', description: '' })
 
-function SectionHeader({
-  label,
-  expanded,
-  onToggle,
-  accent,
-  badge,
-}: {
-  label: string
-  expanded: boolean
-  onToggle: () => void
-  accent: string
-  badge?: string
-}) {
-  return (
-    <button
-      onClick={onToggle}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%',
-        padding: '11px 16px',
-        background: 'none',
-        border: 'none',
-        borderBottom: '1px solid #1a2638',
-        cursor: 'pointer',
-        textAlign: 'left',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: expanded ? '#c8d4e8' : '#7a94b0', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-          {label}
-        </span>
-        {badge && (
-          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: accent, background: `${accent}18`, padding: '1px 6px', letterSpacing: '0.06em' }}>
-            {badge}
-          </span>
-        )}
-      </div>
-      <svg
-        width="10"
-        height="10"
-        viewBox="0 0 10 10"
-        fill="none"
-        style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: expanded ? accent : '#2a3a50', flexShrink: 0 }}
-      >
-        <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  )
-}
-
 export function CreateProject({ template }: Props) {
   const isStatsCards = template.slug === 'stats-cards'
   const accentColor = template.accentColor
 
+  const [activePanel, setActivePanel] = useState<Panel | null>('data')
   const [form, setForm] = useState<FormState>({
     title: '',
     theme: isStatsCards ? '#8b2020' : 'default',
@@ -140,6 +94,8 @@ export function CreateProject({ template }: Props) {
     musicVolume: 0.5,
     cardShape: 'hex',
     cardSize: 1.0,
+    shapeAreaScale: 1.0,
+    shapeScale: 1.0,
     durationSecs: null,
     typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily,
     typoStatColor: DEFAULT_TYPOGRAPHY.statColor,
@@ -150,41 +106,54 @@ export function CreateProject({ template }: Props) {
     typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale,
     typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale,
     typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale,
+    backgroundColor: '#050505',
+    backgroundImage: null,
+    slideDirection: DEFAULT_ANIMATION.slideDirection,
+    countUp: DEFAULT_ANIMATION.countUp,
+    bouncePreset: DEFAULT_ANIMATION.bouncePreset,
+    staggerFrames: DEFAULT_ANIMATION.staggerFrames,
+    animSpeed: DEFAULT_ANIMATION.animSpeed,
+    showIntro: DEFAULT_ANIMATION.showIntro,
+    countUpDurationSecs: null,
   })
 
-  const [editableRows, setEditableRows] = useState<EditableRow[]>([emptyRow()])
+  const defaultRows: EditableRow[] = 'defaultRows' in template
+    ? ([...(template.defaultRows as unknown as { stat: string; sublabel: string; title: string; description: string }[])]).map(r => ({ ...emptyRow(), ...r }))
+    : [emptyRow()]
+  const [editableRows, setEditableRows] = useState<EditableRow[]>(defaultRows)
+  const [editableGenericRows, setEditableGenericRows] = useState<Record<string, string>[] | null>(null)
   const [hoveredRow, setHoveredRow] = useState<number | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false)
   const [showPayModal, setShowPayModal] = useState(false)
   const [isPaying, setIsPaying] = useState(false)
+  const [payError, setPayError] = useState<string | null>(null)
   const [musicUploading, setMusicUploading] = useState(false)
   const [musicFileName, setMusicFileName] = useState<string | null>(null)
-  const [sections, setSections] = useState({
-    data: true,
-    style: true,
-    layout: false,
-    audio: false,
-    typography: false,
-  })
+  const [bgImageUploading, setBgImageUploading] = useState(false)
+  const [bgImageFileName, setBgImageFileName] = useState<string | null>(null)
+  const [currentFrame, setCurrentFrame] = useState(0)
 
   const playerRef = useRef<PlayerRef>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const musicFileInputRef = useRef<HTMLInputElement>(null)
+  const bgImageInputRef = useRef<HTMLInputElement>(null)
   const cardImageInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
+  const timelineRef = useRef<HTMLDivElement>(null)
+  const [timelineDragging, setTimelineDragging] = useState(false)
+  const [panelWidth, setPanelWidth] = useState(340)
+  const [panelResizing, setPanelResizing] = useState(false)
+  const [showVideoInfo, setShowVideoInfo] = useState(true)
+  const [canvasH, setCanvasH] = useState<number | null>(null)
+  const [canvasResizing, setCanvasResizing] = useState(false)
+  const canvasResizeStartRef = useRef<{ y: number; h: number } | null>(null)
+  const canvasContainerRef = useRef<HTMLDivElement>(null)
 
-  const toggleSection = (key: keyof typeof sections) =>
-    setSections(s => ({ ...s, [key]: !s[key] }))
+  const togglePanel = useCallback((p: Panel) => setActivePanel(cur => cur === p ? null : p), [])
 
   const togglePreview = useCallback(() => {
-    if (isPreviewPlaying) {
-      playerRef.current?.pause()
-      setIsPreviewPlaying(false)
-    } else {
-      playerRef.current?.seekTo(0)
-      playerRef.current?.play()
-      setIsPreviewPlaying(true)
-    }
+    if (isPreviewPlaying) { playerRef.current?.pause(); setIsPreviewPlaying(false) }
+    else { playerRef.current?.play(); setIsPreviewPlaying(true) }
   }, [isPreviewPlaying])
 
   const addRow = useCallback(() => {
@@ -197,21 +166,19 @@ export function CreateProject({ template }: Props) {
   }, [])
 
   const removeRow = useCallback((index: number) => {
-    setEditableRows(rows => {
-      const updated = rows.filter((_, i) => i !== index)
-      return updated.length === 0 ? [emptyRow()] : updated
-    })
+    setEditableRows(rows => { const u = rows.filter((_, i) => i !== index); return u.length === 0 ? [emptyRow()] : u })
+  }, [])
+
+  const updateGenericRow = useCallback((rowIndex: number, col: string, value: string) => {
+    setEditableGenericRows(rows => rows ? rows.map((r, i) => i === rowIndex ? { ...r, [col]: value } : r) : rows)
   }, [])
 
   const handleExcelUpload = useCallback(async (file: File) => {
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-      setForm(f => ({ ...f, errors: { file: 'Upload a .xlsx file' } }))
-      return
+      setForm(f => ({ ...f, errors: { file: 'Upload a .xlsx file' } })); return
     }
     setForm(f => ({ ...f, file, errors: null, parsedRows: null }))
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('slug', template.slug)
+    const fd = new FormData(); fd.append('file', file); fd.append('slug', template.slug)
     const res = await fetch('/api/validate-sheet', { method: 'POST', body: fd })
     const data = await res.json()
     if (!data.valid) {
@@ -219,55 +186,56 @@ export function CreateProject({ template }: Props) {
     } else {
       setForm(f => ({ ...f, errors: null, parsedRows: data.rows }))
       if (isStatsCards) {
-        const imported = (data.rows as Record<string, unknown>[]).map(r => ({
-          ...emptyRow(),
-          stat: String(r.stat ?? ''),
-          sublabel: String(r.sublabel ?? ''),
-          title: String(r.title ?? ''),
-          description: String(r.description ?? ''),
-        }))
-        setEditableRows(imported)
+        setEditableRows((data.rows as Record<string, unknown>[]).map(r => ({ ...emptyRow(), stat: String(r.stat ?? ''), sublabel: String(r.sublabel ?? ''), title: String(r.title ?? ''), description: String(r.description ?? '') })))
+      } else {
+        setEditableGenericRows((data.rows as Record<string, unknown>[]).map(r =>
+          Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v ?? '')]))
+        ))
       }
     }
   }, [template.slug, isStatsCards])
 
   const handleCardImageFile = useCallback(async (index: number, file: File) => {
     const preview = URL.createObjectURL(file)
-    setEditableRows(rows => rows.map((r, i) =>
-      i === index ? { ...r, imagePreview: preview, imageUploading: true } : r
-    ))
-    const fd = new FormData()
-    fd.append('file', file)
+    setEditableRows(rows => rows.map((r, i) => i === index ? { ...r, imagePreview: preview, imageUploading: true } : r))
+    const fd = new FormData(); fd.append('file', file)
     const res = await fetch('/api/upload-card-image', { method: 'POST', body: fd })
     const data = await res.json()
-    setEditableRows(rows => rows.map((r, i) =>
-      i === index ? { ...r, imageUploading: false, imageUrl: data.url ?? r.imageUrl } : r
-    ))
+    setEditableRows(rows => rows.map((r, i) => i === index ? { ...r, imageUploading: false, imageUrl: data.url ?? r.imageUrl } : r))
   }, [])
 
   const handleMusicFile = useCallback(async (file: File) => {
-    setMusicUploading(true)
-    setMusicFileName(file.name)
-    setForm(f => ({ ...f, musicUrl: null }))
-    const fd = new FormData()
-    fd.append('file', file)
+    setMusicUploading(true); setMusicFileName(file.name); setForm(f => ({ ...f, musicUrl: null }))
+    const fd = new FormData(); fd.append('file', file)
     const res = await fetch('/api/upload-audio', { method: 'POST', body: fd })
     const data = await res.json()
-    setForm(f => ({ ...f, musicUrl: data.url ?? null }))
-    setMusicUploading(false)
+    setForm(f => ({ ...f, musicUrl: data.url ?? null })); setMusicUploading(false)
+  }, [])
+
+  const handleBgImageFile = useCallback(async (file: File) => {
+    setBgImageUploading(true); setBgImageFileName(file.name); setForm(f => ({ ...f, backgroundImage: null }))
+    const fd = new FormData(); fd.append('file', file)
+    const res = await fetch('/api/upload-card-image', { method: 'POST', body: fd })
+    const data = await res.json()
+    setForm(f => ({ ...f, backgroundImage: data.url ?? null })); setBgImageUploading(false)
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files[0]
-    if (file) handleExcelUpload(file)
+    e.preventDefault(); setIsDragging(false)
+    const file = e.dataTransfer.files[0]; if (file) handleExcelUpload(file)
   }, [handleExcelUpload])
 
-  const filledRows = editableRows.filter(r =>
-    r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim()
-  )
+  useEffect(() => {
+    const player = playerRef.current
+    if (!player) return
+    const handler = ({ detail }: { detail: { frame: number } }) => {
+      setCurrentFrame(detail.frame)
+    }
+    player.addEventListener('timeupdate', handler)
+    return () => player.removeEventListener('timeupdate', handler)
+  })
 
+  const filledRows = editableRows.filter(r => r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim())
   const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
     imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
   )
@@ -275,197 +243,239 @@ export function CreateProject({ template }: Props) {
   const isVertical = form.aspectRatio === '9:16'
   const compW = isVertical ? 1080 : 1920
   const compH = isVertical ? 1920 : 1080
-  const canvasW = isVertical ? 340 : 640
-  const canvasH = isVertical ? Math.round(340 * 1920 / 1080) : Math.round(640 * 1080 / 1920)
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro)
 
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined)
+  const seekToMouseX = useCallback((clientX: number) => {
+    const rect = timelineRef.current?.getBoundingClientRect()
+    if (!rect || previewDuration <= 1) return
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    const frame = Math.round(ratio * (previewDuration - 1))
+    setCurrentFrame(frame)
+    playerRef.current?.pause()
+    setIsPreviewPlaying(false)
+    playerRef.current?.seekTo(frame)
+  }, [previewDuration])
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!timelineDragging) return
+    const onMove = (e: MouseEvent) => seekToMouseX(e.clientX)
+    const onUp = () => setTimelineDragging(false)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [timelineDragging, seekToMouseX])
+
+  useEffect(() => {
+    if (!panelResizing) return
+    const onMove = (e: MouseEvent) => setPanelWidth(Math.max(220, Math.min(600, e.clientX - 52)))
+    const onUp = () => setPanelResizing(false)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [panelResizing])
+
+  useEffect(() => {
+    if (!canvasResizing) return
+    const onMove = (e: MouseEvent) => {
+      if (!canvasResizeStartRef.current) return
+      const delta = e.clientY - canvasResizeStartRef.current.y
+      setCanvasH(Math.max(120, Math.min(window.innerHeight - 200, canvasResizeStartRef.current.h + delta)))
+    }
+    const onUp = () => setCanvasResizing(false)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+  }, [canvasResizing])
+
   const previewTypography: Partial<TypographyConfig> = {
-    fontFamily: form.typoFontFamily,
-    statColor: form.typoStatColor,
-    sublabelColor: form.typoSublabelColor,
-    titleColor: form.typoTitleColor,
-    descriptionColor: form.typoDescColor,
-    statFontScale: form.typoStatScale,
-    sublabelFontScale: form.typoSublabelScale,
-    titleFontScale: form.typoTitleScale,
-    descriptionFontScale: form.typoDescScale,
+    fontFamily: form.typoFontFamily, statColor: form.typoStatColor, sublabelColor: form.typoSublabelColor,
+    titleColor: form.typoTitleColor, descriptionColor: form.typoDescColor,
+    statFontScale: form.typoStatScale, sublabelFontScale: form.typoSublabelScale,
+    titleFontScale: form.typoTitleScale, descriptionFontScale: form.typoDescScale,
   }
 
+  const previewAnimation: Partial<AnimationConfig> = {
+    slideDirection: form.slideDirection,
+    countUp: form.countUp,
+    bouncePreset: form.bouncePreset,
+    staggerFrames: form.staggerFrames,
+    animSpeed: form.animSpeed,
+    showIntro: form.showIntro,
+    countUpDuration: form.countUpDurationSecs ?? undefined,
+  }
+
+  const dispTotalSecs = previewRows.length > 0 ? previewDuration / 30 : 0
+  const dispMins = Math.floor(dispTotalSecs / 60)
+  const dispSecs = Math.floor(dispTotalSecs % 60)
+  const dispMs = Math.round((dispTotalSecs % 1) * 1000)
+  const playPercent = previewRows.length > 0 ? Math.max(0, Math.min(100, (currentFrame / Math.max(previewDuration - 1, 1)) * 100)) : 0
+
   const showCanvas = previewRows.length > 0
-  const dataReady = filledRows.length > 0 && filledRows.every(r =>
-    r.stat.trim() && r.sublabel.trim() && r.title.trim() && r.description.trim()
-  )
+  const dataReady = isStatsCards
+    ? (filledRows.length > 0 && filledRows.every(r => r.stat.trim() && r.sublabel.trim() && r.title.trim() && r.description.trim()))
+    : (editableGenericRows !== null && editableGenericRows.length > 0)
   const canRender = dataReady && form.title.trim().length > 0
 
   const handlePay = async () => {
     if (!canRender || isPaying) return
-    setIsPaying(true)
-    let redirecting = false
+    setIsPaying(true); setPayError(null); let redirecting = false
     try {
-      const sheetData = filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
-        imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
-      )
+      const sheetData = isStatsCards
+        ? filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
+            imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
+          )
+        : (editableGenericRows ?? [])
       const resolvedMusicUrl = form.musicEnabled
         ? (form.musicUrl ?? ('defaultMusicUrl' in template ? (template as Record<string, unknown>).defaultMusicUrl as string : null))
         : null
       const createRes = await fetch('/api/projects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          templateId: template.slug,
-          title: form.title.trim(),
-          theme: form.theme,
-          aspectRatio: form.aspectRatio,
-          quality: form.quality,
-          sheetData,
-          musicUrl: resolvedMusicUrl,
-          musicVolume: form.musicVolume,
-          cardShape: form.cardShape,
-          cardSize: form.cardSize,
-          durationSecs: form.durationSecs,
-          typography: previewTypography,
-        }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, backgroundImage: form.backgroundImage, animation: previewAnimation }),
       })
-      if (!createRes.ok) return
+      if (!createRes.ok) {
+        const body = await createRes.json().catch(() => ({}))
+        if (createRes.status === 401) {
+          setPayError('Not signed in. Please sign in and try again.')
+        } else {
+          setPayError(body.error ?? `Error ${createRes.status}. Please try again.`)
+        }
+        return
+      }
       const { projectId } = await createRes.json()
-      const checkoutRes = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId }),
-      })
-      if (!checkoutRes.ok) return
+      const checkoutRes = await fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId }) })
+      if (!checkoutRes.ok) {
+        const body = await checkoutRes.json().catch(() => ({}))
+        setPayError(body.error ?? `Checkout error ${checkoutRes.status}. Please try again.`)
+        return
+      }
       const { url } = await checkoutRes.json()
-      redirecting = true
-      window.location.href = url
-    } finally {
-      if (!redirecting) setIsPaying(false)
-    }
+      redirecting = true; window.location.href = url
+    } catch {
+      setPayError('Network error. Please check your connection and try again.')
+    } finally { if (!redirecting) setIsPaying(false) }
   }
+
+  const navItems: { id: Panel; label: string; icon: React.ReactNode; hide?: boolean }[] = [
+    {
+      id: 'data', label: 'Data',
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M1.5 6h13M6 1.5v13" stroke="currentColor" strokeWidth="1.2"/></svg>,
+    },
+    {
+      id: 'style', label: 'Style',
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="7" r="3.5" stroke="currentColor" strokeWidth="1.2"/><path d="M10.5 4.5l2.5-2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M8 12v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="8" cy="14.5" r="1" fill="currentColor"/></svg>,
+    },
+    {
+      id: 'layout', label: 'Layout',
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M6 3.5v9M6 9h8.5" stroke="currentColor" strokeWidth="1.2"/></svg>,
+    },
+    {
+      id: 'audio', label: 'Audio',
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M5.5 11V5.5l7-1.5V10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="4" cy="11.5" r="1.5" stroke="currentColor" strokeWidth="1.2"/><circle cx="11" cy="10" r="1.5" stroke="currentColor" strokeWidth="1.2"/></svg>,
+    },
+    {
+      id: 'typography', label: 'Type', hide: !isStatsCards,
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M8 4.5v8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><path d="M5 12.5h6" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/></svg>,
+    },
+    {
+      id: 'animation', label: 'Anim', hide: !isStatsCards,
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8c0-2.76 2.24-5 5-5s5 2.24 5 5-2.24 5-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M8 5.5v2.5l1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M11.5 11.5l2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
+    },
+  ]
+
+  const ac = accentColor
 
   return (
     <>
       <style>{`
-        .panel-scroll::-webkit-scrollbar { width: 3px; }
-        .panel-scroll::-webkit-scrollbar-track { background: transparent; }
-        .panel-scroll::-webkit-scrollbar-thumb { background: #1a2638; border-radius: 2px; }
+        .ps::-webkit-scrollbar { width: 3px; }
+        .ps::-webkit-scrollbar-track { background: transparent; }
+        .ps::-webkit-scrollbar-thumb { background: #1a2638; border-radius: 2px; }
         .drop-zone { transition: border-color 0.2s, background 0.2s; }
-        .drop-zone.dragging { border-color: ${accentColor} !important; background: ${accentColor}0d !important; }
-        .cell-input {
-          background: transparent; border: none; color: #c8d4e8;
-          font-family: var(--font-syne), sans-serif; font-size: 11px;
-          padding: 7px 8px; outline: none; width: 100%; height: 100%;
-          box-sizing: border-box; display: block;
-        }
-        .cell-input:focus { background: ${accentColor}06; }
+        .drop-zone.dragging { border-color: ${ac} !important; background: ${ac}0d !important; }
+        .cell-input { background: transparent; border: none; border-bottom: 1px solid transparent; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 11px; padding: 7px 8px; outline: none; width: 100%; height: 100%; box-sizing: border-box; display: block; transition: background 0.1s, border-color 0.1s; }
+        .cell-input:hover { background: ${ac}07; border-bottom-color: ${ac}22; }
+        .cell-input:focus { background: ${ac}0a; border-bottom-color: ${ac}55; }
         .cell-input::placeholder { color: #1e2e42; }
         .tbl-row:focus-within { background: #0b1221 !important; }
-        .input-field {
-          background: #0a0f1a; border: 1px solid #1a2638; color: #c8d4e8;
-          font-family: var(--font-syne), sans-serif; font-size: 13px;
-          padding: 10px 14px; outline: none; width: 100%; box-sizing: border-box;
-          transition: border-color 0.15s;
-        }
-        .input-field:focus { border-color: ${accentColor}60; }
+        .input-field { background: #0a0f1a; border: 1px solid #1a2638; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 13px; padding: 10px 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
+        .input-field:focus { border-color: ${ac}60; }
         .input-field::placeholder { color: #2a3a50; }
         .import-btn { transition: border-color 0.15s, color 0.15s, background 0.15s; }
-        .import-btn:hover { border-color: ${accentColor}60 !important; color: ${accentColor} !important; background: ${accentColor}08 !important; }
+        .import-btn:hover { border-color: ${ac}60 !important; color: ${ac} !important; background: ${ac}08 !important; }
         .add-row-btn { transition: color 0.15s, background 0.15s; }
-        .add-row-btn:hover:not(:disabled) { color: ${accentColor} !important; background: ${accentColor}06 !important; }
+        .add-row-btn:hover:not(:disabled) { color: ${ac} !important; background: ${ac}06 !important; }
         .add-row-btn:disabled { opacity: 0.25; cursor: not-allowed; }
-        .theme-swatch { transition: transform 0.15s; cursor: pointer; }
-        .theme-swatch:hover { transform: scale(1.06); }
-        .theme-swatch.active { box-shadow: 0 0 0 2px #070b12, 0 0 0 3px ${accentColor}; }
-        .ratio-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; cursor: pointer; }
-        .ratio-btn.active { background: ${accentColor}18; border-color: ${accentColor}60; color: ${accentColor}; }
-        .img-cell:hover .img-cell-remove { display: flex !important; }
-        .pay-btn { transition: filter 0.15s, transform 0.15s; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+        .swatch { transition: transform 0.15s; cursor: pointer; }
+        .swatch:hover { transform: scale(1.06); }
+        .swatch.on { box-shadow: 0 0 0 2px #070b12, 0 0 0 3px ${ac}; }
+        .seg-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; cursor: pointer; }
+        .seg-btn.on { background: ${ac}18 !important; border-color: ${ac}60 !important; color: ${ac} !important; }
+        .img-cell:hover .img-cell-rm { display: flex !important; }
+        .pay-btn { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); transition: filter 0.15s, transform 0.15s; }
         .pay-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
         .pay-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .render-btn { transition: background 0.15s, color 0.15s; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
-        .render-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-        .canvas-overlay { transition: opacity 0.2s; }
-        .canvas-overlay:hover { opacity: 1 !important; }
+        .rnd-btn { clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); transition: background 0.15s; }
+        .rnd-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .nav-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; }
+        .nav-btn:hover { color: #c8d4e8 !important; background: ${ac}0a !important; }
+        .panel-content { animation: pi 0.18s ease both; }
+        @keyframes pi { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .title-input { background: transparent; border: none; border-bottom: 1px solid #1a2638; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 13px; font-weight: 600; padding: 6px 0; outline: none; width: 160px; transition: border-color 0.15s; }
+        .title-input:focus { border-color: ${ac}60; }
+        .title-input::placeholder { color: #2a3a50; }
+        .tl-track:hover { background: ${ac}08 !important; }
       `}</style>
 
       <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#070b12', fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8', overflow: 'hidden' }}>
 
         {/* ── TOP BAR ── */}
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', height: '50px', borderBottom: '1px solid #1a2638', flexShrink: 0, background: '#070b12', zIndex: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <Link
-              href="/templates"
-              style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#00d4ff', letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none' }}
-            >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+            <Link href="/templates" style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#00d4ff', letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none' }}>
               DATA<span style={{ color: '#243248' }}>▸</span>VIDEO
             </Link>
-            <span style={{ color: '#1a2638', fontSize: '12px' }}>|</span>
-            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a', letterSpacing: '0.06em' }}>
-              {template.name}
-            </span>
+            <span style={{ color: '#1a2638' }}>|</span>
+            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#3a5068', letterSpacing: '0.06em' }}>{template.name}</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {showCanvas && (
-              <button
-                onClick={togglePreview}
-                style={{
-                  background: isPreviewPlaying ? `${accentColor}18` : 'none',
-                  border: `1px solid ${isPreviewPlaying ? accentColor : '#1a2638'}`,
-                  color: isPreviewPlaying ? accentColor : '#7a94b0',
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-jetbrains), monospace',
-                  fontSize: '10px',
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  padding: '7px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  transition: 'all 0.15s',
-                }}
-              >
-                {isPreviewPlaying ? (
-                  <>
-                    <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
-                      <rect x="1" y="1" width="2.5" height="7" rx="0.4" fill="currentColor"/>
-                      <rect x="5.5" y="1" width="2.5" height="7" rx="0.4" fill="currentColor"/>
-                    </svg>
-                    Pause
-                  </>
-                ) : (
-                  <>
-                    <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
-                      <path d="M1.5 1l6.5 3.5-6.5 3.5V1z" fill="currentColor"/>
-                    </svg>
-                    Preview
-                  </>
-                )}
-              </button>
-            )}
+
+          <input
+            type="text"
+            className="title-input"
+            placeholder="Untitled video…"
+            value={form.title}
+            onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+          />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button
+              onClick={togglePreview}
+              disabled={!showCanvas}
+              style={{ background: 'none', border: `1px solid ${showCanvas ? (isPreviewPlaying ? `${ac}60` : '#1a2638') : '#111c2e'}`, color: showCanvas ? (isPreviewPlaying ? ac : '#7a94b0') : '#2a3a50', cursor: showCanvas ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', padding: '7px 14px', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.15s', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+              onMouseEnter={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = '#c8d4e8' } }}
+              onMouseLeave={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#7a94b0' } }}
+            >
+              {isPreviewPlaying
+                ? <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/><rect x="8.5" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/></svg>
+                : <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M3 2l9 5-9 5V2z" fill="currentColor"/></svg>
+              }
+              {isPreviewPlaying ? 'Pause' : 'Preview'}
+            </button>
             <button
               onClick={() => setShowPayModal(true)}
               disabled={!canRender}
-              className="render-btn"
-              style={{
-                background: canRender ? accentColor : '#1a2638',
-                color: canRender ? '#070b12' : '#2a3a50',
-                border: 'none',
-                cursor: canRender ? 'pointer' : 'not-allowed',
-                fontFamily: 'var(--font-syne), sans-serif',
-                fontWeight: 700,
-                fontSize: '13px',
-                letterSpacing: '0.02em',
-                padding: '8px 20px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px',
-              }}
+              className="rnd-btn"
+              style={{ background: canRender ? ac : 'transparent', color: canRender ? '#070b12' : '#3a5068', border: `1px solid ${canRender ? ac : '#2a3a50'}`, cursor: canRender ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '13px', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: '7px' }}
             >
-              <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.3"/>
-                <path d="M4.5 4l5 2.5-5 2.5V4z" fill="currentColor"/>
-              </svg>
+              <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.3"/><path d="M4.5 4l5 2.5-5 2.5V4z" fill="currentColor"/></svg>
               Render · ${PRICE.toFixed(2)}
             </button>
           </div>
@@ -474,577 +484,840 @@ export function CreateProject({ template }: Props) {
         {/* ── BODY ── */}
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
 
-          {/* ── LEFT PANEL ── */}
-          <aside
-            className="panel-scroll"
-            style={{
-              width: '360px',
-              flexShrink: 0,
-              borderRight: '1px solid #1a2638',
-              overflowY: 'auto',
-              overflowX: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              background: '#070b12',
-            }}
-          >
-            {/* Title (pinned at top) */}
-            <div style={{ padding: '12px 16px', borderBottom: '1px solid #1a2638' }}>
-              <input
-                type="text"
-                className="input-field"
-                placeholder="Video title…"
-                value={form.title}
-                onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                style={{ fontSize: '14px', fontWeight: 600 }}
-              />
-              {!form.title.trim() && dataReady && (
-                <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: accentColor, marginTop: '6px', letterSpacing: '0.06em' }}>
-                  Title required to render
-                </div>
-              )}
-            </div>
+          {/* ── ICON RAIL ── */}
+          <div style={{ width: '52px', flexShrink: 0, borderRight: '1px solid #1a2638', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: '10px', gap: '2px', background: '#04080e' }}>
+            {navItems.filter(i => !i.hide).map(item => (
+              <button
+                key={item.id}
+                onClick={() => togglePanel(item.id)}
+                className="nav-btn"
+                title={item.label}
+                style={{
+                  width: '42px', padding: '9px 0 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px',
+                  background: activePanel === item.id ? `${ac}14` : 'none',
+                  border: `1px solid ${activePanel === item.id ? `${ac}35` : 'transparent'}`,
+                  color: activePanel === item.id ? ac : '#3a5068',
+                  cursor: 'pointer', borderRadius: '3px',
+                }}
+              >
+                {item.icon}
+                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', letterSpacing: '0.08em', textTransform: 'uppercase', lineHeight: 1 }}>{item.label}</span>
+              </button>
+            ))}
+          </div>
 
-            {/* DATA */}
-            <SectionHeader
-              label="Data"
-              expanded={sections.data}
-              onToggle={() => toggleSection('data')}
-              accent={accentColor}
-              badge={filledRows.length > 0 ? `${filledRows.length} rows` : undefined}
-            />
-            {sections.data && (
-              <div style={{ borderBottom: '1px solid #1a2638' }}>
-                {isStatsCards ? (
-                  <>
-                    {/* Toolbar */}
-                    <div
-                      className={`drop-zone${isDragging ? ' dragging' : ''}`}
-                      onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
-                      onDragLeave={() => setIsDragging(false)}
-                      onDrop={onDrop}
-                      style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderBottom: '1px solid #1a2638', background: '#060a10' }}
-                    >
-                      <button
-                        className="import-btn"
-                        onClick={() => fileInputRef.current?.click()}
-                        style={{ background: 'none', border: '1px solid #1a2638', color: '#7a94b0', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
-                      >
-                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
-                          <path d="M6 8V2M3.5 5.5L6 8l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M1 10h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                        </svg>
-                        Import
-                      </button>
-                      <a
-                        href={`/templates/${template.slug}.xlsx`}
-                        download
-                        style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.04em', textDecoration: 'none', transition: 'color 0.1s' }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')}
-                        onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}
-                      >
-                        template.xlsx
-                      </a>
-                      {form.errors?.file && (
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#ef4444' }}>⚠ {form.errors.file}</span>
-                      )}
-                      <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: filledRows.length >= template.rowCap ? accentColor : '#2a3a50' }}>
-                        {filledRows.length}/{template.rowCap}
-                      </span>
-                    </div>
+          {/* ── SLIDE PANEL ── */}
+          <div style={{ width: activePanel ? `${panelWidth}px` : '0px', flexShrink: 0, overflow: 'hidden', transition: panelResizing ? 'none' : 'width 0.18s cubic-bezier(0.4,0,0.2,1)', position: 'relative' }}>
+            <div className="ps" style={{ width: `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#070b12', borderRight: '1px solid #1a2638', display: 'flex', flexDirection: 'column' }}>
 
-                    {/* Table */}
-                    <div style={{ overflowX: 'auto' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#060a10', borderBottom: '1px solid #1a2638', minWidth: '440px' }}>
-                        {['#', 'STAT', 'SUBL', 'TITLE', 'DESC', 'IMG', ''].map((col, ci) => (
-                          <div key={ci} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < 6 ? '1px solid #111c2e' : 'none', display: 'flex', alignItems: 'center' }}>
-                            {col}
-                          </div>
-                        ))}
+              {/* Panel header */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid #1a2638', flexShrink: 0, background: '#04080e' }}>
+                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
+                  {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation' }[activePanel ?? 'data']}
+                </span>
+                <button onClick={() => setActivePanel(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2a3a50', fontSize: '12px', lineHeight: 1, padding: '2px 4px', transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = '#7a94b0')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>✕</button>
+              </div>
+
+              {/* DATA */}
+              {activePanel === 'data' && (
+                <div className="panel-content">
+                  {isStatsCards ? (
+                    <>
+                      <div
+                        className={`drop-zone${isDragging ? ' dragging' : ''}`}
+                        onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={onDrop}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid #1a2638', background: '#060a10' }}
+                      >
+                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid #1a2638', color: '#7a94b0', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M6 8V2M3.5 5.5L6 8l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M1 10h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                          Import
+                        </button>
+                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>template.xlsx</a>
+                        {form.errors?.file && <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#ef4444' }}>⚠ {form.errors.file}</span>}
+                        <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: filledRows.length >= template.rowCap ? ac : '#2a3a50' }}>{filledRows.length}/{template.rowCap}</span>
                       </div>
-
-                      {editableRows.map((row, i) => {
-                        const isEmpty = !row.stat.trim() && !row.sublabel.trim() && !row.title.trim() && !row.description.trim()
-                        const isPartial = !isEmpty && !(row.stat.trim() && row.sublabel.trim() && row.title.trim() && row.description.trim())
-                        const isLast = i === editableRows.length - 1
-                        return (
-                          <div
-                            key={i}
-                            className="tbl-row"
-                            style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#090e19', borderBottom: isLast ? 'none' : '1px solid #111c2e', borderLeft: isPartial ? `2px solid ${accentColor}50` : '2px solid transparent', minWidth: '440px' }}
-                            onMouseEnter={() => setHoveredRow(i)}
-                            onMouseLeave={() => setHoveredRow(null)}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid #111c2e', color: accentColor, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: isEmpty ? 0.2 : 0.6, userSelect: 'none' }}>
-                              {i + 1}
+                      <div style={{ overflowX: 'auto' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#060a10', borderBottom: '1px solid #1a2638', minWidth: '440px' }}>
+                          {['#', 'STAT', 'SUBL', 'TITLE', 'DESC', 'IMG', ''].map((col, ci) => (
+                            <div key={ci} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < 6 ? '1px solid #111c2e' : 'none', display: 'flex', alignItems: 'center' }}>{col}</div>
+                          ))}
+                        </div>
+                        {editableRows.map((row, i) => {
+                          const isEmpty = !row.stat.trim() && !row.sublabel.trim() && !row.title.trim() && !row.description.trim()
+                          const isPartial = !isEmpty && !(row.stat.trim() && row.sublabel.trim() && row.title.trim() && row.description.trim())
+                          return (
+                            <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#090e19', borderBottom: i === editableRows.length - 1 ? 'none' : '1px solid #111c2e', borderLeft: isPartial ? `2px solid ${ac}50` : '2px solid transparent', minWidth: '440px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid #111c2e', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: isEmpty ? 0.2 : 0.6, userSelect: 'none' }}>{i + 1}</div>
+                              {(['stat', 'sublabel', 'title', 'description'] as const).map(field => (
+                                <div key={field} style={{ borderRight: '1px solid #111c2e' }}>
+                                  <input className="cell-input" value={row[field]} onChange={e => updateRow(i, field, e.target.value)} placeholder={isEmpty ? { stat: '1%', sublabel: 'label', title: 'Title', description: 'Description' }[field] : ''} />
+                                </div>
+                              ))}
+                              <div style={{ borderRight: '1px solid #111c2e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div className="img-cell" onClick={() => cardImageInputRefs.current[i]?.click()} style={{ width: '26px', height: '20px', cursor: 'pointer', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#0a0f1a', border: `1px solid ${row.imagePreview ? `${ac}40` : '#1a2638'}` }}>
+                                  {row.imageUploading
+                                    ? <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ animation: 'spin 1s linear infinite' }}><circle cx="6" cy="6" r="4.5" stroke="#1a2638" strokeWidth="1.5"/><path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" stroke={ac} strokeWidth="1.5" strokeLinecap="round"/></svg>
+                                    : row.imagePreview
+                                      ? <><img src={row.imagePreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />{/* eslint-disable-line @next/next/no-img-element */}<button className="img-cell-rm" onClick={e => { e.stopPropagation(); setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, imageUrl: undefined, imagePreview: undefined } : r)) }} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'none', alignItems: 'center', justifyContent: 'center', fontSize: '8px' }}>✕</button></>
+                                      : <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ color: '#1e2e42' }}><rect x="0.5" y="2" width="11" height="8" rx="1" stroke="currentColor" strokeWidth="1"/><circle cx="4" cy="5.5" r="1.2" stroke="currentColor" strokeWidth="1"/><path d="M0.5 9l2.5-2.5 2 2 1.5-1.5 3.5 3.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                  }
+                                </div>
+                                <input ref={el => { cardImageInputRefs.current[i] = el }} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleCardImageFile(i, f); e.target.value = '' }} />
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <button onClick={() => removeRow(i)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : '#2a3a50', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
+                              </div>
                             </div>
-                            {(['stat', 'sublabel', 'title', 'description'] as const).map(field => (
-                              <div key={field} style={{ borderRight: '1px solid #111c2e' }}>
-                                <input
-                                  className="cell-input"
-                                  value={row[field]}
-                                  onChange={e => updateRow(i, field, e.target.value)}
-                                  placeholder={isEmpty ? { stat: '1%', sublabel: 'label', title: 'Title', description: 'Description' }[field] : ''}
-                                />
+                          )
+                        })}
+                      </div>
+                      <button className="add-row-btn" onClick={addRow} disabled={editableRows.length >= template.rowCap} style={{ background: 'none', border: 'none', borderTop: '1px solid #1a2638', color: '#2a3a50', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 12px', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                        {editableRows.length >= template.rowCap ? `Max ${template.rowCap} rows` : 'Add row'}
+                      </button>
+                      <input ref={fileInputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
+                    </>
+                  ) : (
+                    <div>
+                      {/* Import bar */}
+                      <div
+                        className={`drop-zone${isDragging ? ' dragging' : ''}`}
+                        onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={onDrop}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid #1a2638', background: '#060a10' }}
+                      >
+                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid #1a2638', color: '#7a94b0', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M6 8V2M3.5 5.5L6 8l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M1 10h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                          Import
+                        </button>
+                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>template.xlsx</a>
+                        {form.errors?.file && <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#ef4444' }}>⚠ {form.errors.file}</span>}
+                        {editableGenericRows && (
+                          <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{editableGenericRows.length}/{template.rowCap}</span>
+                        )}
+                      </div>
+                      <input ref={fileInputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
+
+                      {/* Editable generic table after import */}
+                      {editableGenericRows && editableGenericRows.length > 0 ? (() => {
+                        const cols = Object.keys(editableGenericRows[0])
+                        const colW = `${Math.floor(280 / cols.length)}px`
+                        return (
+                          <div style={{ overflowX: 'auto' }}>
+                            {/* Header */}
+                            <div style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: '#060a10', borderBottom: '1px solid #1a2638', minWidth: '300px' }}>
+                              <div style={{ padding: '5px 4px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', borderRight: '1px solid #111c2e' }}>#</div>
+                              {cols.map((col, ci) => (
+                                <div key={col} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < cols.length - 1 ? '1px solid #111c2e' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={col}>{col}</div>
+                              ))}
+                              <div />
+                            </div>
+                            {/* Rows */}
+                            {editableGenericRows.map((row, i) => (
+                              <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: '#090e19', borderBottom: i === editableGenericRows.length - 1 ? 'none' : '1px solid #111c2e', minWidth: '300px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid #111c2e', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: 0.5, userSelect: 'none' }}>{i + 1}</div>
+                                {cols.map((col, ci) => (
+                                  <div key={col} style={{ borderRight: ci < cols.length - 1 ? '1px solid #111c2e' : 'none' }}>
+                                    <input
+                                      className="cell-input"
+                                      value={row[col] ?? ''}
+                                      onChange={e => updateGenericRow(i, col, e.target.value)}
+                                      placeholder={col}
+                                    />
+                                  </div>
+                                ))}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <button onClick={() => setEditableGenericRows(rows => rows ? rows.filter((_, ri) => ri !== i) : rows)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : '#2a3a50', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
+                                </div>
                               </div>
                             ))}
-                            {/* IMG */}
-                            <div style={{ borderRight: '1px solid #111c2e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <div
-                                className="img-cell"
-                                onClick={() => cardImageInputRefs.current[i]?.click()}
-                                style={{ width: '26px', height: '20px', cursor: 'pointer', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#0a0f1a', border: `1px solid ${row.imagePreview ? `${accentColor}40` : '#1a2638'}` }}
-                              >
-                                {row.imageUploading ? (
-                                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ animation: 'spin 1s linear infinite' }}>
-                                    <circle cx="6" cy="6" r="4.5" stroke="#1a2638" strokeWidth="1.5"/>
-                                    <path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" stroke={accentColor} strokeWidth="1.5" strokeLinecap="round"/>
-                                  </svg>
-                                ) : row.imagePreview ? (
-                                  <>
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={row.imagePreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                    <button
-                                      className="img-cell-remove"
-                                      onClick={e => { e.stopPropagation(); setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, imageUrl: undefined, imagePreview: undefined } : r)) }}
-                                      style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'none', alignItems: 'center', justifyContent: 'center', fontSize: '8px' }}
-                                    >✕</button>
-                                  </>
-                                ) : (
-                                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ color: '#1e2e42' }}>
-                                    <rect x="0.5" y="2" width="11" height="8" rx="1" stroke="currentColor" strokeWidth="1"/>
-                                    <circle cx="4" cy="5.5" r="1.2" stroke="currentColor" strokeWidth="1"/>
-                                    <path d="M0.5 9l2.5-2.5 2 2 1.5-1.5 3.5 3.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
-                                  </svg>
-                                )}
-                              </div>
-                              <input ref={el => { cardImageInputRefs.current[i] = el }} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleCardImageFile(i, f); e.target.value = '' }} />
-                            </div>
-                            {/* Delete */}
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <button
-                                onClick={() => removeRow(i)}
-                                style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : '#2a3a50', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}
-                              >✕</button>
-                            </div>
                           </div>
                         )
-                      })}
-                    </div>
-
-                    <button
-                      className="add-row-btn"
-                      onClick={addRow}
-                      disabled={editableRows.length >= template.rowCap}
-                      style={{ background: 'none', border: 'none', borderTop: '1px solid #1a2638', color: '#2a3a50', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 12px', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: '5px' }}
-                    >
-                      <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-                      {editableRows.length >= template.rowCap ? `Max ${template.rowCap} rows` : 'Add row'}
-                    </button>
-                    <input ref={fileInputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
-                  </>
-                ) : (
-                  <div style={{ padding: '12px 16px' }}>
-                    <div
-                      className={`drop-zone${isDragging ? ' dragging' : ''}`}
-                      onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
-                      onDragLeave={() => setIsDragging(false)}
-                      onDrop={onDrop}
-                      onClick={() => fileInputRef.current?.click()}
-                      style={{ border: `1px dashed ${form.file && !form.errors?.file ? `${accentColor}60` : '#1a2638'}`, background: '#0a0f1a', padding: '20px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', textAlign: 'center' }}
-                    >
-                      <span style={{ fontSize: '13px', color: '#4a607a', fontWeight: 600 }}>
-                        {form.file && !form.errors?.file ? form.file.name : 'Drop .xlsx here'}
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>or click to browse</span>
-                    </div>
-                    <input ref={fileInputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
-                    {form.errors?.file && <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#ef4444', marginTop: '8px' }}>⚠ {form.errors.file}</div>}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STYLE */}
-            <SectionHeader label="Style" expanded={sections.style} onToggle={() => toggleSection('style')} accent={accentColor} />
-            {sections.style && (
-              <div style={{ padding: '16px', borderBottom: '1px solid #1a2638', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>
-                    {isStatsCards ? 'Card color' : 'Theme'}
-                  </div>
-                  {isStatsCards ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {CARD_COLORS.map(c => (
-                          <button key={c.hex} onClick={() => setForm(f => ({ ...f, theme: c.hex }))} className={`theme-swatch${form.theme === c.hex ? ' active' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                            <div style={{ width: '34px', height: '20px', background: c.hex, border: `2px solid ${form.theme === c.hex ? '#e8edf5' : 'transparent'}`, outline: `1px solid ${form.theme === c.hex ? '#e8edf5' : '#1a2638'}` }} />
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === c.hex ? '#e8edf5' : '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => setForm(f => ({ ...f, theme: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '2px' }} />
-                        <input type="text" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, theme: e.target.value })) }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020', border: '1px solid #1a2638', flexShrink: 0 }} />
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      {THEMES.map(t => (
-                        <button key={t.id} onClick={() => setForm(f => ({ ...f, theme: t.id }))} className={`theme-swatch${form.theme === t.id ? ' active' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                          <div style={{ width: '44px', height: '28px', background: t.bg, border: `1px solid ${form.theme === t.id ? accentColor : '#1a2638'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <div style={{ width: '14px', height: '2px', background: t.accent }} />
-                          </div>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === t.id ? '#e8edf5' : '#4a607a', letterSpacing: '0.07em', textTransform: 'uppercase' }}>{t.label}</span>
-                        </button>
-                      ))}
+                      })() : (
+                        <div style={{ padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', opacity: 0.5 }}>
+                          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 20V10M10 14l4-4 4 4" stroke="#4a607a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M4 22h20" stroke="#2a3a50" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em' }}>Import .xlsx to edit data</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
+              )}
 
-                {isStatsCards && (
+              {/* STYLE */}
+              {activePanel === 'style' && (
+                <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Card Shape</div>
-                    <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                      {([
-                        { id: 'hex', label: 'Hex' },
-                        { id: 'circle', label: 'Circle' },
-                        { id: 'diamond', label: 'Diamond' },
-                        { id: 'square', label: 'Square' },
-                        { id: 'pentagon', label: 'Pentagon' },
-                        { id: 'star', label: 'Star' },
-                      ] as { id: CardShape; label: string }[]).map(s => (
-                        <button key={s.id} onClick={() => setForm(f => ({ ...f, cardShape: s.id }))} style={{ background: form.cardShape === s.id ? accentColor : '#0a0f1a', border: `1px solid ${form.cardShape === s.id ? accentColor : '#1a2638'}`, color: form.cardShape === s.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.cardShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '4px 10px', textTransform: 'uppercase' }}>
-                          {s.label}
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>{isStatsCards ? 'Accent Color' : 'Theme'}</div>
+                    {isStatsCards ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {CARD_COLORS.map(c => (
+                            <button key={c.hex} onClick={() => setForm(f => ({ ...f, theme: c.hex }))} className={`swatch${form.theme === c.hex ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
+                              <div style={{ width: '36px', height: '22px', background: c.hex, border: `2px solid ${form.theme === c.hex ? '#e8edf5' : 'transparent'}`, outline: `1px solid ${form.theme === c.hex ? '#e8edf5' : '#1a2638'}` }} />
+                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === c.hex ? '#e8edf5' : '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => setForm(f => ({ ...f, theme: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                          <input type="text" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, theme: e.target.value })) }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020', border: '1px solid #1a2638', flexShrink: 0 }} />
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '10px' }}>
+                        {THEMES.map(t => (
+                          <button key={t.id} onClick={() => setForm(f => ({ ...f, theme: t.id }))} className={`swatch${form.theme === t.id ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
+                            <div style={{ width: '52px', height: '32px', background: t.bg, border: `1px solid ${form.theme === t.id ? ac : '#1a2638'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{ width: '16px', height: '2px', background: t.accent }} />
+                            </div>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === t.id ? '#e8edf5' : '#4a607a', letterSpacing: '0.07em', textTransform: 'uppercase' }}>{t.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {isStatsCards && (
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Shape</div>
+                      <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                        {([{ id: 'hex', label: 'Hex' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Diamond' }, { id: 'square', label: 'Square' }, { id: 'pentagon', label: 'Pentagon' }, { id: 'star', label: 'Star' }] as { id: CardShape; label: string }[]).map(s => (
+                          <button key={s.id} onClick={() => setForm(f => ({ ...f, cardShape: s.id }))} style={{ background: form.cardShape === s.id ? ac : '#0a0f1a', border: `1px solid ${form.cardShape === s.id ? ac : '#1a2638'}`, color: form.cardShape === s.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.cardShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{s.label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {isStatsCards && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Card Scale</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.cardSize * 100)}%</span>
+                        </div>
+                        <input type="range" min={0.5} max={1.5} step={0.05} value={form.cardSize} onChange={e => setForm(f => ({ ...f, cardSize: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Area</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.shapeAreaScale * 100)}%</span>
+                        </div>
+                        <input type="range" min={0.3} max={2.0} step={0.05} value={form.shapeAreaScale} onChange={e => setForm(f => ({ ...f, shapeAreaScale: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Radius</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.shapeScale * 100)}%</span>
+                        </div>
+                        <input type="range" min={0.3} max={1.2} step={0.05} value={form.shapeScale} onChange={e => setForm(f => ({ ...f, shapeScale: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Background */}
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Background</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {/* Color picker */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Color</span>
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505'} onChange={e => setForm(f => ({ ...f, backgroundColor: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <input type="text" value={form.backgroundColor} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, backgroundColor: e.target.value })) }} placeholder="#050505" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505', border: '1px solid #1a2638', flexShrink: 0 }} />
+                      </div>
+                      {/* Image upload + URL */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Image</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <input
+                            ref={bgImageInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg,image/webp"
+                            style={{ display: 'none' }}
+                            onChange={e => { const f = e.target.files?.[0]; if (f) handleBgImageFile(f) }}
+                          />
+                          <button
+                            onClick={() => bgImageInputRef.current?.click()}
+                            disabled={bgImageUploading}
+                            className="import-btn"
+                            style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 10px', flexShrink: 0 }}
+                          >
+                            {bgImageUploading ? 'Uploading…' : 'Upload'}
+                          </button>
+                          {bgImageFileName && !bgImageUploading && (
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>{bgImageFileName}</span>
+                          )}
+                          {form.backgroundImage && (
+                            <button onClick={() => { setForm(f => ({ ...f, backgroundImage: null })); setBgImageFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', fontSize: '10px', padding: 0, flexShrink: 0 }}>✕</button>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={form.backgroundImage ?? ''}
+                          onChange={e => { const v = e.target.value.trim(); setForm(f => ({ ...f, backgroundImage: v || null })); if (v) setBgImageFileName(null) }}
+                          placeholder="or paste image URL"
+                          className="input-field"
+                          style={{ fontSize: '11px' }}
+                        />
+                        {form.backgroundImage && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={form.backgroundImage} alt="" style={{ width: '48px', height: '30px', objectFit: 'cover', border: '1px solid #1a2638' }} />
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#2a3a50' }}>preview</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* LAYOUT */}
+              {activePanel === 'layout' && (
+                <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Aspect Ratio</div>
+                    <div style={{ display: 'flex' }}>
+                      {([{ id: '16:9' as const, label: '16:9', sub: 'YouTube' }, { id: '9:16' as const, label: '9:16', sub: 'Shorts' }]).map(r => (
+                        <button key={r.id} onClick={() => setForm(f => ({ ...f, aspectRatio: r.id }))} className={`seg-btn${form.aspectRatio === r.id ? ' on' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'inherit' }}>{r.label}</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{r.sub}</span>
                         </button>
                       ))}
                     </div>
                   </div>
-                )}
-
-                {isStatsCards && (
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Card Size</span>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: accentColor }}>{Math.round(form.cardSize * 100)}%</span>
-                    </div>
-                    <input type="range" min={0.5} max={1.5} step={0.05} value={form.cardSize} onChange={e => setForm(f => ({ ...f, cardSize: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor, cursor: 'pointer' }} />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* LAYOUT */}
-            <SectionHeader label="Layout" expanded={sections.layout} onToggle={() => toggleSection('layout')} accent={accentColor} />
-            {sections.layout && (
-              <div style={{ padding: '16px', borderBottom: '1px solid #1a2638', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Aspect Ratio</div>
-                  <div style={{ display: 'flex' }}>
-                    {([{ id: '16:9' as const, label: '16:9', sub: 'YouTube' }, { id: '9:16' as const, label: '9:16', sub: 'Shorts' }]).map(r => (
-                      <button key={r.id} onClick={() => setForm(f => ({ ...f, aspectRatio: r.id }))} className={`ratio-btn${form.aspectRatio === r.id ? ' active' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '7px 14px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginRight: '-1px' }}>
-                        <span style={{ fontSize: '12px', fontWeight: 700, color: 'inherit' }}>{r.label}</span>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{r.sub}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Quality</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                    {([{ id: '720p' as Quality, sub: '1280×720' }, { id: '1080p' as Quality, sub: '1920×1080' }, { id: '1440p' as Quality, sub: '2560×1440' }, { id: '4K' as Quality, sub: '3840×2160' }]).map(q => (
-                      <button key={q.id} onClick={() => setForm(f => ({ ...f, quality: q.id }))} className={`ratio-btn${form.quality === q.id ? ' active' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '6px 11px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginRight: '-1px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'inherit' }}>{q.id}</span>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.04em' }}>{q.sub}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {isStatsCards && (
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Duration</span>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>auto = {naturalDurationSecs}s</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input type="number" min={3} max={300} step={0.5} value={form.durationSecs ?? ''} placeholder={`${naturalDurationSecs}`} onChange={e => { const v = parseFloat(e.target.value); setForm(f => ({ ...f, durationSecs: isNaN(v) || v <= 0 ? null : v })) }} className="input-field" style={{ width: '72px', fontSize: '12px' }} />
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a' }}>sec</span>
-                      {form.durationSecs !== null && (
-                        <button onClick={() => setForm(f => ({ ...f, durationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', textDecoration: 'underline', padding: 0 }}>auto</button>
-                      )}
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Quality</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                      {([{ id: '720p' as Quality, sub: '1280×720' }, { id: '1080p' as Quality, sub: '1920×1080' }, { id: '1440p' as Quality, sub: '2560×1440' }, { id: '4K' as Quality, sub: '3840×2160' }]).map(q => (
+                        <button key={q.id} onClick={() => setForm(f => ({ ...f, quality: q.id }))} className={`seg-btn${form.quality === q.id ? ' on' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '6px 13px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginRight: '-1px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 700, color: 'inherit' }}>{q.id}</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.04em' }}>{q.sub}</span>
+                        </button>
+                      ))}
                     </div>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* AUDIO */}
-            <SectionHeader label="Audio" expanded={sections.audio} onToggle={() => toggleSection('audio')} accent={accentColor} />
-            {sections.audio && (
-              <div style={{ padding: '16px', borderBottom: '1px solid #1a2638', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Background music</span>
-                  <button onClick={() => setForm(f => ({ ...f, musicEnabled: !f.musicEnabled }))} style={{ background: form.musicEnabled ? accentColor : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-                    <div style={{ position: 'absolute', top: '1.5px', left: form.musicEnabled ? '17px' : '1.5px', width: '16px', height: '16px', background: form.musicEnabled ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
-                  </button>
-                </div>
-                {form.musicEnabled && (
-                  <>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <div style={{ flex: 1, border: '1px solid #1a2638', background: '#070b12', padding: '7px 10px', display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: form.musicUrl ? '#c8d4e8' : '#4a607a', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {musicUploading ? 'Uploading…' : musicFileName ?? 'Default track'}
-                        </span>
-                        {form.musicUrl && !musicUploading && (
-                          <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', padding: 0, fontSize: '11px', lineHeight: 1, flexShrink: 0 }}>✕</button>
+                  {isStatsCards && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Duration</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>auto = {naturalDurationSecs}s</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <input type="number" min={3} max={300} step={0.5} value={form.durationSecs ?? ''} placeholder={`${naturalDurationSecs}`} onChange={e => { const v = parseFloat(e.target.value); setForm(f => ({ ...f, durationSecs: isNaN(v) || v <= 0 ? null : v })) }} className="input-field" style={{ width: '80px', fontSize: '12px' }} />
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a' }}>sec</span>
+                        {form.durationSecs !== null && (
+                          <button onClick={() => setForm(f => ({ ...f, durationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', textDecoration: 'underline', padding: 0 }}>auto</button>
                         )}
                       </div>
-                      <input ref={musicFileInputRef} type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/mp4,.mp3,.wav,.ogg,.aac,.m4a" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleMusicFile(f) }} />
-                      <button onClick={() => musicFileInputRef.current?.click()} disabled={musicUploading} className="import-btn" style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '7px 10px' }}>
-                        Upload
-                      </button>
                     </div>
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Volume</span>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: accentColor }}>{Math.round(form.musicVolume * 100)}%</span>
-                      </div>
-                      <input type="range" min={0} max={1} step={0.01} value={form.musicVolume} onChange={e => setForm(f => ({ ...f, musicVolume: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor, cursor: 'pointer' }} />
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
 
-            {/* TYPOGRAPHY */}
-            {isStatsCards && (
-              <>
-                <SectionHeader label="Typography" expanded={sections.typography} onToggle={() => toggleSection('typography')} accent={accentColor} />
-                {sections.typography && (
-                  <div style={{ padding: '16px', borderBottom: '1px solid #1a2638', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '8px' }}>Font</div>
-                      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                        {([{ id: 'system', label: 'System' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Mono' }, { id: 'condensed', label: 'Condensed' }] as { id: FontFamily; label: string }[]).map(ff => (
-                          <button key={ff.id} onClick={() => setForm(f => ({ ...f, typoFontFamily: ff.id }))} style={{ background: form.typoFontFamily === ff.id ? accentColor : '#070b12', border: `1px solid ${form.typoFontFamily === ff.id ? accentColor : '#1a2638'}`, color: form.typoFontFamily === ff.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.typoFontFamily === ff.id ? 700 : 400, letterSpacing: '0.06em', padding: '4px 9px', textTransform: 'uppercase' }}>
-                            {ff.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '8px' }}>Sizes</div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {([
-                          { label: 'Stat', key: 'typoStatScale' as const, val: form.typoStatScale },
-                          { label: 'Sublabel', key: 'typoSublabelScale' as const, val: form.typoSublabelScale },
-                          { label: 'Title', key: 'typoTitleScale' as const, val: form.typoTitleScale },
-                          { label: 'Description', key: 'typoDescScale' as const, val: form.typoDescScale },
-                        ]).map(({ label, key, val }) => (
-                          <div key={key}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
-                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{label}</span>
-                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: accentColor }}>{Math.round(val * 100)}%</span>
-                            </div>
-                            <input type="range" min={0.5} max={2.0} step={0.05} value={val} onChange={e => setForm(f => ({ ...f, [key]: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor, cursor: 'pointer' }} />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '8px' }}>Colors</div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {([
-                          { label: 'Stat', key: 'typoStatColor' as const, val: form.typoStatColor },
-                          { label: 'Sublabel', key: 'typoSublabelColor' as const, val: form.typoSublabelColor },
-                          { label: 'Title', key: 'typoTitleColor' as const, val: form.typoTitleColor },
-                          { label: 'Desc', key: 'typoDescColor' as const, val: form.typoDescColor },
-                        ]).map(({ label, key, val }) => (
-                          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', width: '56px', flexShrink: 0 }}>{label}</span>
-                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(val) ? val : '#ffffff'} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={{ width: '26px', height: '20px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '1px', flexShrink: 0 }} />
-                            <input type="text" value={val} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, [key]: e.target.value })) }} maxLength={7} className="input-field" style={{ width: '76px', flexShrink: 0, fontSize: '11px' }} />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setForm(f => ({
-                        ...f,
-                        typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily,
-                        typoStatColor: DEFAULT_TYPOGRAPHY.statColor,
-                        typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor,
-                        typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor,
-                        typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor,
-                        typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale,
-                        typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale,
-                        typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale,
-                        typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale,
-                      }))}
-                      style={{ background: 'none', border: '1px solid #1a2638', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', alignSelf: 'flex-start' }}
-                    >
-                      Reset defaults
+              {/* AUDIO */}
+              {activePanel === 'audio' && (
+                <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Background Music</span>
+                    <button onClick={() => setForm(f => ({ ...f, musicEnabled: !f.musicEnabled }))} style={{ background: form.musicEnabled ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: '1.5px', left: form.musicEnabled ? '17px' : '1.5px', width: '16px', height: '16px', background: form.musicEnabled ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
                     </button>
                   </div>
-                )}
-              </>
-            )}
-          </aside>
-
-          {/* ── CANVAS ── */}
-          <main
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#040810',
-              position: 'relative',
-              overflow: 'hidden',
-            }}
-          >
-            <div style={{ position: 'absolute', top: '14px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#1a2638', letterSpacing: '0.14em', textTransform: 'uppercase', userSelect: 'none', pointerEvents: 'none' }}>
-              Canvas · {form.aspectRatio}{filledRows.length > 0 ? ` · ${previewRows.length} card${previewRows.length !== 1 ? 's' : ''}` : ''}
-            </div>
-
-            {showCanvas ? (
-              <div style={{ position: 'relative' }}>
-                <div style={{
-                  border: `1px solid ${isPreviewPlaying ? `${accentColor}50` : '#1a2638'}`,
-                  overflow: 'hidden',
-                  width: canvasW,
-                  height: canvasH,
-                  boxShadow: isPreviewPlaying
-                    ? `0 0 0 1px ${accentColor}20, 0 8px 32px rgba(0,0,0,0.6)`
-                    : '0 8px 32px rgba(0,0,0,0.5)',
-                  transition: 'border-color 0.3s, box-shadow 0.3s',
-                }}>
-                  <Player
-                    ref={playerRef}
-                    key={form.aspectRatio}
-                    component={StatsCards}
-                    compositionWidth={compW}
-                    compositionHeight={compH}
-                    durationInFrames={Math.max(previewDuration, 1)}
-                    fps={30}
-                    style={{ width: canvasW, height: canvasH }}
-                    inputProps={{
-                      rows: previewRows,
-                      theme: form.theme,
-                      title: form.title || template.name,
-                      aspectRatio: form.aspectRatio,
-                      cardShape: form.cardShape,
-                      cardSize: form.cardSize,
-                      durationSecs: form.durationSecs ?? undefined,
-                      typography: previewTypography,
-                    }}
-                    controls={false}
-                    autoPlay={false}
-                    loop
-                  />
+                  {form.musicEnabled && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <div style={{ flex: 1, border: '1px solid #1a2638', background: '#060a10', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" style={{ color: '#4a607a', flexShrink: 0 }}><path d="M5 9V5l5-1v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="9.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: form.musicUrl ? '#c8d4e8' : '#4a607a', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {musicUploading ? 'Uploading…' : musicFileName ?? 'Default track'}
+                          </span>
+                          {form.musicUrl && !musicUploading && (
+                            <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', padding: 0, fontSize: '11px', lineHeight: 1, flexShrink: 0 }}>✕</button>
+                          )}
+                        </div>
+                        <input ref={musicFileInputRef} type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/mp4,.mp3,.wav,.ogg,.aac,.m4a" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleMusicFile(f) }} />
+                        <button onClick={() => musicFileInputRef.current?.click()} disabled={musicUploading} className="import-btn" style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '8px 10px' }}>Upload</button>
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Volume</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.musicVolume * 100)}%</span>
+                        </div>
+                        <input type="range" min={0} max={1} step={0.01} value={form.musicVolume} onChange={e => setForm(f => ({ ...f, musicVolume: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                      </div>
+                    </>
+                  )}
                 </div>
+              )}
 
-                {/* Play overlay */}
-                {!isPreviewPlaying && (
-                  <div
-                    className="canvas-overlay"
-                    onClick={togglePreview}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      background: 'rgba(4,8,16,0.32)',
-                      opacity: 0.75,
-                    }}
-                  >
-                    <div style={{
-                      width: '52px',
-                      height: '52px',
-                      borderRadius: '50%',
-                      background: `${accentColor}cc`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: `0 0 20px ${accentColor}40`,
-                    }}>
-                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                        <path d="M4.5 3l10 5.5-10 5.5V3z" fill="#070b12"/>
-                      </svg>
+              {/* TYPOGRAPHY */}
+              {activePanel === 'typography' && isStatsCards && (
+                <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Family</div>
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {([{ id: 'system', label: 'System' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Mono' }, { id: 'condensed', label: 'Condensed' }] as { id: FontFamily; label: string }[]).map(ff => (
+                        <button key={ff.id} onClick={() => setForm(f => ({ ...f, typoFontFamily: ff.id }))} style={{ background: form.typoFontFamily === ff.id ? ac : '#070b12', border: `1px solid ${form.typoFontFamily === ff.id ? ac : '#1a2638'}`, color: form.typoFontFamily === ff.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.typoFontFamily === ff.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{ff.label}</button>
+                      ))}
                     </div>
                   </div>
-                )}
-
-                {/* Pause button while playing */}
-                {isPreviewPlaying && (
-                  <button
-                    onClick={togglePreview}
-                    style={{
-                      position: 'absolute',
-                      bottom: '10px',
-                      right: '10px',
-                      background: 'rgba(7,11,18,0.85)',
-                      border: `1px solid ${accentColor}40`,
-                      color: accentColor,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-jetbrains), monospace',
-                      fontSize: '9px',
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      padding: '5px 9px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      backdropFilter: 'blur(4px)',
-                    }}
-                  >
-                    <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                      <rect x="0.5" y="0.5" width="2.5" height="7" rx="0.3" fill="currentColor"/>
-                      <rect x="5" y="0.5" width="2.5" height="7" rx="0.3" fill="currentColor"/>
-                    </svg>
-                    Stop
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', opacity: 0.35, userSelect: 'none' }}>
-                <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-                  <rect x="4" y="4" width="44" height="44" rx="2" stroke="#2a3a50" strokeWidth="1.5" strokeDasharray="4 3"/>
-                  <rect x="16" y="20" width="20" height="12" rx="1" stroke="#2a3a50" strokeWidth="1.2"/>
-                  <path d="M22 23.5l6 2.5-6 2.5V23.5z" fill="#2a3a50"/>
-                </svg>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '15px', fontWeight: 600, color: '#4a607a', marginBottom: '5px' }}>
-                    Canvas empty
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Sizes</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {([{ label: 'Stat', key: 'typoStatScale' as const, val: form.typoStatScale }, { label: 'Sublabel', key: 'typoSublabelScale' as const, val: form.typoSublabelScale }, { label: 'Title', key: 'typoTitleScale' as const, val: form.typoTitleScale }, { label: 'Desc', key: 'typoDescScale' as const, val: form.typoDescScale }]).map(({ label, key, val }) => (
+                        <div key={key}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{label}</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(val * 100)}%</span>
+                          </div>
+                          <input type="range" min={0.5} max={2.0} step={0.05} value={val} onChange={e => setForm(f => ({ ...f, [key]: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em' }}>
-                    Add data in the left panel
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Text Colors</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {([{ label: 'Stat', key: 'typoStatColor' as const, val: form.typoStatColor }, { label: 'Sublabel', key: 'typoSublabelColor' as const, val: form.typoSublabelColor }, { label: 'Title', key: 'typoTitleColor' as const, val: form.typoTitleColor }, { label: 'Desc', key: 'typoDescColor' as const, val: form.typoDescColor }]).map(({ label, key, val }) => (
+                        <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', width: '52px', flexShrink: 0 }}>{label}</span>
+                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(val) ? val : '#ffffff'} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={{ width: '26px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '1px', flexShrink: 0 }} />
+                          <input type="text" value={val} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, [key]: e.target.value })) }} maxLength={7} className="input-field" style={{ flex: 1, fontSize: '11px' }} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale }))}
+                    style={{ background: 'none', border: '1px solid #1a2638', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                  >Reset defaults</button>
+                </div>
+              )}
+
+              {/* ANIMATION */}
+              {activePanel === 'animation' && isStatsCards && (
+                <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                  {/* Slide direction */}
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Slide Direction</div>
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {([{ id: 'right', label: '→ Right' }, { id: 'left', label: '← Left' }, { id: 'bottom', label: '↑ Bottom' }, { id: 'fade', label: '✦ Fade' }] as { id: SlideDirection; label: string }[]).map(o => (
+                        <button key={o.id} onClick={() => setForm(f => ({ ...f, slideDirection: o.id }))} style={{ background: form.slideDirection === o.id ? ac : '#0a0f1a', border: `1px solid ${form.slideDirection === o.id ? ac : '#1a2638'}`, color: form.slideDirection === o.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.slideDirection === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bounce */}
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Shape Bounce</div>
+                    <div style={{ display: 'flex', gap: '4px' }}>
+                      {([{ id: 'none', label: 'None' }, { id: 'smooth', label: 'Smooth' }, { id: 'subtle', label: 'Subtle' }, { id: 'bouncy', label: 'Bouncy' }] as { id: BouncePreset; label: string }[]).map(o => (
+                        <button key={o.id} onClick={() => setForm(f => ({ ...f, bouncePreset: o.id }))} style={{ background: form.bouncePreset === o.id ? ac : '#0a0f1a', border: `1px solid ${form.bouncePreset === o.id ? ac : '#1a2638'}`, color: form.bouncePreset === o.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.bouncePreset === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Item Delay */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Item Delay</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={form.staggerFrames}
+                          onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) setForm(f => ({ ...f, staggerFrames: v })) }}
+                          style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                        />
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>f · {(form.staggerFrames / 30).toFixed(2)}s</span>
+                      </div>
+                    </div>
+                    <input type="range" min={0} max={150} step={1} value={Math.min(form.staggerFrames, 150)} onChange={e => setForm(f => ({ ...f, staggerFrames: parseInt(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>Instant</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>5s (type for more)</span>
+                    </div>
+                  </div>
+
+                  {/* Animation Speed */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Anim Speed</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <input
+                          type="number"
+                          min={0.01}
+                          step={0.05}
+                          value={form.animSpeed}
+                          onChange={e => { const v = parseFloat(e.target.value); if (!isNaN(v) && v > 0) setForm(f => ({ ...f, animSpeed: Math.round(v * 100) / 100 })) }}
+                          style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                        />
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>
+                          {form.animSpeed === 1 ? 'normal' : form.animSpeed < 1 ? `${(1 / form.animSpeed).toFixed(1)}× fast` : `${form.animSpeed.toFixed(1)}× slow`}
+                        </span>
+                      </div>
+                    </div>
+                    <input type="range" min={0.05} max={20} step={0.05} value={Math.min(form.animSpeed, 20)} onChange={e => setForm(f => ({ ...f, animSpeed: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>0.05 (fast)</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>20 (slow) · type for more</span>
+                    </div>
+                  </div>
+
+                  {/* Count-up toggle + duration */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Count-up Numbers</span>
+                      <button onClick={() => setForm(f => ({ ...f, countUp: !f.countUp }))} style={{ background: form.countUp ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                        <div style={{ position: 'absolute', top: '1.5px', left: form.countUp ? '17px' : '1.5px', width: '16px', height: '16px', background: form.countUp ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
+                      </button>
+                    </div>
+                    {form.countUp && (
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase', paddingLeft: '10px' }}>└ Duration</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <input
+                              type="number"
+                              min={0.1}
+                              max={10}
+                              step={0.1}
+                              value={form.countUpDurationSecs ?? ''}
+                              placeholder="auto"
+                              onChange={e => {
+                                const v = parseFloat(e.target.value)
+                                setForm(f => ({ ...f, countUpDurationSecs: isNaN(v) || v <= 0 ? null : Math.round(v * 10) / 10 }))
+                              }}
+                              style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: form.countUpDurationSecs != null ? ac : '#2a3a50', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                            />
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>s</span>
+                            {form.countUpDurationSecs != null && (
+                              <button onClick={() => setForm(f => ({ ...f, countUpDurationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2a3a50', fontSize: '9px', padding: '0 2px', lineHeight: 1, transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>auto</button>
+                            )}
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.1}
+                          max={5}
+                          step={0.1}
+                          value={form.countUpDurationSecs ?? 1.5}
+                          onChange={e => setForm(f => ({ ...f, countUpDurationSecs: parseFloat(e.target.value) }))}
+                          style={{ width: '100%', accentColor: ac, cursor: 'pointer', opacity: form.countUpDurationSecs == null ? 0.35 : 1 }}
+                        />
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>0.1s (fast)</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>5s (slow)</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Title intro toggle */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Title Intro Card</span>
+                    <button onClick={() => setForm(f => ({ ...f, showIntro: !f.showIntro }))} style={{ background: form.showIntro ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: '1.5px', left: form.showIntro ? '17px' : '1.5px', width: '16px', height: '16px', background: form.showIntro ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, staggerFrames: DEFAULT_ANIMATION.staggerFrames, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, countUpDurationSecs: null }))}
+                    style={{ background: 'none', border: '1px solid #1a2638', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                  >Reset defaults</button>
+                </div>
+              )}
+            </div>
+            {activePanel && (
+              <div
+                onMouseDown={e => { e.preventDefault(); setPanelResizing(true) }}
+                onMouseEnter={e => { if (!panelResizing) e.currentTarget.style.background = `${ac}40` }}
+                onMouseLeave={e => { if (!panelResizing) e.currentTarget.style.background = 'transparent' }}
+                style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '4px', cursor: 'col-resize', zIndex: 10, background: panelResizing ? `${ac}60` : 'transparent', transition: 'background 0.15s' }}
+              />
+            )}
+          </div>
+
+          {/* ── CENTER COLUMN ── */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#040810' }}>
+
+            {/* ── CANVAS ── aspect-ratio locked by default, resizable via drag handle */}
+            <div
+              ref={canvasContainerRef}
+              style={{ position: 'relative', width: '100%', ...(canvasH !== null ? { height: `${canvasH}px` } : { aspectRatio: isVertical ? '9/16' : '16/9' }), flexShrink: 0, overflow: 'hidden' }}
+            >
+              <div style={{ position: 'absolute', top: '10px', left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#1a2638', letterSpacing: '0.14em', textTransform: 'uppercase', userSelect: 'none', pointerEvents: 'none', zIndex: 1 }}>
+                {form.aspectRatio}{filledRows.length > 0 ? ` · ${previewRows.length} card${previewRows.length !== 1 ? 's' : ''}` : ''}
+              </div>
+
+              {showCanvas ? (
+                <Player
+                  ref={playerRef}
+                  key={form.aspectRatio}
+                  component={StatsCards}
+                  compositionWidth={compW}
+                  compositionHeight={compH}
+                  durationInFrames={Math.max(previewDuration, 1)}
+                  fps={30}
+                  style={{ width: '100%', height: '100%' }}
+                  inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation }}
+                  controls={false}
+                  autoPlay={false}
+                  loop
+                />
+              ) : (
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', opacity: 0.28, userSelect: 'none' }}>
+                  <svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="4" y="4" width="44" height="44" rx="2" stroke="#2a3a50" strokeWidth="1.5" strokeDasharray="4 3"/><rect x="16" y="20" width="20" height="12" rx="1" stroke="#2a3a50" strokeWidth="1.2"/><path d="M22 23.5l6 2.5-6 2.5V23.5z" fill="#2a3a50"/></svg>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '15px', fontWeight: 600, color: '#4a607a', marginBottom: '5px' }}>Canvas empty</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em' }}>Add data to preview</div>
                   </div>
                 </div>
+              )}
+
+              {/* ── VIDEO INFO HUD ── */}
+              <div style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 20, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                <button
+                  onClick={() => setShowVideoInfo(v => !v)}
+                  style={{ background: '#04080ecc', border: `1px solid ${showVideoInfo ? ac + '40' : '#1a2638'}`, color: showVideoInfo ? ac : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '3px 7px', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.15s', backdropFilter: 'blur(4px)' }}
+                  onMouseEnter={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = '#7a94b0' } }}
+                  onMouseLeave={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' } }}
+                >
+                  <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.1"/><path d="M5 4.5v3M5 3h.01" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/></svg>
+                  {showVideoInfo ? 'hide' : 'info'}
+                </button>
+                {showVideoInfo && (
+                  <div className="panel-content" style={{ background: '#04080eee', border: '1px solid #1a2638', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '130px', backdropFilter: 'blur(6px)' }}>
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Duration</div>
+                      <div style={{ display: 'flex', gap: '3px' }}>
+                        {[{ val: dispMins, unit: 'm' }, { val: dispSecs, unit: 's' }, { val: dispMs, unit: 'ms' }].map(({ val, unit }) => (
+                          <div key={unit} style={{ flex: unit === 'ms' ? 1.4 : 1, border: '1px solid #1a2638', background: '#070b12', padding: '5px 3px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 800, color: '#c8d4e8', fontFamily: 'var(--font-syne), sans-serif', lineHeight: 1 }}>{val}{unit}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Format</div>
+                      <div style={{ display: 'flex', gap: '3px' }}>
+                        <div style={{ border: '1px solid #1a2638', background: '#070b12', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#c8d4e8', fontWeight: 600 }}>{form.aspectRatio}</div>
+                        <div style={{ border: '1px solid #1a2638', background: '#070b12', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#c8d4e8', fontWeight: 600 }}>{form.quality}</div>
+                      </div>
+                    </div>
+                    {showCanvas && (
+                      <div>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '4px' }}>Cards</div>
+                        <div style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '15px', fontWeight: 800, color: '#c8d4e8', lineHeight: 1 }}>{filledRows.length}</div>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#3a5068', letterSpacing: '0.04em', marginTop: '2px' }}>of {template.rowCap} max</div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-          </main>
+            </div>
+
+            {/* ── CANVAS RESIZE HANDLE ── */}
+            <div
+              onMouseDown={e => {
+                e.preventDefault()
+                canvasResizeStartRef.current = { y: e.clientY, h: canvasContainerRef.current?.offsetHeight ?? 400 }
+                setCanvasResizing(true)
+              }}
+              onMouseEnter={e => { if (!canvasResizing) e.currentTarget.style.background = `${ac}40` }}
+              onMouseLeave={e => { if (!canvasResizing) e.currentTarget.style.background = 'transparent' }}
+              style={{ height: '5px', cursor: 'row-resize', background: canvasResizing ? `${ac}60` : 'transparent', transition: 'background 0.15s', flexShrink: 0, zIndex: 5 }}
+            />
+
+            {/* ── TOOLBAR ── */}
+            <div style={{ flexShrink: 0, borderTop: '1px solid #1a2638', background: '#04080e', height: '46px', display: 'flex', alignItems: 'center', padding: '0 12px', gap: '2px' }}>
+              {/* Left: Add Layer + tool buttons */}
+              <button className="rnd-btn" style={{ background: ac, color: '#070b12', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '11px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M1.5 11l6.5-5 6.5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/><path d="M1.5 7l6.5-5 6.5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.45"/></svg>
+                Add Layer
+              </button>
+              {[
+                { title: 'Music', icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M5 12V5.5l7-1.5V11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="12.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="10.5" cy="11.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg> },
+                { title: 'Scene', icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="8" rx="1" stroke="currentColor" strokeWidth="1.1"/><path d="M2 6.5h12" stroke="currentColor" strokeWidth="0.9" opacity="0.4"/><path d="M5.5 10l4-2.5v2.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg> },
+              ].map(btn => (
+                <button key={btn.title} title={btn.title} style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'all 0.15s', marginLeft: '2px' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}45`; e.currentTarget.style.color = '#7a94b0' }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                >{btn.icon}</button>
+              ))}
+
+              {/* Time */}
+              <div style={{ width: '1px', height: '20px', background: '#1a2638', margin: '0 8px' }} />
+              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#4a607a', letterSpacing: '0.04em', minWidth: '86px' }}>
+                {Math.floor(currentFrame / 30 / 60).toString().padStart(2, '0')}:{String(Math.floor(currentFrame / 30) % 60).padStart(2, '0')}
+                <span style={{ opacity: 0.45 }}> / {dispMins.toString().padStart(2, '0')}:{String(dispSecs).padStart(2, '0')}</span>
+              </span>
+
+              <div style={{ flex: 1 }} />
+
+              {/* Center: playback */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1px' }}>
+                {[
+                  { title: 'Step back', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M12.5 4l-7 4 7 4V4z" fill="currentColor" opacity="0.7"/><rect x="3" y="4" width="2" height="8" rx="0.5" fill="currentColor"/></svg> },
+                  { title: 'Step fwd', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3.5 4l7 4-7 4V4z" fill="currentColor" opacity="0.7"/><rect x="11" y="4" width="2" height="8" rx="0.5" fill="currentColor"/></svg> },
+                ].map((btn, i) => (
+                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
+                    onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                  >{btn.icon}</button>
+                ))}
+                <button onClick={togglePreview} disabled={!showCanvas} title="Play / Pause"
+                  style={{ background: 'none', border: '1px solid transparent', color: isPreviewPlaying ? ac : '#c8d4e8', cursor: showCanvas ? 'pointer' : 'not-allowed', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: showCanvas ? 1 : 0.3, transition: 'color 0.15s', borderRadius: '2px' }}>
+                  {isPreviewPlaying
+                    ? <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/><rect x="8.5" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/></svg>
+                    : <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 2l9 5-9 5V2z" fill="currentColor"/></svg>
+                  }
+                </button>
+                <button title="Volume" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
+                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 6H2v4h2l4 3V3L4 6z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M11 5.5a4 4 0 0 1 0 5M9 7a2 2 0 0 1 0 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                </button>
+              </div>
+
+              <div style={{ flex: 1 }} />
+
+              {/* Right: undo/redo + zoom */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1px' }}>
+                {[
+                  { title: 'Undo', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8.5V5l-1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 5a5 5 0 1 1-1 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
+                  { title: 'Redo', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M13 8.5V5l1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 5a5 5 0 1 0 1 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
+                ].map((btn, i) => (
+                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
+                    onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                  >{btn.icon}</button>
+                ))}
+                <div style={{ width: '1px', height: '20px', background: '#1a2638', margin: '0 4px' }} />
+                <button title="Zoom out" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
+                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                >
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.2"/><path d="M4.5 7h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                </button>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#2a3a50' }} />
+                <button title="Zoom in" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
+                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                >
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.2"/><path d="M4.5 7h5M7 4.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+            {/* ── TIMELINE ── */}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#030608', borderTop: '1px solid #111c2e', minHeight: 0 }}>
+              {showCanvas ? (
+                <>
+                  {/* Scrubber row — circle playhead on a line */}
+                  <div style={{ height: '18px', display: 'flex', flexShrink: 0, background: '#04080e', borderBottom: '1px solid #111c2e' }}>
+                    <div style={{ width: '72px', flexShrink: 0, borderRight: '1px solid #111c2e' }} />
+                    <div style={{ flex: 1, position: 'relative', overflow: 'visible' }}>
+                      {/* Base line */}
+                      <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '1px', background: '#1a2638', transform: 'translateY(-50%)' }} />
+                      {/* Filled portion */}
+                      <div style={{ position: 'absolute', top: '50%', left: 0, width: `${playPercent}%`, height: '2px', background: ac, transform: 'translateY(-50%)', transition: 'width 0.05s linear' }} />
+                      {/* Circle playhead */}
+                      <div style={{ position: 'absolute', top: '50%', left: `${playPercent}%`, transform: 'translate(-50%, -50%)', width: '12px', height: '12px', borderRadius: '50%', background: '#070b12', border: `2px solid ${ac}`, zIndex: 4, transition: 'left 0.05s linear', pointerEvents: 'none' }} />
+                      {/* Invisible seek input */}
+                      <input
+                        type="range"
+                        min={0}
+                        max={Math.max(previewDuration - 1, 0)}
+                        value={currentFrame}
+                        onChange={e => {
+                          const f = parseInt(e.target.value)
+                          setCurrentFrame(f)
+                          if (isPreviewPlaying) { playerRef.current?.pause(); setIsPreviewPlaying(false) }
+                          playerRef.current?.seekTo(f)
+                        }}
+                        style={{ position: 'absolute', inset: '-8px 0', opacity: 0, cursor: 'pointer', width: '100%', margin: 0, padding: 0 }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Track: composition */}
+                  <div style={{ display: 'flex', alignItems: 'center', height: '34px', borderBottom: '1px solid #111c2e', background: '#040810', flexShrink: 0 }}>
+                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#c8d4e8', letterSpacing: '0.04em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {form.title || template.name}
+                      </span>
+                    </div>
+                    <div
+                      ref={timelineRef}
+                      className="tl-track"
+                      onMouseDown={e => { setTimelineDragging(true); seekToMouseX(e.clientX) }}
+                      style={{ flex: 1, position: 'relative', cursor: timelineDragging ? 'grabbing' : 'pointer', overflow: 'hidden', userSelect: 'none', height: '100%', background: '#040810', transition: 'background 0.15s' }}
+                    >
+                      {previewRows.map((_, i) => {
+                        const segL = (i / previewRows.length) * 100
+                        const segW = (1 / previewRows.length) * 100
+                        return (
+                          <div key={i} style={{ position: 'absolute', top: '5px', bottom: '5px', left: `${segL}%`, width: `${segW}%`, background: i % 2 === 0 ? `${ac}22` : `${ac}14`, borderLeft: `1px solid ${ac}35`, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: ac, opacity: 0.55, whiteSpace: 'nowrap', padding: '0 2px' }}>{i + 1}</span>
+                          </div>
+                        )
+                      })}
+                      {/* Playhead line */}
+                      <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${playPercent}%`, width: '1px', background: ac, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 4 }} />
+                    </div>
+                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{Math.round(previewDuration / 30)}s</span>
+                    </div>
+                  </div>
+
+                  {/* Track: Background */}
+                  <div style={{ display: 'flex', alignItems: 'center', height: '34px', background: '#030608', flexShrink: 0 }}>
+                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.04em' }}>Background</span>
+                    </div>
+                    <div style={{ flex: 1, position: 'relative', height: '100%', overflow: 'hidden' }}>
+                      <div style={{ position: 'absolute', top: '5px', bottom: '5px', left: 0, right: 0, background: '#08111e', borderLeft: `2px solid #1a2638` }} />
+                      <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${playPercent}%`, width: '1px', background: ac, opacity: 0.4, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 4 }} />
+                    </div>
+                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{Math.round(previewDuration / 30)}s</span>
+                    </div>
+                  </div>
+                </>
+              ) : <div style={{ flex: 1 }} />}
+            </div>
+
+          </div>
+
+
         </div>
+
       </div>
+
+      {panelResizing && <div style={{ position: 'fixed', inset: 0, cursor: 'col-resize', zIndex: 9999 }} />}
+      {canvasResizing && <div style={{ position: 'fixed', inset: 0, cursor: 'row-resize', zIndex: 9999 }} />}
 
       {/* ── PAY MODAL ── */}
       {showPayModal && (
-        <div
-          onClick={e => { if (e.target === e.currentTarget) setShowPayModal(false) }}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(4,8,16,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(6px)' }}
-        >
+        <div onClick={e => { if (e.target === e.currentTarget) { setShowPayModal(false); setPayError(null) } }} style={{ position: 'fixed', inset: 0, background: 'rgba(4,8,16,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(8px)' }}>
           <div style={{ background: '#0a0f1a', border: '1px solid #1a2638', width: '460px', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a2638', flexShrink: 0 }}>
-              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#7a94b0', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-                Review & Render
-              </span>
-              <button onClick={() => setShowPayModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', fontSize: '14px', lineHeight: 1, padding: 0 }}>✕</button>
+              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#7a94b0', letterSpacing: '0.14em', textTransform: 'uppercase' }}>Review & Render</span>
+              <button onClick={() => { setShowPayModal(false); setPayError(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', fontSize: '14px', lineHeight: 1, padding: 0 }}>✕</button>
             </div>
-
             <div>
               {[
                 { label: 'Template', value: template.name },
@@ -1055,9 +1328,17 @@ export function CreateProject({ template }: Props) {
                 ...(isStatsCards ? [
                   { label: 'Cards', value: `${filledRows.length} stats` },
                   { label: 'Shape', value: form.cardShape.charAt(0).toUpperCase() + form.cardShape.slice(1) },
-                  { label: 'Card size', value: `${Math.round(form.cardSize * 100)}%` },
+                  { label: 'Shape size', value: `${Math.round(form.cardSize * 100)}%` },
                   { label: 'Duration', value: form.durationSecs ? `${form.durationSecs}s` : `${naturalDurationSecs}s (auto)` },
                   { label: 'Font', value: form.typoFontFamily.charAt(0).toUpperCase() + form.typoFontFamily.slice(1) },
+                ] : []),
+                ...(isStatsCards ? [
+                  { label: 'Slide', value: ({ right: '→ Right', left: '← Left', bottom: '↑ Bottom', fade: '✦ Fade' } as Record<string, string>)[form.slideDirection] },
+                  { label: 'Bounce', value: form.bouncePreset.charAt(0).toUpperCase() + form.bouncePreset.slice(1) },
+                  { label: 'Item Delay', value: `${form.staggerFrames}f` },
+                  { label: 'Anim speed', value: form.animSpeed === 1 ? 'Normal' : form.animSpeed < 1 ? `${(1 / form.animSpeed).toFixed(1)}× faster` : `${form.animSpeed.toFixed(1)}× slower` },
+                  { label: 'Count-up', value: form.countUp ? (form.countUpDurationSecs != null ? `On · ${form.countUpDurationSecs}s` : 'On (auto)') : 'Off' },
+                  { label: 'Intro card', value: form.showIntro ? 'On' : 'Off' },
                 ] : []),
                 { label: 'Music', value: form.musicEnabled ? (musicFileName ? `Custom: ${musicFileName}` : 'Default track') : 'None' },
                 { label: 'Format', value: 'MP4 · H.264' },
@@ -1067,37 +1348,23 @@ export function CreateProject({ template }: Props) {
                   <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '12px', fontWeight: 600, color: '#c8d4e8' }}>{value}</span>
                 </div>
               ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '13px 20px', background: `${accentColor}08`, borderBottom: `1px solid ${accentColor}20` }}>
-                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: accentColor, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Total</span>
-                <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '20px', fontWeight: 800, color: accentColor }}>${PRICE.toFixed(2)}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '13px 20px', background: `${ac}08`, borderBottom: `1px solid ${ac}20` }}>
+                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: ac, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Total</span>
+                <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '20px', fontWeight: 800, color: ac }}>${PRICE.toFixed(2)}</span>
               </div>
             </div>
-
             <div style={{ padding: '20px', flexShrink: 0 }}>
-              <button
-                onClick={handlePay}
-                disabled={isPaying}
-                className="pay-btn"
-                style={{ background: isPaying ? `${accentColor}80` : accentColor, color: '#070b12', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '15px', letterSpacing: '0.02em', padding: '14px 32px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
-              >
-                {isPaying ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}>
-                      <circle cx="8" cy="8" r="6" stroke="rgba(7,11,18,0.3)" strokeWidth="2"/>
-                      <path d="M8 2a6 6 0 0 1 6 6" stroke="#070b12" strokeWidth="2" strokeLinecap="round"/>
-                    </svg>
-                    Queuing render…
-                  </>
-                ) : (
-                  <>
-                    <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
-                      <rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/>
-                      <path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/>
-                    </svg>
-                    Pay ${PRICE.toFixed(2)} & Render
-                  </>
-                )}
+              <button onClick={handlePay} disabled={isPaying} className="pay-btn" style={{ background: isPaying ? `${ac}80` : ac, color: '#070b12', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '15px', padding: '14px 32px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                {isPaying
+                  ? <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}><circle cx="8" cy="8" r="6" stroke="rgba(7,11,18,0.3)" strokeWidth="2"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#070b12" strokeWidth="2" strokeLinecap="round"/></svg>Queuing render…</>
+                  : <><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/><path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/></svg>Pay ${PRICE.toFixed(2)} & Render</>
+                }
               </button>
+              {payError && (
+                <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#ef4444', textAlign: 'center', marginTop: '10px', padding: '8px 12px', border: '1px solid #ef444430', background: '#ef444408', letterSpacing: '0.04em' }}>
+                  {payError}
+                </div>
+              )}
               <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textAlign: 'center', marginTop: '10px', letterSpacing: '0.06em' }}>
                 Secured by Stripe · One-time payment · No subscription
               </div>
