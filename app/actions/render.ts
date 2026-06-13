@@ -63,8 +63,13 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       musicVolume: project.musicVolume,
       cardShape: project.cardShape ?? 'hex',
       cardSize: project.cardSize ?? 1.0,
+      shapeAreaScale: project.shapeAreaScale ?? 1.0,
+      shapeScale: project.shapeScale ?? 1.0,
       durationSecs: project.durationSecs ?? undefined,
       typography: project.typography ?? undefined,
+      backgroundColor: project.backgroundColor ?? undefined,
+      backgroundImage: project.backgroundImage ?? undefined,
+      animation: project.animation ?? undefined,
     }
 
     console.log('[renderVideo LOCAL] rows count:', Array.isArray(project.sheetData) ? (project.sheetData as unknown[]).length : 'not array', project.sheetData)
@@ -138,8 +143,13 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       musicVolume: project.musicVolume,
       cardShape: project.cardShape ?? 'hex',
       cardSize: project.cardSize ?? 1.0,
+      shapeAreaScale: project.shapeAreaScale ?? 1.0,
+      shapeScale: project.shapeScale ?? 1.0,
       durationSecs: project.durationSecs ?? undefined,
       typography: project.typography ?? undefined,
+      backgroundColor: project.backgroundColor ?? undefined,
+      backgroundImage: project.backgroundImage ?? undefined,
+      animation: project.animation ?? undefined,
     },
     forceWidth: width,
     forceHeight: height,

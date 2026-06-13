@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, durationSecs, typography } = await req.json()
+  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, shapeAreaScale, shapeScale, durationSecs, typography, backgroundColor, backgroundImage, animation } = await req.json()
 
   console.log('[POST /api/projects] sheetData received:', Array.isArray(sheetData) ? sheetData.length : 'not array', sheetData)
 
@@ -31,8 +31,13 @@ export async function POST(req: NextRequest) {
       musicVolume: typeof musicVolume === 'number' ? musicVolume : 0.5,
       cardShape: typeof cardShape === 'string' ? cardShape : 'hex',
       cardSize: typeof cardSize === 'number' ? cardSize : 1.0,
+      shapeAreaScale: typeof shapeAreaScale === 'number' ? shapeAreaScale : 1.0,
+      shapeScale: typeof shapeScale === 'number' ? shapeScale : 1.0,
       durationSecs: typeof durationSecs === 'number' && durationSecs > 0 ? durationSecs : null,
       typography: typography && typeof typography === 'object' ? typography : null,
+      backgroundColor: typeof backgroundColor === 'string' && backgroundColor ? backgroundColor : null,
+      backgroundImage: typeof backgroundImage === 'string' && backgroundImage ? backgroundImage : null,
+      animation: animation && typeof animation === 'object' ? animation : null,
       userId: session.user.id,
     },
   })
