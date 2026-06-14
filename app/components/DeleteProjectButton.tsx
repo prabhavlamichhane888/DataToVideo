@@ -32,8 +32,8 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
         title="Cancel render before deleting"
         style={{
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: 11, color: '#2a3a50',
-          border: '1px solid #1a2638', padding: '6px 14px',
+          fontSize: 11, color: 'var(--dtv-muted)',
+          border: '1px solid var(--dtv-border)', padding: '6px 14px',
           letterSpacing: '0.06em', cursor: 'not-allowed',
         }}
       >
@@ -50,7 +50,7 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
           onClick={doDelete}
           disabled={deleting}
           style={{
-            background: '#f87171', color: '#070b12', border: 'none',
+            background: '#f87171', color: 'var(--dtv-bg)', border: 'none',
             padding: '6px 14px', fontWeight: 700,
             fontFamily: 'var(--font-jetbrains), monospace',
             fontSize: 11, letterSpacing: '0.06em',
@@ -63,8 +63,8 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
         <button
           onClick={(e) => { e.stopPropagation(); setConfirm(false) }}
           style={{
-            background: 'none', border: '1px solid #1a2638',
-            color: '#4a607a', padding: '6px 10px',
+            background: 'none', border: '1px solid var(--dtv-border)',
+            color: 'var(--dtv-muted)', padding: '6px 10px',
             fontFamily: 'var(--font-jetbrains), monospace',
             fontSize: 11, cursor: 'pointer',
           }}

@@ -22,25 +22,25 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   return (
     <main style={{
-      background: '#070b12', minHeight: '100vh',
-      fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8',
+      background: 'var(--dtv-bg)', minHeight: '100vh',
+      fontFamily: 'var(--font-syne), sans-serif', color: 'var(--dtv-text)',
     }}>
       <nav style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '20px 48px', borderBottom: '1px solid #1a2638',
+        padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
       }}>
         <Link href="/" style={{
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: '#00d4ff',
+          fontSize: '12px', color: 'var(--dtv-cyan)',
           letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
         }}>
-          DATA<span style={{ color: '#243248', margin: '0 1px' }}>▸</span>VIDEO
+          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
         </Link>
         <Link href="/dashboard" style={{
           fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-          color: '#4a607a', textDecoration: 'none',
+          color: 'var(--dtv-muted)', textDecoration: 'none',
           letterSpacing: '0.1em', textTransform: 'uppercase',
-          border: '1px solid #1a2638', padding: '7px 16px',
+          border: '1px solid var(--dtv-border)', padding: '7px 16px',
         }}>
           ← Dashboard
         </Link>
@@ -50,7 +50,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         {/* Header */}
         <div style={{
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: 10, color: '#4a607a',
+          fontSize: 10, color: 'var(--dtv-muted)',
           letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
         }}>
           {project.templateId} · {project.theme} · {project.aspectRatio}
@@ -60,7 +60,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         {/* Video player */}
         {project.videoUrl && (
           <div style={{
-            background: '#000', border: '1px solid #1a2638',
+            background: '#000', border: '1px solid var(--dtv-border)',
             marginBottom: 32, overflow: 'hidden',
             aspectRatio: project.aspectRatio === '9:16' ? '9/16' : '16/9',
             maxHeight: project.aspectRatio === '9:16' ? 600 : undefined,
@@ -78,7 +78,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <a
             href={`/api/download/${project.projectId}`}
             style={{
-              background: '#00d4ff', color: '#070b12',
+              background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
               padding: '14px 32px', textDecoration: 'none',
               fontWeight: 700, fontSize: 14, letterSpacing: '0.04em',
             }}
@@ -86,8 +86,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             ↓ Download MP4
           </a>
           <Link href="/templates" style={{
-            background: 'none', border: '1px solid #1a2638',
-            color: '#c8d4e8', padding: '14px 24px', textDecoration: 'none',
+            background: 'none', border: '1px solid var(--dtv-border)',
+            color: 'var(--dtv-text)', padding: '14px 24px', textDecoration: 'none',
             fontSize: 14, letterSpacing: '0.04em',
           }}>
             Create another
@@ -96,7 +96,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
         {/* Meta */}
         <div style={{
-          marginTop: 40, paddingTop: 32, borderTop: '1px solid #1a2638',
+          marginTop: 40, paddingTop: 32, borderTop: '1px solid var(--dtv-border)',
           display: 'flex', gap: 40, flexWrap: 'wrap',
         }}>
           {[
@@ -109,12 +109,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <div key={label}>
               <div style={{
                 fontFamily: 'var(--font-jetbrains), monospace',
-                fontSize: 10, color: '#4a607a',
+                fontSize: 10, color: 'var(--dtv-muted)',
                 letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4,
               }}>
                 {label}
               </div>
-              <div style={{ color: '#e8edf5', fontSize: 14 }}>{val}</div>
+              <div style={{ color: 'var(--dtv-text-bright)', fontSize: 14 }}>{val}</div>
             </div>
           ))}
         </div>

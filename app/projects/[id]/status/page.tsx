@@ -82,26 +82,26 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
 
   return (
     <main style={{
-      background: '#070b12', minHeight: '100vh',
-      fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8',
+      background: 'var(--dtv-bg)', minHeight: '100vh',
+      fontFamily: 'var(--font-syne), sans-serif', color: 'var(--dtv-text)',
       display: 'flex', flexDirection: 'column',
     }}>
       <nav style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '20px 48px', borderBottom: '1px solid #1a2638',
+        padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
       }}>
         <Link href="/" style={{
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: '#00d4ff',
+          fontSize: '12px', color: 'var(--dtv-cyan)',
           letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
         }}>
-          DATA<span style={{ color: '#243248', margin: '0 1px' }}>▸</span>VIDEO
+          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
         </Link>
         <Link href="/dashboard" style={{
           fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-          color: '#4a607a', textDecoration: 'none',
+          color: 'var(--dtv-muted)', textDecoration: 'none',
           letterSpacing: '0.1em', textTransform: 'uppercase',
-          border: '1px solid #1a2638', padding: '7px 16px',
+          border: '1px solid var(--dtv-border)', padding: '7px 16px',
           display: 'flex', alignItems: 'center', gap: '7px',
         }}>
           ← Dashboard
@@ -121,7 +121,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
             zIndex: 100,
           }}>
             <div style={{
-              background: '#0b1220', border: '1px solid #f8717144',
+              background: 'var(--dtv-bg-darker)', border: '1px solid #f8717144',
               padding: '36px 40px', maxWidth: 400, width: '90%', textAlign: 'center',
             }}>
               <div style={{
@@ -130,10 +130,10 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 margin: '0 auto 20px', fontSize: 22,
               }}>✕</div>
-              <h2 style={{ color: '#e8edf5', fontSize: 20, fontWeight: 800, margin: '0 0 12px' }}>
+              <h2 style={{ color: 'var(--dtv-text-bright)', fontSize: 20, fontWeight: 800, margin: '0 0 12px' }}>
                 Cancel render?
               </h2>
-              <p style={{ color: '#4a607a', fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
+              <p style={{ color: 'var(--dtv-muted)', fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
                 This will stop the render and remove it from the queue. Progress will be lost.
                 You can retry later.
               </p>
@@ -141,7 +141,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                 <button
                   onClick={() => doAction('cancel')}
                   style={{
-                    background: '#f87171', color: '#070b12',
+                    background: '#f87171', color: 'var(--dtv-bg)',
                     border: 'none', padding: '12px 28px',
                     fontWeight: 700, fontSize: 13, letterSpacing: '0.04em',
                     cursor: 'pointer',
@@ -152,8 +152,8 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                 <button
                   onClick={() => setConfirmCancel(false)}
                   style={{
-                    background: 'none', border: '1px solid #1a2638',
-                    color: '#c8d4e8', padding: '12px 20px',
+                    background: 'none', border: '1px solid var(--dtv-border)',
+                    color: 'var(--dtv-text)', padding: '12px 20px',
                     fontSize: 13, cursor: 'pointer',
                   }}
                 >
@@ -175,20 +175,20 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
             <h1 style={{ color: '#4ade80', fontSize: 32, fontWeight: 800, margin: '0 0 16px' }}>
               Your video is ready
             </h1>
-            <p style={{ color: '#4a607a', fontSize: 15, marginBottom: 36, lineHeight: 1.6 }}>
+            <p style={{ color: 'var(--dtv-muted)', fontSize: 15, marginBottom: 36, lineHeight: 1.6 }}>
               Your animated infographic has been rendered and is ready to download.
             </p>
             <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
               <a href={`/api/download/${id}`} style={{
-                background: '#4ade80', color: '#070b12',
+                background: '#4ade80', color: 'var(--dtv-bg)',
                 padding: '14px 32px', textDecoration: 'none',
                 fontWeight: 700, fontSize: 15, letterSpacing: '0.04em',
               }}>
                 ↓ Download MP4
               </a>
               <Link href="/dashboard" style={{
-                background: 'none', border: '1px solid #1a2638',
-                color: '#c8d4e8', padding: '14px 24px', textDecoration: 'none',
+                background: 'none', border: '1px solid var(--dtv-border)',
+                color: 'var(--dtv-text)', padding: '14px 24px', textDecoration: 'none',
                 fontSize: 14, letterSpacing: '0.04em',
               }}>
                 Back to Dashboard
@@ -239,18 +239,18 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
               }}>
                 <span style={{
                   display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
-                  background: '#00d4ff', animation: 'pulse 1.5s ease-in-out infinite', flexShrink: 0,
+                  background: 'var(--dtv-cyan)', animation: 'pulse 1.5s ease-in-out infinite', flexShrink: 0,
                 }} />
                 Rendering in background — you can navigate away and it will keep going.
               </div>
             )}
 
             <div style={{ marginBottom: 48 }}>
-              <h1 style={{ color: '#e8edf5', fontSize: 28, fontWeight: 800, margin: '0 0 10px' }}>
+              <h1 style={{ color: 'var(--dtv-text-bright)', fontSize: 28, fontWeight: 800, margin: '0 0 10px' }}>
                 {actionLabel ?? (status ? STATUS_LABELS[status] : 'Loading…')}
               </h1>
               {!isDone && !actionLabel && (
-                <p style={{ color: '#4a607a', fontSize: 14, margin: 0 }}>Checking every 3 seconds</p>
+                <p style={{ color: 'var(--dtv-muted)', fontSize: 14, margin: 0 }}>Checking every 3 seconds</p>
               )}
             </div>
 
@@ -263,13 +263,13 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                   <div key={step} style={{ flex: 1, textAlign: 'center' }}>
                     <div style={{
                       height: 3,
-                      background: done ? '#00d4ff' : active ? '#00d4ff33' : '#1a2638',
+                      background: done ? 'var(--dtv-cyan)' : active ? '#00d4ff33' : 'var(--dtv-border)',
                       marginBottom: 10, position: 'relative', overflow: 'hidden',
                     }}>
                       {active && (
                         <div style={{
                           position: 'absolute', top: 0, left: 0, bottom: 0, width: '30%',
-                          background: 'linear-gradient(90deg, transparent, #00d4ff, transparent)',
+                          background: 'linear-gradient(90deg, transparent, var(--dtv-cyan), transparent)',
                           animation: 'sweep 1.6s linear infinite',
                         }} />
                       )}
@@ -277,7 +277,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                     <span style={{
                       fontFamily: 'var(--font-jetbrains), monospace',
                       fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-                      color: done ? '#00d4ff' : active ? '#7ab8cc' : '#2a3a50',
+                      color: done ? 'var(--dtv-cyan)' : active ? '#7ab8cc' : 'var(--dtv-muted)',
                     }}>
                       {STATUS_LABELS[step]}
                     </span>
@@ -294,16 +294,16 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                 }}>
                   <span style={{
                     fontFamily: 'var(--font-jetbrains), monospace',
-                    fontSize: 10, color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase',
+                    fontSize: 10, color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase',
                   }}>Render progress</span>
                   <span style={{
                     fontFamily: 'var(--font-jetbrains), monospace',
-                    fontSize: 18, fontWeight: 700, color: '#00d4ff',
+                    fontSize: 18, fontWeight: 700, color: 'var(--dtv-cyan)',
                   }}>{renderProgress}%</span>
                 </div>
-                <div style={{ height: 4, background: '#1a2638', width: '100%', overflow: 'hidden' }}>
+                <div style={{ height: 4, background: 'var(--dtv-border)', width: '100%', overflow: 'hidden' }}>
                   <div style={{
-                    height: '100%', background: '#00d4ff',
+                    height: '100%', background: 'var(--dtv-cyan)',
                     width: `${renderProgress}%`, transition: 'width 0.6s ease',
                   }} />
                 </div>
@@ -314,7 +314,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
             {!isDone && !actionPending && (
               <div style={{
                 width: 36, height: 36, borderRadius: '50%',
-                border: '2px solid #1a2638', borderTopColor: '#00d4ff',
+                border: '2px solid var(--dtv-border)', borderTopColor: 'var(--dtv-cyan)',
                 animation: 'spin 0.8s linear infinite',
                 margin: '0 auto 40px',
               }} />
@@ -341,7 +341,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                     fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
                     background: 'none', border: '1px solid #facc1566',
-                    color: canControl ? '#facc15' : '#4a607a',
+                    color: canControl ? '#facc15' : 'var(--dtv-muted)',
                     padding: '10px 22px', cursor: canControl ? 'pointer' : 'not-allowed',
                   }}
                 >
@@ -354,7 +354,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
                     fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
                     background: 'none', border: '1px solid #f8717166',
-                    color: canControl ? '#f87171' : '#4a607a',
+                    color: canControl ? '#f87171' : 'var(--dtv-muted)',
                     padding: '10px 22px', cursor: canControl ? 'pointer' : 'not-allowed',
                   }}
                 >
@@ -366,9 +366,9 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
             {isActive && !actionPending && (
               <Link href="/dashboard" style={{
                 fontFamily: 'var(--font-jetbrains), monospace',
-                fontSize: 11, color: '#4a607a', textDecoration: 'none',
+                fontSize: 11, color: 'var(--dtv-muted)', textDecoration: 'none',
                 letterSpacing: '0.08em', textTransform: 'uppercase',
-                border: '1px solid #1a2638', padding: '10px 20px',
+                border: '1px solid var(--dtv-border)', padding: '10px 20px',
                 display: 'inline-block',
               }}>
                 ← Go to Dashboard
@@ -409,13 +409,13 @@ function TerminalState({
         {icon}
       </div>
       <h1 style={{ color, fontSize: 32, fontWeight: 800, margin: '0 0 16px' }}>{title}</h1>
-      <p style={{ color: '#4a607a', fontSize: 15, marginBottom: 36 }}>{message}</p>
+      <p style={{ color: 'var(--dtv-muted)', fontSize: 15, marginBottom: 36 }}>{message}</p>
       <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
         <button
           onClick={onAction}
           disabled={actionPending}
           style={{
-            background: color, color: '#070b12', border: 'none',
+            background: color, color: 'var(--dtv-bg)', border: 'none',
             padding: '14px 28px', fontWeight: 700, fontSize: 14, letterSpacing: '0.04em',
             cursor: actionPending ? 'not-allowed' : 'pointer',
             opacity: actionPending ? 0.6 : 1,
@@ -424,8 +424,8 @@ function TerminalState({
           {actionLabel}
         </button>
         <Link href="/dashboard" style={{
-          background: 'none', border: '1px solid #1a2638',
-          color: '#c8d4e8', padding: '14px 24px', textDecoration: 'none',
+          background: 'none', border: '1px solid var(--dtv-border)',
+          color: 'var(--dtv-text)', padding: '14px 24px', textDecoration: 'none',
           fontSize: 14, letterSpacing: '0.04em',
         }}>
           Back to Dashboard

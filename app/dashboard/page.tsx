@@ -6,7 +6,7 @@ import { prisma } from '@/app/lib/db'
 import DeleteProjectButton from '@/app/components/DeleteProjectButton'
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  DRAFT: { bg: '#1a2638', color: '#4a607a' },
+  DRAFT: { bg: 'var(--dtv-border)', color: 'var(--dtv-muted)' },
   AWAITING_PAYMENT: { bg: '#2a1a0e', color: '#fb923c' },
   QUEUED: { bg: '#0e1a2a', color: '#60a5fa' },
   RENDERING: { bg: '#0e1a1a', color: '#34d399' },
@@ -27,24 +27,24 @@ export default async function DashboardPage() {
 
   return (
     <main style={{
-      background: '#070b12', minHeight: '100vh',
-      fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8',
+      background: 'var(--dtv-bg)', minHeight: '100vh',
+      fontFamily: 'var(--font-syne), sans-serif', color: 'var(--dtv-text)',
     }}>
       <nav style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '20px 48px', borderBottom: '1px solid #1a2638',
+        padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
       }}>
         <Link href="/" style={{
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: '#00d4ff',
+          fontSize: '12px', color: 'var(--dtv-cyan)',
           letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
         }}>
-          DATA<span style={{ color: '#243248', margin: '0 1px' }}>▸</span>VIDEO
+          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
         </Link>
         <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
           <Link href="/templates" style={{
             fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-            color: '#00d4ff', textDecoration: 'none',
+            color: 'var(--dtv-cyan)', textDecoration: 'none',
             letterSpacing: '0.1em', textTransform: 'uppercase',
             background: '#00d4ff14', border: '1px solid #00d4ff33',
             padding: '8px 18px',
@@ -53,8 +53,8 @@ export default async function DashboardPage() {
           </Link>
           <form action="/api/auth/sign-out" method="POST">
             <button type="submit" style={{
-              background: 'none', border: '1px solid #1a2638',
-              color: '#4a607a', padding: '8px 16px', cursor: 'pointer',
+              background: 'none', border: '1px solid var(--dtv-border)',
+              color: 'var(--dtv-muted)', padding: '8px 16px', cursor: 'pointer',
               fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
               letterSpacing: '0.08em', textTransform: 'uppercase',
             }}>
@@ -68,24 +68,24 @@ export default async function DashboardPage() {
         <div style={{ marginBottom: 40 }}>
           <div style={{
             fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: '10px', color: '#4a607a',
+            fontSize: '10px', color: 'var(--dtv-muted)',
             letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
           }}>
             [ your projects ]
           </div>
-          <h1 style={{ color: '#e8edf5', fontSize: 36, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ color: 'var(--dtv-text-bright)', fontSize: 36, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
             Dashboard
           </h1>
         </div>
 
         {projects.length === 0 ? (
           <div style={{
-            border: '1px dashed #1a2638', padding: '80px',
+            border: '1px dashed var(--dtv-border)', padding: '80px',
             textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20,
           }}>
-            <p style={{ color: '#4a607a', fontSize: 16, margin: 0 }}>No projects yet.</p>
+            <p style={{ color: 'var(--dtv-muted)', fontSize: 16, margin: 0 }}>No projects yet.</p>
             <Link href="/templates" style={{
-              background: '#00d4ff', color: '#070b12',
+              background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
               padding: '12px 28px', textDecoration: 'none',
               fontWeight: 700, fontSize: 14, letterSpacing: '0.04em',
             }}>
@@ -93,21 +93,21 @@ export default async function DashboardPage() {
             </Link>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: '#1a2638' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'var(--dtv-border)' }}>
             {projects.map((project) => {
               const style = STATUS_STYLES[project.status] ?? STATUS_STYLES.DRAFT
               return (
                 <div key={project.projectId} style={{
-                  background: '#070b12', padding: '24px 28px',
+                  background: 'var(--dtv-bg)', padding: '24px 28px',
                   display: 'flex', alignItems: 'center', gap: 24,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: '#e8edf5', fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
+                    <div style={{ color: 'var(--dtv-text-bright)', fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
                       {project.title}
                     </div>
                     <div style={{
                       fontFamily: 'var(--font-jetbrains), monospace',
-                      fontSize: 11, color: '#4a607a', letterSpacing: '0.06em',
+                      fontSize: 11, color: 'var(--dtv-muted)', letterSpacing: '0.06em',
                     }}>
                       {project.templateId} · {project.theme} · {project.aspectRatio}
                     </div>
@@ -157,8 +157,8 @@ export default async function DashboardPage() {
                     {project.status === 'DRAFT' && (
                       <Link href={`/new/${project.templateId}`} style={{
                         fontFamily: 'var(--font-jetbrains), monospace',
-                        fontSize: 11, color: '#4a607a', textDecoration: 'none',
-                        border: '1px solid #1a2638', padding: '6px 14px',
+                        fontSize: 11, color: 'var(--dtv-muted)', textDecoration: 'none',
+                        border: '1px solid var(--dtv-border)', padding: '6px 14px',
                         letterSpacing: '0.06em',
                       }}>
                         Continue

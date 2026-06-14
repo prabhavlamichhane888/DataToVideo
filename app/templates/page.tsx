@@ -125,31 +125,31 @@ export default function TemplatesPage() {
       <style>{VIZ_STYLES}</style>
 
       <main style={{
-        background: '#070b12', minHeight: '100vh',
+        background: 'var(--dtv-bg)', minHeight: '100vh',
         fontFamily: 'var(--font-syne), sans-serif',
-        color: '#c8d4e8',
+        color: 'var(--dtv-text)',
       }}>
         {/* Nav */}
         <nav style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '20px 48px', borderBottom: '1px solid #1a2638',
+          padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
         }}>
           <Link href="/" style={{
             fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: '12px', color: '#00d4ff',
+            fontSize: '12px', color: 'var(--dtv-cyan)',
             letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
             display: 'flex', alignItems: 'center', gap: '3px',
           }}>
-            DATA<span style={{ color: '#243248', margin: '0 1px' }}>▸</span>VIDEO
+            DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
           </Link>
           <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               /templates
             </span>
             <Link href="/dashboard" style={{
               fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-              color: '#4a607a', textDecoration: 'none',
-              border: '1px solid #1a2638', padding: '7px 16px',
+              color: 'var(--dtv-muted)', textDecoration: 'none',
+              border: '1px solid var(--dtv-border)', padding: '7px 16px',
               letterSpacing: '0.08em', textTransform: 'uppercase',
             }}>
               My Projects
@@ -158,10 +158,10 @@ export default function TemplatesPage() {
         </nav>
 
         {/* Header */}
-        <div style={{ padding: '56px 48px 40px', borderBottom: '1px solid #1a2638' }}>
+        <div style={{ padding: '56px 48px 40px', borderBottom: '1px solid var(--dtv-border)' }}>
           <div style={{
             fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: '10px', color: '#00d4ff',
+            fontSize: '10px', color: 'var(--dtv-cyan)',
             letterSpacing: '0.2em', textTransform: 'uppercase',
             marginBottom: '16px',
           }}>
@@ -171,12 +171,12 @@ export default function TemplatesPage() {
             fontFamily: 'var(--font-syne), sans-serif',
             fontSize: 'clamp(28px, 4vw, 48px)',
             fontWeight: 800, letterSpacing: '-0.02em',
-            color: '#e8edf5', margin: 0, lineHeight: 1.1,
+            color: 'var(--dtv-text-bright)', margin: 0, lineHeight: 1.1,
           }}>
             What data are you visualizing?
           </h1>
           <p style={{
-            color: '#4a607a', fontSize: '15px', marginTop: '12px',
+            color: 'var(--dtv-muted)', fontSize: '15px', marginTop: '12px',
             maxWidth: '480px', lineHeight: 1.6,
           }}>
             Download the template, fill your data, render.
@@ -189,7 +189,7 @@ export default function TemplatesPage() {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
           gap: '1px',
-          background: '#1a2638',
+          background: 'var(--dtv-border)',
         }}>
           {TEMPLATES.map((t) => (
             <div
@@ -197,7 +197,7 @@ export default function TemplatesPage() {
               className="tmpl-card dtv-card-brackets"
               style={{
                 '--bracket-color': t.accentColor,
-                background: '#070b12',
+                background: 'var(--dtv-bg)',
                 border: 'none',
                 display: 'flex', flexDirection: 'column',
                 cursor: 'default',
@@ -206,8 +206,8 @@ export default function TemplatesPage() {
               {/* Viz preview */}
               <div style={{
                 height: '140px',
-                background: '#0a0f1a',
-                borderBottom: '1px solid #1a2638',
+                background: 'var(--dtv-bg-darker)',
+                borderBottom: '1px solid var(--dtv-border)',
                 overflow: 'hidden',
                 position: 'relative',
               }}>
@@ -224,7 +224,7 @@ export default function TemplatesPage() {
                   <h2 style={{
                     fontFamily: 'var(--font-syne), sans-serif',
                     fontSize: '20px', fontWeight: 700,
-                    color: '#e8edf5', margin: 0, letterSpacing: '-0.01em',
+                    color: 'var(--dtv-text-bright)', margin: 0, letterSpacing: '-0.01em',
                   }}>
                     {t.name}
                   </h2>
@@ -238,7 +238,7 @@ export default function TemplatesPage() {
                   </span>
                 </div>
 
-                <p style={{ color: '#4a607a', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
+                <p style={{ color: 'var(--dtv-muted)', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
                   {t.tagline} — {t.description}
                 </p>
 
@@ -261,7 +261,7 @@ export default function TemplatesPage() {
                   {t.examples.map((ex) => (
                     <span key={ex} style={{
                       fontFamily: 'var(--font-jetbrains), monospace',
-                      fontSize: '9px', color: '#2a3a50',
+                      fontSize: '9px', color: 'var(--dtv-muted)',
                       letterSpacing: '0.06em',
                     }}>
                       {ex} ·

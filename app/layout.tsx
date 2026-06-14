@@ -3,6 +3,8 @@ import { Syne, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import RenderProgressFloater from "@/app/components/RenderProgressFloater";
+import { ThemeProvider } from "@/app/components/ThemeProvider";
+import { ThemeToggle } from "@/app/components/ThemeToggle";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -29,11 +31,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${syne.variable} ${jetbrainsMono.variable} antialiased`}>
-        {children}
-        <RenderProgressFloater />
-        <Toaster theme="dark" position="top-right" richColors />
+        <ThemeProvider>
+          {children}
+          <RenderProgressFloater />
+          <ThemeToggle style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 9999 }} />
+          <Toaster theme="system" position="top-right" richColors />
+        </ThemeProvider>
       </body>
     </html>
   );

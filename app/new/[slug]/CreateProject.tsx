@@ -10,7 +10,7 @@ import {
   DEFAULT_TYPOGRAPHY,
   DEFAULT_ANIMATION,
 } from '@/app/remotion/templates/StatsCards'
-import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, AnimationConfig } from '@/app/remotion/templates/StatsCards'
+import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
 
 interface Props { template: Template }
@@ -43,13 +43,17 @@ interface FormState {
   typoTitleScale: number
   typoDescScale: number
   backgroundColor: string
+  cardStatBg: string
+  cardInfoBg: string
   backgroundImage: string | null
   slideDirection: SlideDirection
   countUp: boolean
   bouncePreset: BouncePreset
+  shapeAnim: ShapeAnimation
   staggerFrames: number
   animSpeed: number
   showIntro: boolean
+  sequential: boolean
   countUpDurationSecs: number | null
 }
 
@@ -68,7 +72,7 @@ const CARD_COLORS = [
 ]
 
 const THEMES = [
-  { id: 'default' as const, label: 'Default', bg: '#070b12', accent: '#00d4ff' },
+  { id: 'default' as const, label: 'Default', bg: 'var(--dtv-bg)', accent: 'var(--dtv-cyan)' },
   { id: 'light' as const, label: 'Light', bg: '#f4f6fa', accent: '#0066cc' },
   { id: 'neon' as const, label: 'Neon', bg: '#030508', accent: '#00ff88' },
 ]
@@ -107,13 +111,17 @@ export function CreateProject({ template }: Props) {
     typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale,
     typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale,
     backgroundColor: '#050505',
+    cardStatBg: '#141414',
+    cardInfoBg: '#111111',
     backgroundImage: null,
     slideDirection: DEFAULT_ANIMATION.slideDirection,
     countUp: DEFAULT_ANIMATION.countUp,
     bouncePreset: DEFAULT_ANIMATION.bouncePreset,
+    shapeAnim: DEFAULT_ANIMATION.shapeAnim,
     staggerFrames: DEFAULT_ANIMATION.staggerFrames,
     animSpeed: DEFAULT_ANIMATION.animSpeed,
     showIntro: DEFAULT_ANIMATION.showIntro,
+    sequential: DEFAULT_ANIMATION.sequential,
     countUpDurationSecs: null,
   })
 
@@ -243,8 +251,8 @@ export function CreateProject({ template }: Props) {
   const isVertical = form.aspectRatio === '9:16'
   const compW = isVertical ? 1080 : 1920
   const compH = isVertical ? 1920 : 1080
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro)
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential)
 
   const seekToMouseX = useCallback((clientX: number) => {
     const rect = timelineRef.current?.getBoundingClientRect()
@@ -306,9 +314,11 @@ export function CreateProject({ template }: Props) {
     slideDirection: form.slideDirection,
     countUp: form.countUp,
     bouncePreset: form.bouncePreset,
+    shapeAnim: form.shapeAnim,
     staggerFrames: form.staggerFrames,
     animSpeed: form.animSpeed,
     showIntro: form.showIntro,
+    sequential: form.sequential,
     countUpDuration: form.countUpDurationSecs ?? undefined,
   }
 
@@ -338,7 +348,7 @@ export function CreateProject({ template }: Props) {
         : null
       const createRes = await fetch('/api/projects', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, backgroundImage: form.backgroundImage, animation: previewAnimation }),
+        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage, animation: previewAnimation }),
       })
       if (!createRes.ok) {
         const body = await createRes.json().catch(() => ({}))
@@ -397,17 +407,17 @@ export function CreateProject({ template }: Props) {
       <style>{`
         .ps::-webkit-scrollbar { width: 3px; }
         .ps::-webkit-scrollbar-track { background: transparent; }
-        .ps::-webkit-scrollbar-thumb { background: #1a2638; border-radius: 2px; }
+        .ps::-webkit-scrollbar-thumb { background: var(--dtv-border); border-radius: 2px; }
         .drop-zone { transition: border-color 0.2s, background 0.2s; }
         .drop-zone.dragging { border-color: ${ac} !important; background: ${ac}0d !important; }
-        .cell-input { background: transparent; border: none; border-bottom: 1px solid transparent; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 11px; padding: 7px 8px; outline: none; width: 100%; height: 100%; box-sizing: border-box; display: block; transition: background 0.1s, border-color 0.1s; }
+        .cell-input { background: transparent; border: none; border-bottom: 1px solid transparent; color: var(--dtv-text); font-family: var(--font-syne), sans-serif; font-size: 11px; padding: 7px 8px; outline: none; width: 100%; height: 100%; box-sizing: border-box; display: block; transition: background 0.1s, border-color 0.1s; }
         .cell-input:hover { background: ${ac}07; border-bottom-color: ${ac}22; }
         .cell-input:focus { background: ${ac}0a; border-bottom-color: ${ac}55; }
-        .cell-input::placeholder { color: #1e2e42; }
+        .cell-input::placeholder { color: var(--dtv-bg-deep); }
         .tbl-row:focus-within { background: #0b1221 !important; }
-        .input-field { background: #0a0f1a; border: 1px solid #1a2638; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 13px; padding: 10px 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
+        .input-field { background: var(--dtv-bg-darker); border: 1px solid var(--dtv-border); color: var(--dtv-text); font-family: var(--font-syne), sans-serif; font-size: 13px; padding: 10px 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
         .input-field:focus { border-color: ${ac}60; }
-        .input-field::placeholder { color: #2a3a50; }
+        .input-field::placeholder { color: var(--dtv-muted); }
         .import-btn { transition: border-color 0.15s, color 0.15s, background 0.15s; }
         .import-btn:hover { border-color: ${ac}60 !important; color: ${ac} !important; background: ${ac}08 !important; }
         .add-row-btn { transition: color 0.15s, background 0.15s; }
@@ -415,7 +425,7 @@ export function CreateProject({ template }: Props) {
         .add-row-btn:disabled { opacity: 0.25; cursor: not-allowed; }
         .swatch { transition: transform 0.15s; cursor: pointer; }
         .swatch:hover { transform: scale(1.06); }
-        .swatch.on { box-shadow: 0 0 0 2px #070b12, 0 0 0 3px ${ac}; }
+        .swatch.on { box-shadow: 0 0 0 2px var(--dtv-bg), 0 0 0 3px ${ac}; }
         .seg-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; cursor: pointer; }
         .seg-btn.on { background: ${ac}18 !important; border-color: ${ac}60 !important; color: ${ac} !important; }
         .img-cell:hover .img-cell-rm { display: flex !important; }
@@ -425,26 +435,26 @@ export function CreateProject({ template }: Props) {
         .rnd-btn { clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); transition: background 0.15s; }
         .rnd-btn:disabled { opacity: 0.35; cursor: not-allowed; }
         .nav-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; }
-        .nav-btn:hover { color: #c8d4e8 !important; background: ${ac}0a !important; }
+        .nav-btn:hover { color: var(--dtv-text) !important; background: ${ac}0a !important; }
         .panel-content { animation: pi 0.18s ease both; }
         @keyframes pi { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .title-input { background: transparent; border: none; border-bottom: 1px solid #1a2638; color: #c8d4e8; font-family: var(--font-syne), sans-serif; font-size: 13px; font-weight: 600; padding: 6px 0; outline: none; width: 160px; transition: border-color 0.15s; }
+        .title-input { background: transparent; border: none; border-bottom: 1px solid var(--dtv-border); color: var(--dtv-text); font-family: var(--font-syne), sans-serif; font-size: 13px; font-weight: 600; padding: 6px 0; outline: none; width: 160px; transition: border-color 0.15s; }
         .title-input:focus { border-color: ${ac}60; }
-        .title-input::placeholder { color: #2a3a50; }
+        .title-input::placeholder { color: var(--dtv-muted); }
         .tl-track:hover { background: ${ac}08 !important; }
       `}</style>
 
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#070b12', fontFamily: 'var(--font-syne), sans-serif', color: '#c8d4e8', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: 'var(--dtv-bg)', fontFamily: 'var(--font-syne), sans-serif', color: 'var(--dtv-text)', overflow: 'hidden' }}>
 
         {/* ── TOP BAR ── */}
-        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', height: '50px', borderBottom: '1px solid #1a2638', flexShrink: 0, background: '#070b12', zIndex: 10 }}>
+        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', height: '50px', borderBottom: '1px solid var(--dtv-border)', flexShrink: 0, background: 'var(--dtv-bg)', zIndex: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
-            <Link href="/templates" style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#00d4ff', letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none' }}>
-              DATA<span style={{ color: '#243248' }}>▸</span>VIDEO
+            <Link href="/templates" style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: 'var(--dtv-cyan)', letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none' }}>
+              DATA<span style={{ color: 'var(--dtv-border-2)' }}>▸</span>VIDEO
             </Link>
-            <span style={{ color: '#1a2638' }}>|</span>
-            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#3a5068', letterSpacing: '0.06em' }}>{template.name}</span>
+            <span style={{ color: 'var(--dtv-border)' }}>|</span>
+            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-surface-2)', letterSpacing: '0.06em' }}>{template.name}</span>
           </div>
 
           <input
@@ -459,9 +469,9 @@ export function CreateProject({ template }: Props) {
             <button
               onClick={togglePreview}
               disabled={!showCanvas}
-              style={{ background: 'none', border: `1px solid ${showCanvas ? (isPreviewPlaying ? `${ac}60` : '#1a2638') : '#111c2e'}`, color: showCanvas ? (isPreviewPlaying ? ac : '#7a94b0') : '#2a3a50', cursor: showCanvas ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', padding: '7px 14px', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.15s', letterSpacing: '0.06em', textTransform: 'uppercase' }}
-              onMouseEnter={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = '#c8d4e8' } }}
-              onMouseLeave={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#7a94b0' } }}
+              style={{ background: 'none', border: `1px solid ${showCanvas ? (isPreviewPlaying ? `${ac}60` : 'var(--dtv-border)') : 'var(--dtv-bg-deep)'}`, color: showCanvas ? (isPreviewPlaying ? ac : 'var(--dtv-dim)') : 'var(--dtv-muted)', cursor: showCanvas ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', padding: '7px 14px', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.15s', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+              onMouseEnter={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = 'var(--dtv-text)' } }}
+              onMouseLeave={e => { if (showCanvas && !isPreviewPlaying) { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-dim)' } }}
             >
               {isPreviewPlaying
                 ? <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/><rect x="8.5" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/></svg>
@@ -473,7 +483,7 @@ export function CreateProject({ template }: Props) {
               onClick={() => setShowPayModal(true)}
               disabled={!canRender}
               className="rnd-btn"
-              style={{ background: canRender ? ac : 'transparent', color: canRender ? '#070b12' : '#3a5068', border: `1px solid ${canRender ? ac : '#2a3a50'}`, cursor: canRender ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '13px', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: '7px' }}
+              style={{ background: canRender ? ac : 'transparent', color: canRender ? 'var(--dtv-bg)' : 'var(--dtv-surface-2)', border: `1px solid ${canRender ? ac : 'var(--dtv-muted)'}`, cursor: canRender ? 'pointer' : 'not-allowed', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '13px', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: '7px' }}
             >
               <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.3"/><path d="M4.5 4l5 2.5-5 2.5V4z" fill="currentColor"/></svg>
               Render · ${PRICE.toFixed(2)}
@@ -485,7 +495,7 @@ export function CreateProject({ template }: Props) {
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
 
           {/* ── ICON RAIL ── */}
-          <div style={{ width: '52px', flexShrink: 0, borderRight: '1px solid #1a2638', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: '10px', gap: '2px', background: '#04080e' }}>
+          <div style={{ width: '52px', flexShrink: 0, borderRight: '1px solid var(--dtv-border)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: '10px', gap: '2px', background: 'var(--dtv-bg-darker)' }}>
             {navItems.filter(i => !i.hide).map(item => (
               <button
                 key={item.id}
@@ -496,7 +506,7 @@ export function CreateProject({ template }: Props) {
                   width: '42px', padding: '9px 0 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px',
                   background: activePanel === item.id ? `${ac}14` : 'none',
                   border: `1px solid ${activePanel === item.id ? `${ac}35` : 'transparent'}`,
-                  color: activePanel === item.id ? ac : '#3a5068',
+                  color: activePanel === item.id ? ac : 'var(--dtv-surface-2)',
                   cursor: 'pointer', borderRadius: '3px',
                 }}
               >
@@ -508,14 +518,14 @@ export function CreateProject({ template }: Props) {
 
           {/* ── SLIDE PANEL ── */}
           <div style={{ width: activePanel ? `${panelWidth}px` : '0px', flexShrink: 0, overflow: 'hidden', transition: panelResizing ? 'none' : 'width 0.18s cubic-bezier(0.4,0,0.2,1)', position: 'relative' }}>
-            <div className="ps" style={{ width: `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#070b12', borderRight: '1px solid #1a2638', display: 'flex', flexDirection: 'column' }}>
+            <div className="ps" style={{ width: `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: 'var(--dtv-bg)', borderRight: '1px solid var(--dtv-border)', display: 'flex', flexDirection: 'column' }}>
 
               {/* Panel header */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid #1a2638', flexShrink: 0, background: '#04080e' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid var(--dtv-border)', flexShrink: 0, background: 'var(--dtv-bg-darker)' }}>
                 <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
                   {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation' }[activePanel ?? 'data']}
                 </span>
-                <button onClick={() => setActivePanel(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2a3a50', fontSize: '12px', lineHeight: 1, padding: '2px 4px', transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = '#7a94b0')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>✕</button>
+                <button onClick={() => setActivePanel(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--dtv-muted)', fontSize: '12px', lineHeight: 1, padding: '2px 4px', transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-dim)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>✕</button>
               </div>
 
               {/* DATA */}
@@ -528,52 +538,52 @@ export function CreateProject({ template }: Props) {
                         onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={onDrop}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid #1a2638', background: '#060a10' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid var(--dtv-border)', background: 'var(--dtv-bg-darker)' }}
                       >
-                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid #1a2638', color: '#7a94b0', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-dim)', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M6 8V2M3.5 5.5L6 8l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M1 10h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                           Import
                         </button>
-                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>template.xlsx</a>
+                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-muted)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>template.xlsx</a>
                         {form.errors?.file && <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#ef4444' }}>⚠ {form.errors.file}</span>}
-                        <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: filledRows.length >= template.rowCap ? ac : '#2a3a50' }}>{filledRows.length}/{template.rowCap}</span>
+                        <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: filledRows.length >= template.rowCap ? ac : 'var(--dtv-muted)' }}>{filledRows.length}/{template.rowCap}</span>
                       </div>
                       <div style={{ overflowX: 'auto' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#060a10', borderBottom: '1px solid #1a2638', minWidth: '440px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: 'var(--dtv-bg-darker)', borderBottom: '1px solid var(--dtv-border)', minWidth: '440px' }}>
                           {['#', 'STAT', 'SUBL', 'TITLE', 'DESC', 'IMG', ''].map((col, ci) => (
-                            <div key={ci} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < 6 ? '1px solid #111c2e' : 'none', display: 'flex', alignItems: 'center' }}>{col}</div>
+                            <div key={ci} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < 6 ? '1px solid var(--dtv-bg-deep)' : 'none', display: 'flex', alignItems: 'center' }}>{col}</div>
                           ))}
                         </div>
                         {editableRows.map((row, i) => {
                           const isEmpty = !row.stat.trim() && !row.sublabel.trim() && !row.title.trim() && !row.description.trim()
                           const isPartial = !isEmpty && !(row.stat.trim() && row.sublabel.trim() && row.title.trim() && row.description.trim())
                           return (
-                            <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: '#090e19', borderBottom: i === editableRows.length - 1 ? 'none' : '1px solid #111c2e', borderLeft: isPartial ? `2px solid ${ac}50` : '2px solid transparent', minWidth: '440px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid #111c2e', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: isEmpty ? 0.2 : 0.6, userSelect: 'none' }}>{i + 1}</div>
+                            <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: '22px 68px 76px 84px 1fr 36px 22px', background: 'var(--dtv-bg-darker)', borderBottom: i === editableRows.length - 1 ? 'none' : '1px solid var(--dtv-bg-deep)', borderLeft: isPartial ? `2px solid ${ac}50` : '2px solid transparent', minWidth: '440px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--dtv-bg-deep)', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: isEmpty ? 0.2 : 0.6, userSelect: 'none' }}>{i + 1}</div>
                               {(['stat', 'sublabel', 'title', 'description'] as const).map(field => (
-                                <div key={field} style={{ borderRight: '1px solid #111c2e' }}>
+                                <div key={field} style={{ borderRight: '1px solid var(--dtv-bg-deep)' }}>
                                   <input className="cell-input" value={row[field]} onChange={e => updateRow(i, field, e.target.value)} placeholder={isEmpty ? { stat: '1%', sublabel: 'label', title: 'Title', description: 'Description' }[field] : ''} />
                                 </div>
                               ))}
-                              <div style={{ borderRight: '1px solid #111c2e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <div className="img-cell" onClick={() => cardImageInputRefs.current[i]?.click()} style={{ width: '26px', height: '20px', cursor: 'pointer', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#0a0f1a', border: `1px solid ${row.imagePreview ? `${ac}40` : '#1a2638'}` }}>
+                              <div style={{ borderRight: '1px solid var(--dtv-bg-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div className="img-cell" onClick={() => cardImageInputRefs.current[i]?.click()} style={{ width: '26px', height: '20px', cursor: 'pointer', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: 'var(--dtv-bg-darker)', border: `1px solid ${row.imagePreview ? `${ac}40` : 'var(--dtv-border)'}` }}>
                                   {row.imageUploading
-                                    ? <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ animation: 'spin 1s linear infinite' }}><circle cx="6" cy="6" r="4.5" stroke="#1a2638" strokeWidth="1.5"/><path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" stroke={ac} strokeWidth="1.5" strokeLinecap="round"/></svg>
+                                    ? <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ animation: 'spin 1s linear infinite' }}><circle cx="6" cy="6" r="4.5" stroke="var(--dtv-border)" strokeWidth="1.5"/><path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" stroke={ac} strokeWidth="1.5" strokeLinecap="round"/></svg>
                                     : row.imagePreview
                                       ? <><img src={row.imagePreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />{/* eslint-disable-line @next/next/no-img-element */}<button className="img-cell-rm" onClick={e => { e.stopPropagation(); setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, imageUrl: undefined, imagePreview: undefined } : r)) }} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'none', alignItems: 'center', justifyContent: 'center', fontSize: '8px' }}>✕</button></>
-                                      : <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ color: '#1e2e42' }}><rect x="0.5" y="2" width="11" height="8" rx="1" stroke="currentColor" strokeWidth="1"/><circle cx="4" cy="5.5" r="1.2" stroke="currentColor" strokeWidth="1"/><path d="M0.5 9l2.5-2.5 2 2 1.5-1.5 3.5 3.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                      : <svg width="9" height="9" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--dtv-bg-deep)' }}><rect x="0.5" y="2" width="11" height="8" rx="1" stroke="currentColor" strokeWidth="1"/><circle cx="4" cy="5.5" r="1.2" stroke="currentColor" strokeWidth="1"/><path d="M0.5 9l2.5-2.5 2 2 1.5-1.5 3.5 3.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/></svg>
                                   }
                                 </div>
                                 <input ref={el => { cardImageInputRefs.current[i] = el }} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleCardImageFile(i, f); e.target.value = '' }} />
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <button onClick={() => removeRow(i)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : '#2a3a50', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
+                                <button onClick={() => removeRow(i)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : 'var(--dtv-muted)', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
                               </div>
                             </div>
                           )
                         })}
                       </div>
-                      <button className="add-row-btn" onClick={addRow} disabled={editableRows.length >= template.rowCap} style={{ background: 'none', border: 'none', borderTop: '1px solid #1a2638', color: '#2a3a50', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 12px', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <button className="add-row-btn" onClick={addRow} disabled={editableRows.length >= template.rowCap} style={{ background: 'none', border: 'none', borderTop: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 12px', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: '5px' }}>
                         <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                         {editableRows.length >= template.rowCap ? `Max ${template.rowCap} rows` : 'Add row'}
                       </button>
@@ -587,13 +597,13 @@ export function CreateProject({ template }: Props) {
                         onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={onDrop}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid #1a2638', background: '#060a10' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid var(--dtv-border)', background: 'var(--dtv-bg-darker)' }}
                       >
-                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid #1a2638', color: '#7a94b0', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <button className="import-btn" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-dim)', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M6 8V2M3.5 5.5L6 8l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M1 10h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                           Import
                         </button>
-                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>template.xlsx</a>
+                        <a href={`/templates/${template.slug}.xlsx`} download style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', textDecoration: 'none', transition: 'color 0.1s' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-muted)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>template.xlsx</a>
                         {form.errors?.file && <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#ef4444' }}>⚠ {form.errors.file}</span>}
                         {editableGenericRows && (
                           <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{editableGenericRows.length}/{template.rowCap}</span>
@@ -608,19 +618,19 @@ export function CreateProject({ template }: Props) {
                         return (
                           <div style={{ overflowX: 'auto' }}>
                             {/* Header */}
-                            <div style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: '#060a10', borderBottom: '1px solid #1a2638', minWidth: '300px' }}>
-                              <div style={{ padding: '5px 4px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', borderRight: '1px solid #111c2e' }}>#</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: 'var(--dtv-bg-darker)', borderBottom: '1px solid var(--dtv-border)', minWidth: '300px' }}>
+                              <div style={{ padding: '5px 4px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', borderRight: '1px solid var(--dtv-bg-deep)' }}>#</div>
                               {cols.map((col, ci) => (
-                                <div key={col} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < cols.length - 1 ? '1px solid #111c2e' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={col}>{col}</div>
+                                <div key={col} style={{ padding: '5px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', borderRight: ci < cols.length - 1 ? '1px solid var(--dtv-bg-deep)' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={col}>{col}</div>
                               ))}
                               <div />
                             </div>
                             {/* Rows */}
                             {editableGenericRows.map((row, i) => (
-                              <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: '#090e19', borderBottom: i === editableGenericRows.length - 1 ? 'none' : '1px solid #111c2e', minWidth: '300px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid #111c2e', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: 0.5, userSelect: 'none' }}>{i + 1}</div>
+                              <div key={i} className="tbl-row" style={{ display: 'grid', gridTemplateColumns: `20px ${cols.map(() => colW).join(' ')} 20px`, background: 'var(--dtv-bg-darker)', borderBottom: i === editableGenericRows.length - 1 ? 'none' : '1px solid var(--dtv-bg-deep)', minWidth: '300px' }} onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--dtv-bg-deep)', color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', opacity: 0.5, userSelect: 'none' }}>{i + 1}</div>
                                 {cols.map((col, ci) => (
-                                  <div key={col} style={{ borderRight: ci < cols.length - 1 ? '1px solid #111c2e' : 'none' }}>
+                                  <div key={col} style={{ borderRight: ci < cols.length - 1 ? '1px solid var(--dtv-bg-deep)' : 'none' }}>
                                     <input
                                       className="cell-input"
                                       value={row[col] ?? ''}
@@ -630,7 +640,7 @@ export function CreateProject({ template }: Props) {
                                   </div>
                                 ))}
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                  <button onClick={() => setEditableGenericRows(rows => rows ? rows.filter((_, ri) => ri !== i) : rows)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : '#2a3a50', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
+                                  <button onClick={() => setEditableGenericRows(rows => rows ? rows.filter((_, ri) => ri !== i) : rows)} style={{ background: 'none', border: 'none', color: hoveredRow === i ? '#ef4444' : 'var(--dtv-muted)', cursor: 'pointer', fontSize: '9px', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, transition: 'color 0.15s' }}>✕</button>
                                 </div>
                               </div>
                             ))}
@@ -638,8 +648,8 @@ export function CreateProject({ template }: Props) {
                         )
                       })() : (
                         <div style={{ padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', opacity: 0.5 }}>
-                          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 20V10M10 14l4-4 4 4" stroke="#4a607a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M4 22h20" stroke="#2a3a50" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em' }}>Import .xlsx to edit data</span>
+                          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 20V10M10 14l4-4 4 4" stroke="var(--dtv-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M4 22h20" stroke="var(--dtv-muted)" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>Import .xlsx to edit data</span>
                         </div>
                       )}
                     </div>
@@ -651,31 +661,31 @@ export function CreateProject({ template }: Props) {
               {activePanel === 'style' && (
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>{isStatsCards ? 'Accent Color' : 'Theme'}</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>{isStatsCards ? 'Accent Color' : 'Theme'}</div>
                     {isStatsCards ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                           {CARD_COLORS.map(c => (
                             <button key={c.hex} onClick={() => setForm(f => ({ ...f, theme: c.hex }))} className={`swatch${form.theme === c.hex ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                              <div style={{ width: '36px', height: '22px', background: c.hex, border: `2px solid ${form.theme === c.hex ? '#e8edf5' : 'transparent'}`, outline: `1px solid ${form.theme === c.hex ? '#e8edf5' : '#1a2638'}` }} />
-                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === c.hex ? '#e8edf5' : '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
+                              <div style={{ width: '36px', height: '22px', background: c.hex, border: `2px solid ${form.theme === c.hex ? 'var(--dtv-text-bright)' : 'transparent'}`, outline: `1px solid ${form.theme === c.hex ? 'var(--dtv-text-bright)' : 'var(--dtv-border)'}` }} />
+                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === c.hex ? 'var(--dtv-text-bright)' : 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
                             </button>
                           ))}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => setForm(f => ({ ...f, theme: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => setForm(f => ({ ...f, theme: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
                           <input type="text" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, theme: e.target.value })) }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                          <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020', border: '1px solid #1a2638', flexShrink: 0 }} />
+                          <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
                         </div>
                       </div>
                     ) : (
                       <div style={{ display: 'flex', gap: '10px' }}>
                         {THEMES.map(t => (
                           <button key={t.id} onClick={() => setForm(f => ({ ...f, theme: t.id }))} className={`swatch${form.theme === t.id ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                            <div style={{ width: '52px', height: '32px', background: t.bg, border: `1px solid ${form.theme === t.id ? ac : '#1a2638'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div style={{ width: '52px', height: '32px', background: t.bg, border: `1px solid ${form.theme === t.id ? ac : 'var(--dtv-border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <div style={{ width: '16px', height: '2px', background: t.accent }} />
                             </div>
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === t.id ? '#e8edf5' : '#4a607a', letterSpacing: '0.07em', textTransform: 'uppercase' }}>{t.label}</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === t.id ? 'var(--dtv-text-bright)' : 'var(--dtv-muted)', letterSpacing: '0.07em', textTransform: 'uppercase' }}>{t.label}</span>
                           </button>
                         ))}
                       </div>
@@ -684,10 +694,10 @@ export function CreateProject({ template }: Props) {
 
                   {isStatsCards && (
                     <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Shape</div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Shape</div>
                       <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                         {([{ id: 'hex', label: 'Hex' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Diamond' }, { id: 'square', label: 'Square' }, { id: 'pentagon', label: 'Pentagon' }, { id: 'star', label: 'Star' }] as { id: CardShape; label: string }[]).map(s => (
-                          <button key={s.id} onClick={() => setForm(f => ({ ...f, cardShape: s.id }))} style={{ background: form.cardShape === s.id ? ac : '#0a0f1a', border: `1px solid ${form.cardShape === s.id ? ac : '#1a2638'}`, color: form.cardShape === s.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.cardShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{s.label}</button>
+                          <button key={s.id} onClick={() => setForm(f => ({ ...f, cardShape: s.id }))} style={{ background: form.cardShape === s.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.cardShape === s.id ? ac : 'var(--dtv-border)'}`, color: form.cardShape === s.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.cardShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{s.label}</button>
                         ))}
                       </div>
                     </div>
@@ -697,21 +707,21 @@ export function CreateProject({ template }: Props) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Card Scale</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Card Scale</span>
                           <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.cardSize * 100)}%</span>
                         </div>
                         <input type="range" min={0.5} max={1.5} step={0.05} value={form.cardSize} onChange={e => setForm(f => ({ ...f, cardSize: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
                       </div>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Area</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Area</span>
                           <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.shapeAreaScale * 100)}%</span>
                         </div>
                         <input type="range" min={0.3} max={2.0} step={0.05} value={form.shapeAreaScale} onChange={e => setForm(f => ({ ...f, shapeAreaScale: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
                       </div>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Radius</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shape Radius</span>
                           <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.shapeScale * 100)}%</span>
                         </div>
                         <input type="range" min={0.3} max={1.2} step={0.05} value={form.shapeScale} onChange={e => setForm(f => ({ ...f, shapeScale: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
@@ -721,18 +731,32 @@ export function CreateProject({ template }: Props) {
 
                   {/* Background */}
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Background</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Background</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {/* Color picker */}
+                      {/* Canvas color */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Color</span>
-                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505'} onChange={e => setForm(f => ({ ...f, backgroundColor: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Canvas</span>
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505'} onChange={e => setForm(f => ({ ...f, backgroundColor: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
                         <input type="text" value={form.backgroundColor} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, backgroundColor: e.target.value })) }} placeholder="#050505" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505', border: '1px solid #1a2638', flexShrink: 0 }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.backgroundColor) ? form.backgroundColor : '#050505', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
+                      </div>
+                      {/* Stat section color */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Stat bg</span>
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.cardStatBg) ? form.cardStatBg : '#141414'} onChange={e => setForm(f => ({ ...f, cardStatBg: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <input type="text" value={form.cardStatBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, cardStatBg: e.target.value })) }} placeholder="#141414" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.cardStatBg) ? form.cardStatBg : '#141414', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
+                      </div>
+                      {/* Info section color */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Info bg</span>
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.cardInfoBg) ? form.cardInfoBg : '#111111'} onChange={e => setForm(f => ({ ...f, cardInfoBg: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <input type="text" value={form.cardInfoBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, cardInfoBg: e.target.value })) }} placeholder="#111111" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.cardInfoBg) ? form.cardInfoBg : '#111111', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
                       </div>
                       {/* Image upload + URL */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Image</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Image</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <input
                             ref={bgImageInputRef}
@@ -745,15 +769,15 @@ export function CreateProject({ template }: Props) {
                             onClick={() => bgImageInputRef.current?.click()}
                             disabled={bgImageUploading}
                             className="import-btn"
-                            style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 10px', flexShrink: 0 }}
+                            style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 10px', flexShrink: 0 }}
                           >
                             {bgImageUploading ? 'Uploading…' : 'Upload'}
                           </button>
                           {bgImageFileName && !bgImageUploading && (
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>{bgImageFileName}</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>{bgImageFileName}</span>
                           )}
                           {form.backgroundImage && (
-                            <button onClick={() => { setForm(f => ({ ...f, backgroundImage: null })); setBgImageFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', fontSize: '10px', padding: 0, flexShrink: 0 }}>✕</button>
+                            <button onClick={() => { setForm(f => ({ ...f, backgroundImage: null })); setBgImageFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--dtv-muted)', fontSize: '10px', padding: 0, flexShrink: 0 }}>✕</button>
                           )}
                         </div>
                         <input
@@ -767,8 +791,8 @@ export function CreateProject({ template }: Props) {
                         {form.backgroundImage && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={form.backgroundImage} alt="" style={{ width: '48px', height: '30px', objectFit: 'cover', border: '1px solid #1a2638' }} />
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#2a3a50' }}>preview</span>
+                            <img src={form.backgroundImage} alt="" style={{ width: '48px', height: '30px', objectFit: 'cover', border: '1px solid var(--dtv-border)' }} />
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)' }}>preview</span>
                           </div>
                         )}
                       </div>
@@ -781,23 +805,23 @@ export function CreateProject({ template }: Props) {
               {activePanel === 'layout' && (
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Aspect Ratio</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Aspect Ratio</div>
                     <div style={{ display: 'flex' }}>
                       {([{ id: '16:9' as const, label: '16:9', sub: 'YouTube' }, { id: '9:16' as const, label: '9:16', sub: 'Shorts' }]).map(r => (
-                        <button key={r.id} onClick={() => setForm(f => ({ ...f, aspectRatio: r.id }))} className={`seg-btn${form.aspectRatio === r.id ? ' on' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
+                        <button key={r.id} onClick={() => setForm(f => ({ ...f, aspectRatio: r.id }))} className={`seg-btn${form.aspectRatio === r.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 700, color: 'inherit' }}>{r.label}</span>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{r.sub}</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{r.sub}</span>
                         </button>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Quality</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Quality</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' }}>
                       {([{ id: '720p' as Quality, sub: '1280×720' }, { id: '1080p' as Quality, sub: '1920×1080' }, { id: '1440p' as Quality, sub: '2560×1440' }, { id: '4K' as Quality, sub: '3840×2160' }]).map(q => (
-                        <button key={q.id} onClick={() => setForm(f => ({ ...f, quality: q.id }))} className={`seg-btn${form.quality === q.id ? ' on' : ''}`} style={{ background: '#0a0f1a', border: '1px solid #1a2638', padding: '6px 13px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginRight: '-1px' }}>
+                        <button key={q.id} onClick={() => setForm(f => ({ ...f, quality: q.id }))} className={`seg-btn${form.quality === q.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '6px 13px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginRight: '-1px' }}>
                           <span style={{ fontSize: '11px', fontWeight: 700, color: 'inherit' }}>{q.id}</span>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.04em' }}>{q.sub}</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.04em' }}>{q.sub}</span>
                         </button>
                       ))}
                     </div>
@@ -805,14 +829,14 @@ export function CreateProject({ template }: Props) {
                   {isStatsCards && (
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' }}>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Duration</span>
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>auto = {naturalDurationSecs}s</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Duration</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>auto = {naturalDurationSecs}s</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <input type="number" min={3} max={300} step={0.5} value={form.durationSecs ?? ''} placeholder={`${naturalDurationSecs}`} onChange={e => { const v = parseFloat(e.target.value); setForm(f => ({ ...f, durationSecs: isNaN(v) || v <= 0 ? null : v })) }} className="input-field" style={{ width: '80px', fontSize: '12px' }} />
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a' }}>sec</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-muted)' }}>sec</span>
                         {form.durationSecs !== null && (
-                          <button onClick={() => setForm(f => ({ ...f, durationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', textDecoration: 'underline', padding: 0 }}>auto</button>
+                          <button onClick={() => setForm(f => ({ ...f, durationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', textDecoration: 'underline', padding: 0 }}>auto</button>
                         )}
                       </div>
                     </div>
@@ -824,29 +848,29 @@ export function CreateProject({ template }: Props) {
               {activePanel === 'audio' && (
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Background Music</span>
-                    <button onClick={() => setForm(f => ({ ...f, musicEnabled: !f.musicEnabled }))} style={{ background: form.musicEnabled ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-                      <div style={{ position: 'absolute', top: '1.5px', left: form.musicEnabled ? '17px' : '1.5px', width: '16px', height: '16px', background: form.musicEnabled ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Background Music</span>
+                    <button onClick={() => setForm(f => ({ ...f, musicEnabled: !f.musicEnabled }))} style={{ background: form.musicEnabled ? ac : 'var(--dtv-border)', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: '1.5px', left: form.musicEnabled ? '17px' : '1.5px', width: '16px', height: '16px', background: form.musicEnabled ? 'var(--dtv-bg)' : 'var(--dtv-muted)', borderRadius: '50%', transition: 'left 0.2s' }} />
                     </button>
                   </div>
                   {form.musicEnabled && (
                     <>
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        <div style={{ flex: 1, border: '1px solid #1a2638', background: '#060a10', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" style={{ color: '#4a607a', flexShrink: 0 }}><path d="M5 9V5l5-1v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="9.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: form.musicUrl ? '#c8d4e8' : '#4a607a', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ flex: 1, border: '1px solid var(--dtv-border)', background: 'var(--dtv-bg-darker)', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--dtv-muted)', flexShrink: 0 }}><path d="M5 9V5l5-1v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="9.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: form.musicUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {musicUploading ? 'Uploading…' : musicFileName ?? 'Default track'}
                           </span>
                           {form.musicUrl && !musicUploading && (
-                            <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', padding: 0, fontSize: '11px', lineHeight: 1, flexShrink: 0 }}>✕</button>
+                            <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--dtv-muted)', padding: 0, fontSize: '11px', lineHeight: 1, flexShrink: 0 }}>✕</button>
                           )}
                         </div>
                         <input ref={musicFileInputRef} type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/mp4,.mp3,.wav,.ogg,.aac,.m4a" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleMusicFile(f) }} />
-                        <button onClick={() => musicFileInputRef.current?.click()} disabled={musicUploading} className="import-btn" style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '8px 10px' }}>Upload</button>
+                        <button onClick={() => musicFileInputRef.current?.click()} disabled={musicUploading} className="import-btn" style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '8px 10px' }}>Upload</button>
                       </div>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Volume</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Volume</span>
                           <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(form.musicVolume * 100)}%</span>
                         </div>
                         <input type="range" min={0} max={1} step={0.01} value={form.musicVolume} onChange={e => setForm(f => ({ ...f, musicVolume: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
@@ -860,20 +884,20 @@ export function CreateProject({ template }: Props) {
               {activePanel === 'typography' && isStatsCards && (
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Family</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Family</div>
                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                       {([{ id: 'system', label: 'System' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Mono' }, { id: 'condensed', label: 'Condensed' }] as { id: FontFamily; label: string }[]).map(ff => (
-                        <button key={ff.id} onClick={() => setForm(f => ({ ...f, typoFontFamily: ff.id }))} style={{ background: form.typoFontFamily === ff.id ? ac : '#070b12', border: `1px solid ${form.typoFontFamily === ff.id ? ac : '#1a2638'}`, color: form.typoFontFamily === ff.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.typoFontFamily === ff.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{ff.label}</button>
+                        <button key={ff.id} onClick={() => setForm(f => ({ ...f, typoFontFamily: ff.id }))} style={{ background: form.typoFontFamily === ff.id ? ac : 'var(--dtv-bg)', border: `1px solid ${form.typoFontFamily === ff.id ? ac : 'var(--dtv-border)'}`, color: form.typoFontFamily === ff.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.typoFontFamily === ff.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{ff.label}</button>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Sizes</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Sizes</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {([{ label: 'Stat', key: 'typoStatScale' as const, val: form.typoStatScale }, { label: 'Sublabel', key: 'typoSublabelScale' as const, val: form.typoSublabelScale }, { label: 'Title', key: 'typoTitleScale' as const, val: form.typoTitleScale }, { label: 'Desc', key: 'typoDescScale' as const, val: form.typoDescScale }]).map(({ label, key, val }) => (
                         <div key={key}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{label}</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>{label}</span>
                             <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{Math.round(val * 100)}%</span>
                           </div>
                           <input type="range" min={0.5} max={2.0} step={0.05} value={val} onChange={e => setForm(f => ({ ...f, [key]: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
@@ -882,12 +906,12 @@ export function CreateProject({ template }: Props) {
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Text Colors</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Text Colors</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {([{ label: 'Stat', key: 'typoStatColor' as const, val: form.typoStatColor }, { label: 'Sublabel', key: 'typoSublabelColor' as const, val: form.typoSublabelColor }, { label: 'Title', key: 'typoTitleColor' as const, val: form.typoTitleColor }, { label: 'Desc', key: 'typoDescColor' as const, val: form.typoDescColor }]).map(({ label, key, val }) => (
                         <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', width: '52px', flexShrink: 0 }}>{label}</span>
-                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(val) ? val : '#ffffff'} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={{ width: '26px', height: '22px', border: '1px solid #1a2638', background: 'none', cursor: 'pointer', padding: '1px', flexShrink: 0 }} />
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', width: '52px', flexShrink: 0 }}>{label}</span>
+                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(val) ? val : '#ffffff'} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={{ width: '26px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '1px', flexShrink: 0 }} />
                           <input type="text" value={val} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, [key]: e.target.value })) }} maxLength={7} className="input-field" style={{ flex: 1, fontSize: '11px' }} />
                         </div>
                       ))}
@@ -895,9 +919,9 @@ export function CreateProject({ template }: Props) {
                   </div>
                   <button
                     onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale }))}
-                    style={{ background: 'none', border: '1px solid #1a2638', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
+                    style={{ background: 'none', border: '1px solid var(--dtv-border)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
                   >Reset defaults</button>
                 </div>
               )}
@@ -907,20 +931,30 @@ export function CreateProject({ template }: Props) {
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
                   {/* Slide direction */}
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Slide Direction</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Slide Direction</div>
                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                       {([{ id: 'right', label: '→ Right' }, { id: 'left', label: '← Left' }, { id: 'bottom', label: '↑ Bottom' }, { id: 'fade', label: '✦ Fade' }] as { id: SlideDirection; label: string }[]).map(o => (
-                        <button key={o.id} onClick={() => setForm(f => ({ ...f, slideDirection: o.id }))} style={{ background: form.slideDirection === o.id ? ac : '#0a0f1a', border: `1px solid ${form.slideDirection === o.id ? ac : '#1a2638'}`, color: form.slideDirection === o.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.slideDirection === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
+                        <button key={o.id} onClick={() => setForm(f => ({ ...f, slideDirection: o.id }))} style={{ background: form.slideDirection === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.slideDirection === o.id ? ac : 'var(--dtv-border)'}`, color: form.slideDirection === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.slideDirection === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
                       ))}
                     </div>
                   </div>
 
                   {/* Bounce */}
                   <div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Shape Bounce</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Shape Bounce</div>
                     <div style={{ display: 'flex', gap: '4px' }}>
                       {([{ id: 'none', label: 'None' }, { id: 'smooth', label: 'Smooth' }, { id: 'subtle', label: 'Subtle' }, { id: 'bouncy', label: 'Bouncy' }] as { id: BouncePreset; label: string }[]).map(o => (
-                        <button key={o.id} onClick={() => setForm(f => ({ ...f, bouncePreset: o.id }))} style={{ background: form.bouncePreset === o.id ? ac : '#0a0f1a', border: `1px solid ${form.bouncePreset === o.id ? ac : '#1a2638'}`, color: form.bouncePreset === o.id ? '#070b12' : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.bouncePreset === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
+                        <button key={o.id} onClick={() => setForm(f => ({ ...f, bouncePreset: o.id }))} style={{ background: form.bouncePreset === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.bouncePreset === o.id ? ac : 'var(--dtv-border)'}`, color: form.bouncePreset === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.bouncePreset === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Shape idle animation */}
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Shape Idle Anim</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                      {([{ id: 'none', label: '— None' }, { id: 'pulse', label: '◉ Pulse' }, { id: 'spin', label: '↻ Spin' }, { id: 'float', label: '↕ Float' }, { id: 'glow', label: '✦ Glow' }] as { id: ShapeAnimation; label: string }[]).map(o => (
+                        <button key={o.id} onClick={() => setForm(f => ({ ...f, shapeAnim: o.id }))} style={{ background: form.shapeAnim === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.shapeAnim === o.id ? ac : 'var(--dtv-border)'}`, color: form.shapeAnim === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.shapeAnim === o.id ? 700 : 400, letterSpacing: '0.05em', padding: '5px 10px', transition: 'all 0.15s' }}>{o.label}</button>
                       ))}
                     </div>
                   </div>
@@ -928,7 +962,7 @@ export function CreateProject({ template }: Props) {
                   {/* Item Delay */}
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Item Delay</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Item Delay</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <input
                           type="number"
@@ -936,22 +970,22 @@ export function CreateProject({ template }: Props) {
                           step={1}
                           value={form.staggerFrames}
                           onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) setForm(f => ({ ...f, staggerFrames: v })) }}
-                          style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                          style={{ width: '52px', background: 'var(--dtv-bg-darker)', border: `1px solid var(--dtv-border)`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
                         />
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>f · {(form.staggerFrames / 30).toFixed(2)}s</span>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>f · {(form.staggerFrames / 30).toFixed(2)}s</span>
                       </div>
                     </div>
                     <input type="range" min={0} max={150} step={1} value={Math.min(form.staggerFrames, 150)} onChange={e => setForm(f => ({ ...f, staggerFrames: parseInt(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>Instant</span>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>5s (type for more)</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>Instant</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>5s (type for more)</span>
                     </div>
                   </div>
 
                   {/* Animation Speed */}
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Anim Speed</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Anim Speed</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <input
                           type="number"
@@ -959,32 +993,32 @@ export function CreateProject({ template }: Props) {
                           step={0.05}
                           value={form.animSpeed}
                           onChange={e => { const v = parseFloat(e.target.value); if (!isNaN(v) && v > 0) setForm(f => ({ ...f, animSpeed: Math.round(v * 100) / 100 })) }}
-                          style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                          style={{ width: '52px', background: 'var(--dtv-bg-darker)', border: `1px solid var(--dtv-border)`, color: ac, fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
                         />
-                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>
                           {form.animSpeed === 1 ? 'normal' : form.animSpeed < 1 ? `${(1 / form.animSpeed).toFixed(1)}× fast` : `${form.animSpeed.toFixed(1)}× slow`}
                         </span>
                       </div>
                     </div>
                     <input type="range" min={0.05} max={20} step={0.05} value={Math.min(form.animSpeed, 20)} onChange={e => setForm(f => ({ ...f, animSpeed: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>0.05 (fast)</span>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>20 (slow) · type for more</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>0.05 (fast)</span>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>20 (slow) · type for more</span>
                     </div>
                   </div>
 
                   {/* Count-up toggle + duration */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Count-up Numbers</span>
-                      <button onClick={() => setForm(f => ({ ...f, countUp: !f.countUp }))} style={{ background: form.countUp ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-                        <div style={{ position: 'absolute', top: '1.5px', left: form.countUp ? '17px' : '1.5px', width: '16px', height: '16px', background: form.countUp ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Count-up Numbers</span>
+                      <button onClick={() => setForm(f => ({ ...f, countUp: !f.countUp }))} style={{ background: form.countUp ? ac : 'var(--dtv-border)', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                        <div style={{ position: 'absolute', top: '1.5px', left: form.countUp ? '17px' : '1.5px', width: '16px', height: '16px', background: form.countUp ? 'var(--dtv-bg)' : 'var(--dtv-muted)', borderRadius: '50%', transition: 'left 0.2s' }} />
                       </button>
                     </div>
                     {form.countUp && (
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase', paddingLeft: '10px' }}>└ Duration</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', paddingLeft: '10px' }}>└ Duration</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <input
                               type="number"
@@ -997,11 +1031,11 @@ export function CreateProject({ template }: Props) {
                                 const v = parseFloat(e.target.value)
                                 setForm(f => ({ ...f, countUpDurationSecs: isNaN(v) || v <= 0 ? null : Math.round(v * 10) / 10 }))
                               }}
-                              style={{ width: '52px', background: '#0a0f1a', border: `1px solid #1a2638`, color: form.countUpDurationSecs != null ? ac : '#2a3a50', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
+                              style={{ width: '52px', background: 'var(--dtv-bg-darker)', border: `1px solid var(--dtv-border)`, color: form.countUpDurationSecs != null ? ac : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', padding: '3px 6px', textAlign: 'right', outline: 'none' }}
                             />
-                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50' }}>s</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>s</span>
                             {form.countUpDurationSecs != null && (
-                              <button onClick={() => setForm(f => ({ ...f, countUpDurationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2a3a50', fontSize: '9px', padding: '0 2px', lineHeight: 1, transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = '#4a607a')} onMouseLeave={e => (e.currentTarget.style.color = '#2a3a50')}>auto</button>
+                              <button onClick={() => setForm(f => ({ ...f, countUpDurationSecs: null }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--dtv-muted)', fontSize: '9px', padding: '0 2px', lineHeight: 1, transition: 'color 0.15s' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-muted)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>auto</button>
                             )}
                           </div>
                         </div>
@@ -1015,8 +1049,8 @@ export function CreateProject({ template }: Props) {
                           style={{ width: '100%', accentColor: ac, cursor: 'pointer', opacity: form.countUpDurationSecs == null ? 0.35 : 1 }}
                         />
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>0.1s (fast)</span>
-                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#2a3a50', letterSpacing: '0.06em' }}>5s (slow)</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>0.1s (fast)</span>
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>5s (slow)</span>
                         </div>
                       </div>
                     )}
@@ -1024,17 +1058,24 @@ export function CreateProject({ template }: Props) {
 
                   {/* Title intro toggle */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Title Intro Card</span>
-                    <button onClick={() => setForm(f => ({ ...f, showIntro: !f.showIntro }))} style={{ background: form.showIntro ? ac : '#1a2638', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-                      <div style={{ position: 'absolute', top: '1.5px', left: form.showIntro ? '17px' : '1.5px', width: '16px', height: '16px', background: form.showIntro ? '#070b12' : '#4a607a', borderRadius: '50%', transition: 'left 0.2s' }} />
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Title Intro Card</span>
+                    <button onClick={() => setForm(f => ({ ...f, showIntro: !f.showIntro }))} style={{ background: form.showIntro ? ac : 'var(--dtv-border)', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: '1.5px', left: form.showIntro ? '17px' : '1.5px', width: '16px', height: '16px', background: form.showIntro ? 'var(--dtv-bg)' : 'var(--dtv-muted)', borderRadius: '50%', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sequential Cards</span>
+                    <button onClick={() => setForm(f => ({ ...f, sequential: !f.sequential }))} style={{ background: form.sequential ? ac : 'var(--dtv-border)', border: 'none', borderRadius: '12px', width: '34px', height: '19px', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: '1.5px', left: form.sequential ? '17px' : '1.5px', width: '16px', height: '16px', background: form.sequential ? 'var(--dtv-bg)' : 'var(--dtv-muted)', borderRadius: '50%', transition: 'left 0.2s' }} />
                     </button>
                   </div>
 
                   <button
-                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, staggerFrames: DEFAULT_ANIMATION.staggerFrames, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, countUpDurationSecs: null }))}
-                    style={{ background: 'none', border: '1px solid #1a2638', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
+                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: DEFAULT_ANIMATION.staggerFrames, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null }))}
+                    style={{ background: 'none', border: '1px solid var(--dtv-border)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
                   >Reset defaults</button>
                 </div>
               )}
@@ -1050,14 +1091,14 @@ export function CreateProject({ template }: Props) {
           </div>
 
           {/* ── CENTER COLUMN ── */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#040810' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--dtv-bg-darker)' }}>
 
             {/* ── CANVAS ── aspect-ratio locked by default, resizable via drag handle */}
             <div
               ref={canvasContainerRef}
               style={{ position: 'relative', width: '100%', ...(canvasH !== null ? { height: `${canvasH}px` } : { aspectRatio: isVertical ? '9/16' : '16/9' }), flexShrink: 0, overflow: 'hidden' }}
             >
-              <div style={{ position: 'absolute', top: '10px', left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#1a2638', letterSpacing: '0.14em', textTransform: 'uppercase', userSelect: 'none', pointerEvents: 'none', zIndex: 1 }}>
+              <div style={{ position: 'absolute', top: '10px', left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-border)', letterSpacing: '0.14em', textTransform: 'uppercase', userSelect: 'none', pointerEvents: 'none', zIndex: 1 }}>
                 {form.aspectRatio}{filledRows.length > 0 ? ` · ${previewRows.length} card${previewRows.length !== 1 ? 's' : ''}` : ''}
               </div>
 
@@ -1071,17 +1112,17 @@ export function CreateProject({ template }: Props) {
                   durationInFrames={Math.max(previewDuration, 1)}
                   fps={30}
                   style={{ width: '100%', height: '100%' }}
-                  inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation }}
+                  inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation }}
                   controls={false}
                   autoPlay={false}
                   loop
                 />
               ) : (
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', opacity: 0.28, userSelect: 'none' }}>
-                  <svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="4" y="4" width="44" height="44" rx="2" stroke="#2a3a50" strokeWidth="1.5" strokeDasharray="4 3"/><rect x="16" y="20" width="20" height="12" rx="1" stroke="#2a3a50" strokeWidth="1.2"/><path d="M22 23.5l6 2.5-6 2.5V23.5z" fill="#2a3a50"/></svg>
+                  <svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="4" y="4" width="44" height="44" rx="2" stroke="var(--dtv-muted)" strokeWidth="1.5" strokeDasharray="4 3"/><rect x="16" y="20" width="20" height="12" rx="1" stroke="var(--dtv-muted)" strokeWidth="1.2"/><path d="M22 23.5l6 2.5-6 2.5V23.5z" fill="var(--dtv-muted)"/></svg>
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '15px', fontWeight: 600, color: '#4a607a', marginBottom: '5px' }}>Canvas empty</div>
-                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', letterSpacing: '0.06em' }}>Add data to preview</div>
+                    <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--dtv-muted)', marginBottom: '5px' }}>Canvas empty</div>
+                    <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em' }}>Add data to preview</div>
                   </div>
                 </div>
               )}
@@ -1090,37 +1131,37 @@ export function CreateProject({ template }: Props) {
               <div style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 20, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                 <button
                   onClick={() => setShowVideoInfo(v => !v)}
-                  style={{ background: '#04080ecc', border: `1px solid ${showVideoInfo ? ac + '40' : '#1a2638'}`, color: showVideoInfo ? ac : '#4a607a', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '3px 7px', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.15s', backdropFilter: 'blur(4px)' }}
-                  onMouseEnter={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = '#7a94b0' } }}
-                  onMouseLeave={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' } }}
+                  style={{ background: '#04080ecc', border: `1px solid ${showVideoInfo ? ac + '40' : 'var(--dtv-border)'}`, color: showVideoInfo ? ac : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '3px 7px', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.15s', backdropFilter: 'blur(4px)' }}
+                  onMouseEnter={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = `${ac}40`; e.currentTarget.style.color = 'var(--dtv-dim)' } }}
+                  onMouseLeave={e => { if (!showVideoInfo) { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' } }}
                 >
                   <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.1"/><path d="M5 4.5v3M5 3h.01" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/></svg>
                   {showVideoInfo ? 'hide' : 'info'}
                 </button>
                 {showVideoInfo && (
-                  <div className="panel-content" style={{ background: '#04080eee', border: '1px solid #1a2638', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '130px', backdropFilter: 'blur(6px)' }}>
+                  <div className="panel-content" style={{ background: '#04080eee', border: '1px solid var(--dtv-border)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '130px', backdropFilter: 'blur(6px)' }}>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Duration</div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Duration</div>
                       <div style={{ display: 'flex', gap: '3px' }}>
                         {[{ val: dispMins, unit: 'm' }, { val: dispSecs, unit: 's' }, { val: dispMs, unit: 'ms' }].map(({ val, unit }) => (
-                          <div key={unit} style={{ flex: unit === 'ms' ? 1.4 : 1, border: '1px solid #1a2638', background: '#070b12', padding: '5px 3px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 800, color: '#c8d4e8', fontFamily: 'var(--font-syne), sans-serif', lineHeight: 1 }}>{val}{unit}</span>
+                          <div key={unit} style={{ flex: unit === 'ms' ? 1.4 : 1, border: '1px solid var(--dtv-border)', background: 'var(--dtv-bg)', padding: '5px 3px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--dtv-text)', fontFamily: 'var(--font-syne), sans-serif', lineHeight: 1 }}>{val}{unit}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Format</div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '6px' }}>Format</div>
                       <div style={{ display: 'flex', gap: '3px' }}>
-                        <div style={{ border: '1px solid #1a2638', background: '#070b12', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#c8d4e8', fontWeight: 600 }}>{form.aspectRatio}</div>
-                        <div style={{ border: '1px solid #1a2638', background: '#070b12', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#c8d4e8', fontWeight: 600 }}>{form.quality}</div>
+                        <div style={{ border: '1px solid var(--dtv-border)', background: 'var(--dtv-bg)', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-text)', fontWeight: 600 }}>{form.aspectRatio}</div>
+                        <div style={{ border: '1px solid var(--dtv-border)', background: 'var(--dtv-bg)', padding: '3px 7px', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-text)', fontWeight: 600 }}>{form.quality}</div>
                       </div>
                     </div>
                     {showCanvas && (
                       <div>
-                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#4a607a', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '4px' }}>Cards</div>
-                        <div style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '15px', fontWeight: 800, color: '#c8d4e8', lineHeight: 1 }}>{filledRows.length}</div>
-                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: '#3a5068', letterSpacing: '0.04em', marginTop: '2px' }}>of {template.rowCap} max</div>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '4px' }}>Cards</div>
+                        <div style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '15px', fontWeight: 800, color: 'var(--dtv-text)', lineHeight: 1 }}>{filledRows.length}</div>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: 'var(--dtv-surface-2)', letterSpacing: '0.04em', marginTop: '2px' }}>of {template.rowCap} max</div>
                       </div>
                     )}
                   </div>
@@ -1141,9 +1182,9 @@ export function CreateProject({ template }: Props) {
             />
 
             {/* ── TOOLBAR ── */}
-            <div style={{ flexShrink: 0, borderTop: '1px solid #1a2638', background: '#04080e', height: '46px', display: 'flex', alignItems: 'center', padding: '0 12px', gap: '2px' }}>
+            <div style={{ flexShrink: 0, borderTop: '1px solid var(--dtv-border)', background: 'var(--dtv-bg-darker)', height: '46px', display: 'flex', alignItems: 'center', padding: '0 12px', gap: '2px' }}>
               {/* Left: Add Layer + tool buttons */}
-              <button className="rnd-btn" style={{ background: ac, color: '#070b12', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '11px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+              <button className="rnd-btn" style={{ background: ac, color: 'var(--dtv-bg)', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '11px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M1.5 11l6.5-5 6.5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/><path d="M1.5 7l6.5-5 6.5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.45"/></svg>
                 Add Layer
               </button>
@@ -1151,15 +1192,15 @@ export function CreateProject({ template }: Props) {
                 { title: 'Music', icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M5 12V5.5l7-1.5V11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="12.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="10.5" cy="11.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg> },
                 { title: 'Scene', icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="8" rx="1" stroke="currentColor" strokeWidth="1.1"/><path d="M2 6.5h12" stroke="currentColor" strokeWidth="0.9" opacity="0.4"/><path d="M5.5 10l4-2.5v2.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg> },
               ].map(btn => (
-                <button key={btn.title} title={btn.title} style={{ background: 'none', border: '1px solid #1a2638', color: '#4a607a', cursor: 'pointer', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'all 0.15s', marginLeft: '2px' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}45`; e.currentTarget.style.color = '#7a94b0' }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#1a2638'; e.currentTarget.style.color = '#4a607a' }}
+                <button key={btn.title} title={btn.title} style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)', cursor: 'pointer', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'all 0.15s', marginLeft: '2px' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}45`; e.currentTarget.style.color = 'var(--dtv-dim)' }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
                 >{btn.icon}</button>
               ))}
 
               {/* Time */}
-              <div style={{ width: '1px', height: '20px', background: '#1a2638', margin: '0 8px' }} />
-              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: '#4a607a', letterSpacing: '0.04em', minWidth: '86px' }}>
+              <div style={{ width: '1px', height: '20px', background: 'var(--dtv-border)', margin: '0 8px' }} />
+              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px', color: 'var(--dtv-muted)', letterSpacing: '0.04em', minWidth: '86px' }}>
                 {Math.floor(currentFrame / 30 / 60).toString().padStart(2, '0')}:{String(Math.floor(currentFrame / 30) % 60).padStart(2, '0')}
                 <span style={{ opacity: 0.45 }}> / {dispMins.toString().padStart(2, '0')}:{String(dispSecs).padStart(2, '0')}</span>
               </span>
@@ -1172,21 +1213,21 @@ export function CreateProject({ template }: Props) {
                   { title: 'Step back', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M12.5 4l-7 4 7 4V4z" fill="currentColor" opacity="0.7"/><rect x="3" y="4" width="2" height="8" rx="0.5" fill="currentColor"/></svg> },
                   { title: 'Step fwd', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3.5 4l7 4-7 4V4z" fill="currentColor" opacity="0.7"/><rect x="11" y="4" width="2" height="8" rx="0.5" fill="currentColor"/></svg> },
                 ].map((btn, i) => (
-                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
-                    onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
-                    onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: 'var(--dtv-surface-2)', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--dtv-dim)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--dtv-surface-2)'}
                   >{btn.icon}</button>
                 ))}
                 <button onClick={togglePreview} disabled={!showCanvas} title="Play / Pause"
-                  style={{ background: 'none', border: '1px solid transparent', color: isPreviewPlaying ? ac : '#c8d4e8', cursor: showCanvas ? 'pointer' : 'not-allowed', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: showCanvas ? 1 : 0.3, transition: 'color 0.15s', borderRadius: '2px' }}>
+                  style={{ background: 'none', border: '1px solid transparent', color: isPreviewPlaying ? ac : 'var(--dtv-text)', cursor: showCanvas ? 'pointer' : 'not-allowed', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: showCanvas ? 1 : 0.3, transition: 'color 0.15s', borderRadius: '2px' }}>
                   {isPreviewPlaying
                     ? <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/><rect x="8.5" y="2" width="3.5" height="10" rx="0.5" fill="currentColor"/></svg>
                     : <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 2l9 5-9 5V2z" fill="currentColor"/></svg>
                   }
                 </button>
-                <button title="Volume" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                <button title="Volume" style={{ background: 'none', border: '1px solid transparent', color: 'var(--dtv-surface-2)', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = 'var(--dtv-dim)'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--dtv-surface-2)'}
                 >
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 6H2v4h2l4 3V3L4 6z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M11 5.5a4 4 0 0 1 0 5M9 7a2 2 0 0 1 0 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
                 </button>
@@ -1200,22 +1241,22 @@ export function CreateProject({ template }: Props) {
                   { title: 'Undo', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8.5V5l-1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 5a5 5 0 1 1-1 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
                   { title: 'Redo', icon: <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M13 8.5V5l1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 5a5 5 0 1 0 1 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg> },
                 ].map((btn, i) => (
-                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
-                    onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
-                    onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                  <button key={i} title={btn.title} style={{ background: 'none', border: '1px solid transparent', color: 'var(--dtv-surface-2)', cursor: 'pointer', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--dtv-dim)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--dtv-surface-2)'}
                   >{btn.icon}</button>
                 ))}
-                <div style={{ width: '1px', height: '20px', background: '#1a2638', margin: '0 4px' }} />
-                <button title="Zoom out" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                <div style={{ width: '1px', height: '20px', background: 'var(--dtv-border)', margin: '0 4px' }} />
+                <button title="Zoom out" style={{ background: 'none', border: '1px solid transparent', color: 'var(--dtv-surface-2)', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = 'var(--dtv-dim)'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--dtv-surface-2)'}
                 >
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.2"/><path d="M4.5 7h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
                 </button>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#2a3a50' }} />
-                <button title="Zoom in" style={{ background: 'none', border: '1px solid transparent', color: '#3a5068', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#7a94b0'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#3a5068'}
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--dtv-surface)' }} />
+                <button title="Zoom in" style={{ background: 'none', border: '1px solid transparent', color: 'var(--dtv-surface-2)', cursor: 'pointer', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = 'var(--dtv-dim)'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--dtv-surface-2)'}
                 >
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.2"/><path d="M4.5 7h5M7 4.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
                 </button>
@@ -1223,19 +1264,19 @@ export function CreateProject({ template }: Props) {
             </div>
 
             {/* ── TIMELINE ── */}
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#030608', borderTop: '1px solid #111c2e', minHeight: 0 }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#030608', borderTop: '1px solid var(--dtv-bg-deep)', minHeight: 0 }}>
               {showCanvas ? (
                 <>
                   {/* Scrubber row — circle playhead on a line */}
-                  <div style={{ height: '18px', display: 'flex', flexShrink: 0, background: '#04080e', borderBottom: '1px solid #111c2e' }}>
-                    <div style={{ width: '72px', flexShrink: 0, borderRight: '1px solid #111c2e' }} />
+                  <div style={{ height: '18px', display: 'flex', flexShrink: 0, background: 'var(--dtv-bg-darker)', borderBottom: '1px solid var(--dtv-bg-deep)' }}>
+                    <div style={{ width: '72px', flexShrink: 0, borderRight: '1px solid var(--dtv-bg-deep)' }} />
                     <div style={{ flex: 1, position: 'relative', overflow: 'visible' }}>
                       {/* Base line */}
-                      <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '1px', background: '#1a2638', transform: 'translateY(-50%)' }} />
+                      <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '1px', background: 'var(--dtv-border)', transform: 'translateY(-50%)' }} />
                       {/* Filled portion */}
                       <div style={{ position: 'absolute', top: '50%', left: 0, width: `${playPercent}%`, height: '2px', background: ac, transform: 'translateY(-50%)', transition: 'width 0.05s linear' }} />
                       {/* Circle playhead */}
-                      <div style={{ position: 'absolute', top: '50%', left: `${playPercent}%`, transform: 'translate(-50%, -50%)', width: '12px', height: '12px', borderRadius: '50%', background: '#070b12', border: `2px solid ${ac}`, zIndex: 4, transition: 'left 0.05s linear', pointerEvents: 'none' }} />
+                      <div style={{ position: 'absolute', top: '50%', left: `${playPercent}%`, transform: 'translate(-50%, -50%)', width: '12px', height: '12px', borderRadius: '50%', background: 'var(--dtv-bg)', border: `2px solid ${ac}`, zIndex: 4, transition: 'left 0.05s linear', pointerEvents: 'none' }} />
                       {/* Invisible seek input */}
                       <input
                         type="range"
@@ -1254,9 +1295,9 @@ export function CreateProject({ template }: Props) {
                   </div>
 
                   {/* Track: composition */}
-                  <div style={{ display: 'flex', alignItems: 'center', height: '34px', borderBottom: '1px solid #111c2e', background: '#040810', flexShrink: 0 }}>
-                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#c8d4e8', letterSpacing: '0.04em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', height: '34px', borderBottom: '1px solid var(--dtv-bg-deep)', background: 'var(--dtv-bg-darker)', flexShrink: 0 }}>
+                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid var(--dtv-bg-deep)', height: '100%', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-text)', letterSpacing: '0.04em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {form.title || template.name}
                       </span>
                     </div>
@@ -1264,7 +1305,7 @@ export function CreateProject({ template }: Props) {
                       ref={timelineRef}
                       className="tl-track"
                       onMouseDown={e => { setTimelineDragging(true); seekToMouseX(e.clientX) }}
-                      style={{ flex: 1, position: 'relative', cursor: timelineDragging ? 'grabbing' : 'pointer', overflow: 'hidden', userSelect: 'none', height: '100%', background: '#040810', transition: 'background 0.15s' }}
+                      style={{ flex: 1, position: 'relative', cursor: timelineDragging ? 'grabbing' : 'pointer', overflow: 'hidden', userSelect: 'none', height: '100%', background: 'var(--dtv-bg-darker)', transition: 'background 0.15s' }}
                     >
                       {previewRows.map((_, i) => {
                         const segL = (i / previewRows.length) * 100
@@ -1278,22 +1319,22 @@ export function CreateProject({ template }: Props) {
                       {/* Playhead line */}
                       <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${playPercent}%`, width: '1px', background: ac, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 4 }} />
                     </div>
-                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{Math.round(previewDuration / 30)}s</span>
+                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid var(--dtv-bg-deep)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>{Math.round(previewDuration / 30)}s</span>
                     </div>
                   </div>
 
                   {/* Track: Background */}
                   <div style={{ display: 'flex', alignItems: 'center', height: '34px', background: '#030608', flexShrink: 0 }}>
-                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: '#4a607a', letterSpacing: '0.04em' }}>Background</span>
+                    <div style={{ width: '72px', flexShrink: 0, padding: '0 10px', borderRight: '1px solid var(--dtv-bg-deep)', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.04em' }}>Background</span>
                     </div>
                     <div style={{ flex: 1, position: 'relative', height: '100%', overflow: 'hidden' }}>
-                      <div style={{ position: 'absolute', top: '5px', bottom: '5px', left: 0, right: 0, background: '#08111e', borderLeft: `2px solid #1a2638` }} />
+                      <div style={{ position: 'absolute', top: '5px', bottom: '5px', left: 0, right: 0, background: '#08111e', borderLeft: `2px solid var(--dtv-border)` }} />
                       <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${playPercent}%`, width: '1px', background: ac, opacity: 0.4, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 4 }} />
                     </div>
-                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid #111c2e', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#4a607a' }}>{Math.round(previewDuration / 30)}s</span>
+                    <div style={{ width: '36px', flexShrink: 0, padding: '0 6px', textAlign: 'right', borderLeft: '1px solid var(--dtv-bg-deep)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                      <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)' }}>{Math.round(previewDuration / 30)}s</span>
                     </div>
                   </div>
                 </>
@@ -1313,10 +1354,10 @@ export function CreateProject({ template }: Props) {
       {/* ── PAY MODAL ── */}
       {showPayModal && (
         <div onClick={e => { if (e.target === e.currentTarget) { setShowPayModal(false); setPayError(null) } }} style={{ position: 'fixed', inset: 0, background: 'rgba(4,8,16,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(8px)' }}>
-          <div style={{ background: '#0a0f1a', border: '1px solid #1a2638', width: '460px', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a2638', flexShrink: 0 }}>
-              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#7a94b0', letterSpacing: '0.14em', textTransform: 'uppercase' }}>Review & Render</span>
-              <button onClick={() => { setShowPayModal(false); setPayError(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4a607a', fontSize: '14px', lineHeight: 1, padding: 0 }}>✕</button>
+          <div style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', width: '460px', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--dtv-border)', flexShrink: 0 }}>
+              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-dim)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>Review & Render</span>
+              <button onClick={() => { setShowPayModal(false); setPayError(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--dtv-muted)', fontSize: '14px', lineHeight: 1, padding: 0 }}>✕</button>
             </div>
             <div>
               {[
@@ -1344,8 +1385,8 @@ export function CreateProject({ template }: Props) {
                 { label: 'Format', value: 'MP4 · H.264' },
               ].map(({ label, value }) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 20px', borderBottom: '1px solid #0f1826' }}>
-                  <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#4a607a', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{label}</span>
-                  <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '12px', fontWeight: 600, color: '#c8d4e8' }}>{value}</span>
+                  <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{label}</span>
+                  <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '12px', fontWeight: 600, color: 'var(--dtv-text)' }}>{value}</span>
                 </div>
               ))}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '13px 20px', background: `${ac}08`, borderBottom: `1px solid ${ac}20` }}>
@@ -1354,9 +1395,9 @@ export function CreateProject({ template }: Props) {
               </div>
             </div>
             <div style={{ padding: '20px', flexShrink: 0 }}>
-              <button onClick={handlePay} disabled={isPaying} className="pay-btn" style={{ background: isPaying ? `${ac}80` : ac, color: '#070b12', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '15px', padding: '14px 32px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+              <button onClick={handlePay} disabled={isPaying} className="pay-btn" style={{ background: isPaying ? `${ac}80` : ac, color: 'var(--dtv-bg)', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-syne), sans-serif', fontWeight: 700, fontSize: '15px', padding: '14px 32px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                 {isPaying
-                  ? <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}><circle cx="8" cy="8" r="6" stroke="rgba(7,11,18,0.3)" strokeWidth="2"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#070b12" strokeWidth="2" strokeLinecap="round"/></svg>Queuing render…</>
+                  ? <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}><circle cx="8" cy="8" r="6" stroke="rgba(7,11,18,0.3)" strokeWidth="2"/><path d="M8 2a6 6 0 0 1 6 6" stroke="var(--dtv-bg)" strokeWidth="2" strokeLinecap="round"/></svg>Queuing render…</>
                   : <><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/><path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/></svg>Pay ${PRICE.toFixed(2)} & Render</>
                 }
               </button>
@@ -1365,7 +1406,7 @@ export function CreateProject({ template }: Props) {
                   {payError}
                 </div>
               )}
-              <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: '#2a3a50', textAlign: 'center', marginTop: '10px', letterSpacing: '0.06em' }}>
+              <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', textAlign: 'center', marginTop: '10px', letterSpacing: '0.06em' }}>
                 Secured by Stripe · One-time payment · No subscription
               </div>
             </div>

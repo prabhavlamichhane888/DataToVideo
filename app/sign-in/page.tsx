@@ -30,7 +30,7 @@ export default function SignInPage() {
 
   return (
     <main style={{
-      background: '#070b12', minHeight: '100vh',
+      background: 'var(--dtv-bg)', minHeight: '100vh',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontFamily: 'var(--font-syne), sans-serif',
     }}>
@@ -38,18 +38,18 @@ export default function SignInPage() {
         <Link href="/" style={{
           display: 'block', textAlign: 'center',
           fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: '#00d4ff',
+          fontSize: '12px', color: 'var(--dtv-cyan)',
           letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
           marginBottom: 40,
         }}>
-          DATA<span style={{ color: '#243248', margin: '0 1px' }}>▸</span>VIDEO
+          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
         </Link>
 
         <div style={{
-          background: '#0d1520', border: '1px solid #1a2638', padding: '40px',
+          background: 'var(--dtv-bg-2)', border: '1px solid var(--dtv-border)', padding: '40px',
         }}>
           <h1 style={{
-            color: '#e8edf5', fontSize: 24, fontWeight: 700,
+            color: 'var(--dtv-text-bright)', fontSize: 24, fontWeight: 700,
             margin: '0 0 32px', letterSpacing: '-0.01em',
           }}>
             Sign in
@@ -57,7 +57,7 @@ export default function SignInPage() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label style={{ display: 'block', color: '#4a607a', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
+              <label style={{ display: 'block', color: 'var(--dtv-muted)', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
                 Email
               </label>
               <input
@@ -66,15 +66,15 @@ export default function SignInPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 style={{
-                  width: '100%', background: '#070b12', border: '1px solid #1a2638',
-                  color: '#e8edf5', padding: '12px 14px', fontSize: 14,
+                  width: '100%', background: 'var(--dtv-bg)', border: '1px solid var(--dtv-border)',
+                  color: 'var(--dtv-text-bright)', padding: '12px 14px', fontSize: 14,
                   outline: 'none', boxSizing: 'border-box',
                 }}
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', color: '#4a607a', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
+              <label style={{ display: 'block', color: 'var(--dtv-muted)', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
                 Password
               </label>
               <input
@@ -83,8 +83,8 @@ export default function SignInPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 style={{
-                  width: '100%', background: '#070b12', border: '1px solid #1a2638',
-                  color: '#e8edf5', padding: '12px 14px', fontSize: 14,
+                  width: '100%', background: 'var(--dtv-bg)', border: '1px solid var(--dtv-border)',
+                  color: 'var(--dtv-text-bright)', padding: '12px 14px', fontSize: 14,
                   outline: 'none', boxSizing: 'border-box',
                 }}
               />
@@ -100,7 +100,7 @@ export default function SignInPage() {
               type="submit"
               disabled={loading}
               style={{
-                background: '#00d4ff', color: '#070b12',
+                background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
                 border: 'none', padding: '14px',
                 fontSize: 14, fontWeight: 700, letterSpacing: '0.04em',
                 cursor: loading ? 'not-allowed' : 'pointer',
@@ -113,9 +113,9 @@ export default function SignInPage() {
             </button>
           </form>
 
-          <p style={{ color: '#4a607a', fontSize: 13, textAlign: 'center', marginTop: 24 }}>
+          <p style={{ color: 'var(--dtv-muted)', fontSize: 13, textAlign: 'center', marginTop: 24 }}>
             No account?{' '}
-            <Link href="/sign-up" style={{ color: '#00d4ff', textDecoration: 'none' }}>
+            <Link href="/sign-up" style={{ color: 'var(--dtv-cyan)', textDecoration: 'none' }}>
               Sign up
             </Link>
           </p>

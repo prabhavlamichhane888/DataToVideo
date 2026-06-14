@@ -95,8 +95,8 @@ export default function RenderProgressFloater() {
         fontFamily: 'var(--font-syne), sans-serif',
         width: 320,
         boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
-        border: '1px solid #1a2638',
-        background: '#0b1220',
+        border: '1px solid var(--dtv-border)',
+        background: 'var(--dtv-bg-darker)',
         overflow: 'hidden',
       }}
     >
@@ -109,8 +109,8 @@ export default function RenderProgressFloater() {
           justifyContent: 'space-between',
           padding: '12px 16px',
           cursor: 'pointer',
-          background: '#0e1829',
-          borderBottom: expanded ? '1px solid #1a2638' : 'none',
+          background: 'var(--dtv-bg-darker)',
+          borderBottom: expanded ? '1px solid var(--dtv-border)' : 'none',
           userSelect: 'none',
         }}
       >
@@ -121,8 +121,8 @@ export default function RenderProgressFloater() {
               width: 7,
               height: 7,
               borderRadius: '50%',
-              background: activeCount > 0 ? '#00d4ff' : '#4ade80',
-              boxShadow: activeCount > 0 ? '0 0 6px #00d4ff' : '0 0 6px #4ade80',
+              background: activeCount > 0 ? 'var(--dtv-cyan)' : '#4ade80',
+              boxShadow: activeCount > 0 ? '0 0 6px var(--dtv-cyan)' : '0 0 6px #4ade80',
               animation: activeCount > 0 ? 'floaterPulse 1.5s ease-in-out infinite' : 'none',
             }}
           />
@@ -132,13 +132,13 @@ export default function RenderProgressFloater() {
               fontSize: 11,
               letterSpacing: '0.1em',
               textTransform: 'uppercase',
-              color: '#c8d4e8',
+              color: 'var(--dtv-text)',
             }}
           >
             {activeCount > 0 ? `${activeCount} rendering` : 'Render complete'}
           </span>
         </div>
-        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 14, color: '#4a607a', lineHeight: 1 }}>
+        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 14, color: 'var(--dtv-muted)', lineHeight: 1 }}>
           {expanded ? '▾' : '▴'}
         </span>
       </div>
@@ -177,7 +177,7 @@ function RenderItem({
   const isPaused = render.status === 'PAUSED' && !render.finalStatus
   const isActive = (isRendering || isQueued) && !actionPending
 
-  const barColor = isFailed ? '#f87171' : isDone ? '#4ade80' : '#00d4ff'
+  const barColor = isFailed ? '#f87171' : isDone ? '#4ade80' : 'var(--dtv-cyan)'
   const hasProgress = isRendering && render.renderProgress !== null && render.renderProgress !== undefined
 
   const doAction = async (action: 'cancel' | 'pause' | 'resume', e: React.MouseEvent) => {
@@ -193,19 +193,19 @@ function RenderItem({
   }
 
   return (
-    <div style={{ borderBottom: '1px solid #0e1829' }}>
+    <div style={{ borderBottom: '1px solid var(--dtv-bg-darker)' }}>
       <Link
         href={`/projects/${render.projectId}/status`}
         style={{ textDecoration: 'none', display: 'block' }}
       >
         <div
           style={{ padding: '14px 16px 10px', transition: 'background 0.15s', cursor: 'pointer' }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = '#0e1829' }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'var(--dtv-bg-darker)' }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'transparent' }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
             <span style={{
-              color: '#e8edf5', fontSize: 13, fontWeight: 600,
+              color: 'var(--dtv-text-bright)', fontSize: 13, fontWeight: 600,
               flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8,
             }}>
               {render.title}
@@ -213,14 +213,14 @@ function RenderItem({
             <span style={{
               fontFamily: 'var(--font-jetbrains), monospace', fontSize: 9,
               letterSpacing: '0.08em', textTransform: 'uppercase', flexShrink: 0,
-              color: isFailed ? '#f87171' : isDone ? '#4ade80' : isPaused ? '#facc15' : isRendering ? '#00d4ff' : '#4a607a',
+              color: isFailed ? '#f87171' : isDone ? '#4ade80' : isPaused ? '#facc15' : isRendering ? 'var(--dtv-cyan)' : 'var(--dtv-muted)',
             }}>
               {isFailed ? 'failed' : isDone ? 'done' : isPaused ? 'paused' : hasProgress ? `${render.renderProgress}%` : isRendering ? 'rendering' : 'queued'}
             </span>
           </div>
 
           {/* Progress track */}
-          <div style={{ height: 3, background: '#1a2638', overflow: 'hidden', position: 'relative' }}>
+          <div style={{ height: 3, background: 'var(--dtv-border)', overflow: 'hidden', position: 'relative' }}>
             {isDone || isFailed ? (
               <div style={{ height: '100%', width: isDone ? '100%' : '60%', background: barColor, transition: 'width 0.4s ease' }} />
             ) : hasProgress ? (
@@ -232,11 +232,11 @@ function RenderItem({
                 animation: 'floaterSweep 1.6s linear infinite',
               }} />
             ) : (
-              <div style={{ height: '100%', width: '15%', background: '#2a3a50', animation: 'floaterPulse 2s ease-in-out infinite' }} />
+              <div style={{ height: '100%', width: '15%', background: 'var(--dtv-surface)', animation: 'floaterPulse 2s ease-in-out infinite' }} />
             )}
           </div>
 
-          <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 9, color: '#2a3a50', letterSpacing: '0.06em', marginTop: 6 }}>
+          <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 9, color: 'var(--dtv-muted)', letterSpacing: '0.06em', marginTop: 6 }}>
             {render.templateId}
           </div>
         </div>
@@ -251,8 +251,8 @@ function RenderItem({
             style={{
               width: '100%', fontFamily: 'var(--font-jetbrains), monospace',
               fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-              background: '#0e1829', border: '1px solid #facc1530',
-              color: actionPending ? '#2a3a50' : '#facc15',
+              background: 'var(--dtv-bg-darker)', border: '1px solid #facc1530',
+              color: actionPending ? 'var(--dtv-muted)' : '#facc15',
               padding: '6px 0', cursor: actionPending ? 'not-allowed' : 'pointer',
             }}
           >
@@ -267,7 +267,7 @@ function RenderItem({
           {confirmCancel ? (
             <div style={{
               padding: '10px 16px 12px', background: '#0b0f1a',
-              borderTop: '1px solid #1a2638',
+              borderTop: '1px solid var(--dtv-border)',
             }}>
               <p style={{
                 fontFamily: 'var(--font-jetbrains), monospace',
@@ -282,7 +282,7 @@ function RenderItem({
                   style={{
                     flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-                    background: '#f87171', border: 'none', color: '#070b12',
+                    background: '#f87171', border: 'none', color: 'var(--dtv-bg)',
                     padding: '7px 0', cursor: 'pointer', fontWeight: 700,
                   }}
                 >
@@ -293,7 +293,7 @@ function RenderItem({
                   style={{
                     flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-                    background: '#0e1829', border: '1px solid #1a2638', color: '#4a607a',
+                    background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)',
                     padding: '7px 0', cursor: 'pointer',
                   }}
                 >
@@ -309,8 +309,8 @@ function RenderItem({
                 style={{
                   flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                   fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-                  background: '#0e1829', border: '1px solid #facc1530',
-                  color: isActive ? '#facc15' : '#2a3a50',
+                  background: 'var(--dtv-bg-darker)', border: '1px solid #facc1530',
+                  color: isActive ? '#facc15' : 'var(--dtv-muted)',
                   padding: '6px 0', cursor: isActive ? 'pointer' : 'not-allowed',
                 }}
               >
@@ -322,8 +322,8 @@ function RenderItem({
                 style={{
                   flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                   fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-                  background: '#0e1829', border: '1px solid #f8717130',
-                  color: isActive ? '#f87171' : '#2a3a50',
+                  background: 'var(--dtv-bg-darker)', border: '1px solid #f8717130',
+                  color: isActive ? '#f87171' : 'var(--dtv-muted)',
                   padding: '6px 0', cursor: isActive ? 'pointer' : 'not-allowed',
                 }}
               >
