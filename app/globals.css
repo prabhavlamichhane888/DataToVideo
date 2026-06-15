@@ -163,8 +163,15 @@
   --dtv-green: #0d9050;
   --dtv-yellow: #a86c04;
   --dtv-purple: #7c3aed;
-  --font-display: var(--font-syne), system-ui, sans-serif;
-  --font-data: var(--font-jetbrains), 'Courier New', monospace;
+  --dtv-violet: #7c3aed;
+  --dtv-violet-light: #8b5cf6;
+  --dtv-violet-bright: #a78bfa;
+  --font-display: var(--font-jakarta), system-ui, sans-serif;
+  --font-body: var(--font-dm), system-ui, sans-serif;
+  --font-data: var(--font-dm), 'Courier New', monospace;
+  /* backwards compat */
+  --font-syne: var(--font-jakarta);
+  --font-jetbrains: var(--font-dm);
 }
 
 .dark {
