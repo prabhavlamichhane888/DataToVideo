@@ -32,6 +32,17 @@ Thumbs.db
 # Graphify outputs (keep graph.json and report but not temp files)
 graphify-out/.graphify_*
 graphify-out/.vocab.txt
+graphify-out/20*/
+
+# Playwright MCP cache
+.playwright-mcp/
+
+# Screenshots / local test images
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
 
 # TypeScript
 *.tsbuildinfo
