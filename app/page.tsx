@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import HeroPreview from '@/app/components/HeroPreview'
 
 const FEATURES = [
   '1080p HD MP4 output',
@@ -9,25 +10,25 @@ const FEATURES = [
   'Instant download after render',
   'Renders in under 5 minutes',
   'Commercial use included',
-  'Stripe-secured payment',
-  'Cloud rendering — no installs',
+  'Customizable colors & fonts',
+  'Cloud rendering, no installs',
 ]
 
 const FAQS = [
-  { q: 'What file format do I need?', a: 'We use .xlsx (Excel) files only. Each template comes with a downloadable starter spreadsheet — fill in your data and upload.' },
-  { q: 'How long does rendering take?', a: 'Most videos render in under 5 minutes. We use Remotion Lambda — parallel cloud rendering that scales automatically with video length.' },
-  { q: 'Can I use the video commercially?', a: 'Yes. Once you pay and download, the MP4 is yours. YouTube, Instagram, client decks, TV — no restrictions.' },
+  { q: 'What file format do I need?', a: 'We use .xlsx (Excel) files only. Each template comes with a downloadable starter spreadsheet. Fill in your data and upload.' },
+  { q: 'How long does rendering take?', a: 'Most videos render in under 5 minutes. We use Remotion Lambda for parallel cloud rendering that scales automatically with video length.' },
+  { q: 'Can I use the video commercially?', a: 'Yes. Once you pay and download, the MP4 is yours. YouTube, Instagram, client decks, TV. No restrictions.' },
   { q: 'What happens if the render fails?', a: 'If a render fails you are not charged. Status shows FAILED and you can re-submit after fixing your data.' },
-  { q: 'Is there a subscription?', a: 'No subscriptions. Pay once per render. Each project is a one-time $5 Stripe payment — no monthly fees.' },
+  { q: 'Is there a subscription?', a: 'No subscriptions. Pay once per video, no monthly fees. You only pay when you export.' },
   { q: 'What aspect ratios are supported?', a: 'Both 16:9 (1920×1080, landscape) and 9:16 (1080×1920, portrait). Choose when you configure your project.' },
   { q: 'Do I need any software installed?', a: 'Nothing. The entire tool is browser-based. Upload your spreadsheet, configure, pay, and download your MP4.' },
 ]
 
 const PAIN_POINTS = [
-  { x: '✗', text: 'You hire a motion designer — $500–$2,000 per video, week-long wait, revisions cost extra' },
-  { x: '✗', text: 'You try After Effects — 40-hour learning curve, still looks generic, local render takes forever' },
-  { x: '✗', text: 'You screen-record a template — blurry output, no real animations, immediately looks low-effort' },
-  { x: '✗', text: 'You find a "free" online tool — 720p cap, watermark on export, you animate every stat by hand' },
+  { x: '✗', text: 'You hire a motion designer: $500–$2,000 per video, week-long wait, revisions cost extra' },
+  { x: '✗', text: 'You try After Effects: 40-hour learning curve, still looks generic, local render takes forever' },
+  { x: '✗', text: 'You screen-record a template: blurry output, no real animations, immediately looks low-effort' },
+  { x: '✗', text: 'You find a "free" online tool: 720p cap, watermark on export, you animate every stat by hand' },
 ]
 
 export default function LandingPage() {
@@ -88,6 +89,9 @@ export default function LandingPage() {
           justify-content: space-between;
         }
         .lp-logo {
+          display: flex;
+          align-items: center;
+          gap: 9px;
           font-weight: 800;
           font-size: 16px;
           color: #111;
@@ -661,6 +665,9 @@ export default function LandingPage() {
           background: #fff;
         }
         .lp-footer-logo {
+          display: flex;
+          align-items: center;
+          gap: 7px;
           font-size: 13px;
           font-weight: 700;
           color: #999;
@@ -696,11 +703,15 @@ export default function LandingPage() {
       {/* ── Nav ── */}
       <nav className="lp-nav">
         <Link href="/" className="lp-logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" style={{ flexShrink: 0 }}>
+            <rect width="32" height="32" rx="7" fill="#FF2020"/>
+            <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
+          </svg>
           Data<span>To</span>Video
         </Link>
         <ul className="lp-nav-links">
           <li><Link href="#how-it-works" className="lp-nav-link">How it works</Link></li>
-          <li><Link href="#pricing" className="lp-nav-link">Pricing</Link></li>
+          <li><Link href="#template" className="lp-nav-link">Template</Link></li>
           <li><Link href="#faq" className="lp-nav-link">FAQ</Link></li>
           <li><Link href="/sign-in" className="lp-nav-signin">Sign in</Link></li>
         </ul>
@@ -716,46 +727,21 @@ export default function LandingPage() {
           <h1 className="lp-h1">
             Turn Your Stats Into a<br />
             <em>Viral Comparison Video</em><br />
-            — In Minutes
+            in Minutes
           </h1>
           <p className="lp-hero-sub">
-            Upload a spreadsheet. Pick a template. Pay $5.<br />
-            Get a 1080p animated comparison video ready to publish on YouTube, Shorts, or Reels.
+            Upload a spreadsheet. Pick a template. Preview your video free.<br />
+            Export a 1080p animated comparison video ready to publish on YouTube, Shorts, or Reels.
           </p>
           <Link href="/templates" className="lp-cta-primary">
             Make My Comparison Video →
           </Link>
           <p className="lp-hero-trust">
-            No subscription<span>·</span>No watermark<span>·</span>No editing software<span>·</span>$5 per video
+            No subscription<span>·</span>No watermark<span>·</span>No editing software<span>·</span>No installs
           </p>
 
           {/* Product preview mockup */}
-          <div className="lp-preview">
-            <div className="lp-preview-bar">
-              <div className="lp-preview-dot" style={{ background: '#FF5F57' }} />
-              <div className="lp-preview-dot" style={{ background: '#FEBC2E' }} />
-              <div className="lp-preview-dot" style={{ background: '#28C840' }} />
-              <div className="lp-preview-url">datatovideo.com · how-rare-are-you.xlsx</div>
-            </div>
-            <div className="lp-preview-body">
-              {[
-                { stat: '99.9%', sub: 'OF PEOPLE', lbl: 'Ultra Rare' },
-                { stat: '37.2T', sub: 'CELLS IN YOU', lbl: 'Complexity' },
-                { stat: '1 in 100', sub: 'WORLDWIDE', lbl: 'Very Rare' },
-                { stat: '7.04B', sub: 'HEARTBEATS', lbl: 'Lifetime' },
-              ].map(({ stat, sub, lbl }) => (
-                <div key={stat} className="lp-hex-card">
-                  <div className="lp-hex-stat">{stat}</div>
-                  <div className="lp-hex-sub">{sub}</div>
-                  <div className="lp-hex-label">{lbl}</div>
-                </div>
-              ))}
-            </div>
-            <div className="lp-preview-footer">
-              <span className="lp-preview-tc">00:00:14 / 00:00:28 &nbsp;<span className="lp-preview-rec">● REC</span></span>
-              <span className="lp-preview-spec">1920×1080 · 30fps · H.264</span>
-            </div>
-          </div>
+          <HeroPreview />
         </div>
       </div>
 
@@ -777,7 +763,7 @@ export default function LandingPage() {
           </ul>
           <div className="lp-solution-bridge">
             <p>
-              Now you upload a spreadsheet and get a <strong>1080p animated comparison video in minutes</strong> — no designer, no software, no watermark.
+              Now you upload a spreadsheet and get a <strong>1080p animated comparison video in minutes.</strong> No designer, no software, no watermark.
             </p>
           </div>
         </div>
@@ -796,17 +782,17 @@ export default function LandingPage() {
               {
                 n: '1',
                 title: 'Fill the spreadsheet',
-                desc: 'Download the starter .xlsx for your template. Fill in your stats — names, values, percentages — whatever your comparison needs.',
+                desc: 'Download the starter .xlsx for your template. Fill in your stats: names, values, percentages, whatever your comparison needs.',
               },
               {
                 n: '2',
                 title: 'Configure your video',
-                desc: 'Upload your sheet, choose a theme (dark, light, or neon), and pick aspect ratio — landscape for YouTube, portrait for Shorts.',
+                desc: 'Upload your sheet, choose a theme (dark, light, or neon), and pick aspect ratio: landscape for YouTube, portrait for Shorts.',
               },
               {
                 n: '3',
-                title: 'Pay $5, download MP4',
-                desc: 'One $5 Stripe payment kicks off a cloud render. Your 1080p MP4 is ready in under 5 minutes. Download and publish anywhere.',
+                title: 'Export MP4, done',
+                desc: 'Click Export MP4. Cloud render starts immediately. Your 1080p MP4 is ready in under 5 minutes. Download and publish anywhere.',
               },
             ].map(({ n, title, desc }) => (
               <div key={n} className="lp-step">
@@ -824,7 +810,7 @@ export default function LandingPage() {
       <hr className="lp-divider" />
 
       {/* ── Template ── */}
-      <div className="lp-section-gray">
+      <div id="template" className="lp-section-gray">
         <div className="lp-wrap">
           <div className="lp-eyebrow">Template</div>
           <h2 className="lp-h2">The comparison video<br />template.</h2>
@@ -846,7 +832,7 @@ export default function LandingPage() {
             <div className="lp-tcard-body">
               <div className="lp-tcard-tag">Comparison video</div>
               <div className="lp-tcard-name">Stats Cards</div>
-              <p className="lp-tcard-desc">Animated hexagon stat cards with count-up numbers. The exact format behind viral probability comparison videos — &ldquo;How rare are you?&rdquo;, survival odds, world records.</p>
+              <p className="lp-tcard-desc">Animated hexagon stat cards with count-up numbers. The exact format behind viral probability comparison videos: &ldquo;How rare are you?&rdquo;, survival odds, world records.</p>
               <div className="lp-tcard-cta">Use this template →</div>
             </div>
           </Link>
@@ -860,7 +846,7 @@ export default function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-eyebrow">What&apos;s included</div>
           <h2 className="lp-h2">Everything you need.<br />Nothing you don&apos;t.</h2>
-          <p className="lp-lead">Built for creators who have data and need a comparison video — not for motion designers.</p>
+          <p className="lp-lead">Built for creators who have data and need a comparison video, not for motion designers.</p>
           <ul className="lp-features-grid">
             {FEATURES.map((f) => (
               <li key={f} className="lp-feature-item">
@@ -874,32 +860,25 @@ export default function LandingPage() {
 
       <hr className="lp-divider" />
 
-      {/* ── Pricing ── */}
-      <div id="pricing" className="lp-section-gray">
+      {/* ── What you get ── */}
+      <div className="lp-section-gray">
         <div className="lp-wrap">
-          <div className="lp-eyebrow" style={{ textAlign: 'center' }}>Pricing</div>
-          <h2 className="lp-h2" style={{ textAlign: 'center' }}>Pay once.<br />Own your video.</h2>
-          <p className="lp-lead" style={{ textAlign: 'center' }}>No subscriptions. No monthly fees. Each render is one $5 Stripe payment.</p>
-          <div className="lp-pricing-card">
-            <div className="lp-pricing-top">
-              <div className="lp-pricing-pill">Pay per render</div>
-              <div className="lp-pricing-price">
-                <span className="lp-pricing-currency">$</span>
-                <span className="lp-pricing-amount">5</span>
-                <span className="lp-pricing-per">per video</span>
-              </div>
-              <p className="lp-pricing-sub">One $5 payment. Cloud render starts immediately. 1080p MP4 ready in minutes.</p>
-            </div>
-            <ul className="lp-pricing-features">
+          <div className="lp-eyebrow" style={{ textAlign: 'center' }}>What you get</div>
+          <h2 className="lp-h2" style={{ textAlign: 'center' }}>Studio-quality output.<br />Zero friction.</h2>
+          <p className="lp-lead" style={{ textAlign: 'center' }}>No subscriptions. No watermarks. No monthly fees. Preview free — export when you&apos;re ready.</p>
+          <div className="lp-pricing-card" style={{ borderColor: '#FF2020' }}>
+            <ul className="lp-pricing-features" style={{ borderBottom: 'none' }}>
               {[
                 '1080p HD MP4 output',
                 '16:9 or 9:16 aspect ratio',
                 'Stats Cards template',
                 'Dark, light, or neon theme',
-                'No watermark',
+                'No watermark on export',
                 'Instant download',
                 'Renders in under 5 minutes',
                 'Commercial use included',
+                'Customizable colors & fonts',
+                'Cloud rendering, no installs',
               ].map((f) => (
                 <li key={f} className="lp-pricing-feat">
                   <span className="lp-pricing-feat-check">✓</span>
@@ -909,7 +888,7 @@ export default function LandingPage() {
             </ul>
             <div className="lp-pricing-footer">
               <Link href="/templates" className="lp-pricing-btn">Make My Comparison Video →</Link>
-              <p className="lp-pricing-note">Pay once per video · No subscription · No watermark</p>
+              <p className="lp-pricing-note">Preview free · No subscription · No watermark</p>
             </div>
           </div>
         </div>
@@ -941,7 +920,7 @@ export default function LandingPage() {
       <div className="lp-section-red">
         <div className="lp-cta-banner">
           <h2>Ready to make your<br />comparison video?</h2>
-          <p>Spreadsheet to 1080p video in under 5 minutes. $5. No design skills required.</p>
+          <p>Spreadsheet to 1080p video in under 5 minutes. No design skills required.</p>
           <Link href="/templates" className="lp-cta-banner-btn">
             Make My Video Now →
           </Link>
@@ -950,13 +929,20 @@ export default function LandingPage() {
 
       {/* ── Footer ── */}
       <footer className="lp-footer">
-        <Link href="/" className="lp-footer-logo">Data<span>To</span>Video</Link>
+        <Link href="/" className="lp-footer-logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="18" height="18" style={{ flexShrink: 0, opacity: 0.6 }}>
+            <rect width="32" height="32" rx="7" fill="#FF2020"/>
+            <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
+          </svg>
+          Data<span>To</span>Video
+        </Link>
         <div className="lp-footer-links">
           <Link href="/templates" className="lp-footer-link">Templates</Link>
           <Link href="#how-it-works" className="lp-footer-link">How it works</Link>
-          <Link href="#pricing" className="lp-footer-link">Pricing</Link>
           <Link href="#faq" className="lp-footer-link">FAQ</Link>
           <Link href="/sign-in" className="lp-footer-link">Sign in</Link>
+          <Link href="/privacy" className="lp-footer-link">Privacy</Link>
+          <Link href="/terms" className="lp-footer-link">Terms</Link>
         </div>
         <span className="lp-footer-copy">© 2025 DataToVideo</span>
       </footer>

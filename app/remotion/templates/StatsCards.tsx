@@ -124,6 +124,8 @@ export type StatsCardsProps = {
   cardStatBg?: string
   cardInfoBg?: string
   animation?: Partial<AnimationConfig>
+  shapeXOffset?: number
+  shapeYOffset?: number
 }
 
 // ─── Font family map ──────────────────────────────────────────────────────────
@@ -318,6 +320,26 @@ export function calcNaturalDurationSecs(
   sequential?: boolean,
 ): number {
   return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true) / 30) * 10) / 10
+}
+
+export function calcCardEnterFrames(
+  rows: { stat?: string }[],
+  aspectRatio = '16:9',
+  cardSize = 1.0,
+  staggerFrames = 8,
+  animSpeed = 1.0,
+  showIntro = false,
+  sequential = true,
+): number[] {
+  const isVertical = aspectRatio === '9:16'
+  const { pageSize } = getLayout(isVertical, cardSize)
+  const numCards = Math.min(rows.length, 12)
+  if (numCards === 0) return []
+  const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
+  const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
+  const t = { ...DEFAULT_TIMING, introFrames: intro, slideDuration: slide, fillStagger: Math.max(1, staggerFrames) }
+  const fe = fillEndFn(numCards, pageSize, t, sequential)
+  return Array.from({ length: numCards }, (_, i) => cardEnterFrame(i, fe, pageSize, t, sequential))
 }
 
 function cardEnterFrame(i: number, fe: number, pageSize: number, t: TimingConfig, sequential = false): number {
@@ -569,6 +591,8 @@ function StatsCardsContent({
   cardStatBg,
   cardInfoBg,
   anim,
+  shapeXOffset = 0,
+  shapeYOffset = 0,
 }: {
   rows: StatsCardRow[]
   accentColor: string
@@ -585,6 +609,8 @@ function StatsCardsContent({
   cardStatBg?: string
   cardInfoBg?: string
   anim: AnimationConfig
+  shapeXOffset?: number
+  shapeYOffset?: number
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -660,7 +686,7 @@ function StatsCardsContent({
           const hasDivider = !isVertical && i < numCards - 1
 
           return (
-            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden' }}>
+            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
               <div style={{
                 width: '100%',
                 height: '100%',
@@ -678,20 +704,23 @@ function StatsCardsContent({
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderRight: hasDivider ? '1px solid rgba(255,255,255,0.08)' : 'none',
+                  overflow: 'visible',
                 }}>
-                  <HexStat
-                    stat={displayStat}
-                    sublabel={row.sublabel}
-                    size={hexSize}
-                    scale={hexScale}
-                    accentColor={accentColor}
-                    gradId={`hg-${i}`}
-                    shape={cardShape}
-                    shapeScale={shapeScale}
-                    typo={typo}
-                    shapeAnim={anim.shapeAnim ?? 'none'}
-                    idleStartFrame={enterFrame + timing.slideDuration}
-                  />
+                  <div style={{ transform: `translate(${shapeXOffset}px, ${shapeYOffset}px)` }}>
+                    <HexStat
+                      stat={displayStat}
+                      sublabel={row.sublabel}
+                      size={hexSize}
+                      scale={hexScale}
+                      accentColor={accentColor}
+                      gradId={`hg-${i}`}
+                      shape={cardShape}
+                      shapeScale={shapeScale}
+                      typo={typo}
+                      shapeAnim={anim.shapeAnim ?? 'none'}
+                      idleStartFrame={enterFrame + timing.slideDuration}
+                    />
+                  </div>
                 </div>
 
                 {/* Accent separator */}
@@ -735,12 +764,12 @@ function StatsCardsContent({
                   </div>
                   {row.imageUrl && (
                     <div style={{
-                      flex: 1,
                       display: 'flex',
                       alignItems: 'flex-end',
                       justifyContent: 'center',
                       overflow: 'hidden',
                       paddingBottom: 10,
+                      maxHeight: isVertical ? 400 : 200,
                     }}>
                       <Img
                         src={row.imageUrl}
@@ -811,6 +840,8 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         cardStatBg={props.cardStatBg}
         cardInfoBg={props.cardInfoBg}
         anim={anim}
+        shapeXOffset={props.shapeXOffset ?? 0}
+        shapeYOffset={props.shapeYOffset ?? 0}
       />
       {showIntro && timing.introFrames > 0 && (
         <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />

@@ -22,10 +22,11 @@ const VIZ_STYLES = `
   .info-3 { animation: info-slide 0.4s 0.85s ease both; }
 
   .tmpl-card {
-    transition: border-color 0.2s ease, transform 0.2s ease;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
   .tmpl-card:hover {
     transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
   }
 `
 
@@ -125,32 +126,32 @@ export default function TemplatesPage() {
       <style>{VIZ_STYLES}</style>
 
       <main style={{
-        background: 'var(--dtv-bg)', minHeight: '100vh',
-        fontFamily: 'var(--font-syne), sans-serif',
-        color: 'var(--dtv-text)',
+        background: '#fff', minHeight: '100vh',
+        fontFamily: 'var(--font-jakarta), sans-serif',
+        color: '#111',
       }}>
         {/* Nav */}
         <nav style={{
+          position: 'sticky', top: 0, zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
+          padding: '0 32px', height: '56px',
+          background: '#fff', borderBottom: '1px solid #EBEBEB',
         }}>
           <Link href="/" style={{
-            fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: '12px', color: 'var(--dtv-cyan)',
-            letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
-            display: 'flex', alignItems: 'center', gap: '3px',
+            display: 'flex', alignItems: 'center', gap: 9,
+            fontWeight: 800, fontSize: 16, color: '#111',
+            letterSpacing: '-0.03em', textDecoration: 'none',
           }}>
-            DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}>
+              <rect width="32" height="32" rx="7" fill="#FF2020"/>
+              <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
+            </svg>
+            Data<span style={{ color: '#FF2020' }}>To</span>Video
           </Link>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              /templates
-            </span>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <Link href="/dashboard" style={{
-              fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-              color: 'var(--dtv-muted)', textDecoration: 'none',
-              border: '1px solid var(--dtv-border)', padding: '7px 16px',
-              letterSpacing: '0.08em', textTransform: 'uppercase',
+              fontSize: '13.5px', fontWeight: 500,
+              color: '#555', textDecoration: 'none',
             }}>
               My Projects
             </Link>
@@ -158,26 +159,24 @@ export default function TemplatesPage() {
         </nav>
 
         {/* Header */}
-        <div style={{ padding: '56px 48px 40px', borderBottom: '1px solid var(--dtv-border)' }}>
+        <div style={{ padding: '56px 48px 40px', borderBottom: '1px solid #EBEBEB' }}>
           <div style={{
-            fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: '10px', color: 'var(--dtv-cyan)',
-            letterSpacing: '0.2em', textTransform: 'uppercase',
-            marginBottom: '16px',
+            fontSize: '11px', fontWeight: 700, color: '#FF2020',
+            letterSpacing: '0.12em', textTransform: 'uppercase',
+            marginBottom: '12px',
           }}>
-            [ select template ]
+            Select Template
           </div>
           <h1 style={{
-            fontFamily: 'var(--font-syne), sans-serif',
             fontSize: 'clamp(28px, 4vw, 48px)',
-            fontWeight: 800, letterSpacing: '-0.02em',
-            color: 'var(--dtv-text-bright)', margin: 0, lineHeight: 1.1,
+            fontWeight: 800, letterSpacing: '-0.03em',
+            color: '#0A0A0A', margin: 0, lineHeight: 1.1,
           }}>
             What data are you visualizing?
           </h1>
           <p style={{
-            color: 'var(--dtv-muted)', fontSize: '15px', marginTop: '12px',
-            maxWidth: '480px', lineHeight: 1.6,
+            color: '#555', fontSize: '16px', marginTop: '12px',
+            maxWidth: '480px', lineHeight: 1.65,
           }}>
             Download the template, fill your data, render.
           </p>
@@ -188,19 +187,20 @@ export default function TemplatesPage() {
           padding: '40px 48px 80px',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-          gap: '1px',
-          background: 'var(--dtv-border)',
+          gap: '24px',
         }}>
           {TEMPLATES.map((t) => (
             <div
               key={t.slug}
-              className="tmpl-card dtv-card-brackets"
+              className="tmpl-card"
               style={{
-                '--bracket-color': t.accentColor,
-                background: 'var(--dtv-bg)',
-                border: 'none',
+                background: '#fff',
+                border: '1px solid #EBEBEB',
+                borderRadius: '12px',
+                overflow: 'hidden',
                 display: 'flex', flexDirection: 'column',
                 cursor: 'default',
+                transition: 'box-shadow 0.2s, transform 0.2s',
               } as React.CSSProperties}
             >
               {/* Viz preview */}
@@ -219,52 +219,39 @@ export default function TemplatesPage() {
               </div>
 
               {/* Card body */}
-              <div style={{ padding: '24px 24px 20px', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <div style={{ padding: '24px', borderTop: '1px solid #EBEBEB', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div>
+                  <div style={{
+                    display: 'inline-block', padding: '3px 10px',
+                    background: '#FFF2F2', border: '1px solid #FFCACA',
+                    color: '#FF2020', fontSize: '11px', fontWeight: 700,
+                    letterSpacing: '0.06em', textTransform: 'uppercase',
+                    borderRadius: '4px', marginBottom: '10px',
+                  }}>
+                    {t.slug}
+                  </div>
                   <h2 style={{
-                    fontFamily: 'var(--font-syne), sans-serif',
-                    fontSize: '20px', fontWeight: 700,
-                    color: 'var(--dtv-text-bright)', margin: 0, letterSpacing: '-0.01em',
+                    fontSize: '20px', fontWeight: 800,
+                    color: '#111', margin: 0, letterSpacing: '-0.03em',
                   }}>
                     {t.name}
                   </h2>
-                  <span style={{
-                    fontFamily: 'var(--font-jetbrains), monospace',
-                    fontSize: '9px', color: t.accentColor,
-                    letterSpacing: '0.1em', textTransform: 'uppercase',
-                    opacity: 0.6,
-                  }}>
-                    {t.slug}
-                  </span>
                 </div>
 
-                <p style={{ color: 'var(--dtv-muted)', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
-                  {t.tagline} — {t.description}
+                <p style={{ color: '#666', fontSize: '14px', margin: 0, lineHeight: 1.6 }}>
+                  {t.tagline}. {t.description}
                 </p>
 
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   {t.columns.map((col) => (
                     <span key={col} style={{
-                      fontFamily: 'var(--font-jetbrains), monospace',
-                      fontSize: '9px', letterSpacing: '0.06em',
+                      fontSize: '11px', letterSpacing: '0.04em',
                       padding: '3px 8px',
-                      background: `${t.accentColor}0d`,
-                      border: `1px solid ${t.accentColor}22`,
-                      color: t.accentColor, opacity: 0.85,
+                      background: '#F7F7F7',
+                      border: '1px solid #EBEBEB',
+                      color: '#555', borderRadius: '4px',
                     }}>
                       {col}
-                    </span>
-                  ))}
-                </div>
-
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {t.examples.map((ex) => (
-                    <span key={ex} style={{
-                      fontFamily: 'var(--font-jetbrains), monospace',
-                      fontSize: '9px', color: 'var(--dtv-muted)',
-                      letterSpacing: '0.06em',
-                    }}>
-                      {ex} ·
                     </span>
                   ))}
                 </div>
@@ -274,20 +261,11 @@ export default function TemplatesPage() {
                     href={`/new/${t.slug}`}
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: '8px',
-                      fontFamily: 'var(--font-syne), sans-serif',
-                      fontWeight: 600, fontSize: '13px',
-                      color: t.accentColor, textDecoration: 'none',
-                      letterSpacing: '0.03em',
-                      padding: '10px 18px',
-                      border: `1px solid ${t.accentColor}30`,
-                      background: `${t.accentColor}08`,
-                      transition: 'background 0.15s, border-color 0.15s',
+                      fontWeight: 700, fontSize: '14px',
+                      color: '#FF2020', textDecoration: 'none',
                     }}
                   >
-                    Use {t.name} Template
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                      <path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
+                    Use {t.name} Template →
                   </Link>
                 </div>
               </div>

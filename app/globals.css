@@ -3,6 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html {
+  scroll-behavior: smooth;
+  background-color: var(--dtv-bg, #fff);
+  overscroll-behavior: none;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -144,56 +151,55 @@
 /* ─── DataToVideo Design System ───────────────────────────── */
 
 :root {
-  /* Light mode palette */
-  --dtv-bg: #f8fafc;
-  --dtv-bg-2: #f0f4f8;
-  --dtv-bg-3: #e8f0f8;
-  --dtv-bg-deep: #edf2f7;
-  --dtv-bg-darker: #e2eaf4;
-  --dtv-border: #c5d4e8;
-  --dtv-border-2: #94a3b8;
-  --dtv-surface: #e0eaf6;
-  --dtv-surface-2: #ccd6e8;
-  --dtv-text: #1a2638;
-  --dtv-text-bright: #0f1825;
-  --dtv-muted: #4a607a;
-  --dtv-dim: #6a84a0;
-  --dtv-cyan: #0284c7;
-  --dtv-orange: #c85a2a;
-  --dtv-green: #0d9050;
-  --dtv-yellow: #a86c04;
-  --dtv-purple: #7c3aed;
-  --dtv-violet: #7c3aed;
-  --dtv-violet-light: #8b5cf6;
-  --dtv-violet-bright: #a78bfa;
+  /* LP light palette */
+  --dtv-bg: #fff;
+  --dtv-bg-2: #F7F7F7;
+  --dtv-bg-3: #F0F0F0;
+  --dtv-bg-deep: #E8E8E8;
+  --dtv-bg-darker: #F7F7F7;
+  --dtv-border: #EBEBEB;
+  --dtv-border-2: #CCC;
+  --dtv-surface: #E8E8E8;
+  --dtv-surface-2: #AAA;
+  --dtv-text: #333;
+  --dtv-text-bright: #111;
+  --dtv-muted: #999;
+  --dtv-dim: #555;
+  --dtv-cyan: #FF2020;
+  --dtv-orange: #EA580C;
+  --dtv-green: #16A34A;
+  --dtv-yellow: #CA8A04;
+  --dtv-purple: #7C3AED;
+  --dtv-violet: #7C3AED;
+  --dtv-violet-light: #8B5CF6;
+  --dtv-violet-bright: #A78BFA;
   --font-display: var(--font-jakarta), system-ui, sans-serif;
-  --font-body: var(--font-dm), system-ui, sans-serif;
-  --font-data: var(--font-dm), 'Courier New', monospace;
-  /* backwards compat */
+  --font-body: var(--font-jakarta), system-ui, sans-serif;
+  --font-data: var(--font-jakarta), system-ui, sans-serif;
   --font-syne: var(--font-jakarta);
-  --font-jetbrains: var(--font-dm);
+  --font-jetbrains: var(--font-jakarta);
 }
 
 .dark {
-  /* Dark mode palette */
-  --dtv-bg: #070b12;
-  --dtv-bg-2: #0d1422;
-  --dtv-bg-3: #131d2e;
-  --dtv-bg-deep: #111c2e;
-  --dtv-bg-darker: #04080e;
-  --dtv-border: #1a2638;
-  --dtv-border-2: #243248;
-  --dtv-surface: #2a3a50;
-  --dtv-surface-2: #3a5068;
-  --dtv-text: #c8d4e8;
-  --dtv-text-bright: #e8edf5;
-  --dtv-muted: #4a607a;
-  --dtv-dim: #7a94b0;
-  --dtv-cyan: #00d4ff;
-  --dtv-orange: #ff6b35;
-  --dtv-green: #00e87a;
-  --dtv-yellow: #fbbf24;
-  --dtv-purple: #a855f7;
+  /* Override dark mode to match LP palette */
+  --dtv-bg: #fff;
+  --dtv-bg-2: #F7F7F7;
+  --dtv-bg-3: #F0F0F0;
+  --dtv-bg-deep: #E8E8E8;
+  --dtv-bg-darker: #F7F7F7;
+  --dtv-border: #EBEBEB;
+  --dtv-border-2: #CCC;
+  --dtv-surface: #E8E8E8;
+  --dtv-surface-2: #AAA;
+  --dtv-text: #333;
+  --dtv-text-bright: #111;
+  --dtv-muted: #999;
+  --dtv-dim: #555;
+  --dtv-cyan: #FF2020;
+  --dtv-orange: #EA580C;
+  --dtv-green: #16A34A;
+  --dtv-yellow: #CA8A04;
+  --dtv-purple: #7C3AED;
 }
 
 /* Grid background */

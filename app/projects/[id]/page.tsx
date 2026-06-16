@@ -22,36 +22,40 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   return (
     <main style={{
-      background: 'var(--dtv-bg)', minHeight: '100vh',
-      fontFamily: 'var(--font-syne), sans-serif', color: 'var(--dtv-text)',
+      background: '#fff', minHeight: '100vh',
+      fontFamily: 'var(--font-jakarta), sans-serif', color: '#111',
     }}>
       <nav style={{
+        position: 'sticky', top: 0, zIndex: 100,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '20px 48px', borderBottom: '1px solid var(--dtv-border)',
+        padding: '0 32px', height: '56px',
+        background: '#fff', borderBottom: '1px solid #EBEBEB',
       }}>
         <Link href="/" style={{
-          fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: 'var(--dtv-cyan)',
-          letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
+          display: 'flex', alignItems: 'center', gap: 9,
+          fontWeight: 800, fontSize: 16, color: '#111',
+          letterSpacing: '-0.03em', textDecoration: 'none',
         }}>
-          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}>
+            <rect width="32" height="32" rx="7" fill="#FF2020"/>
+            <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
+          </svg>
+          Data<span style={{ color: '#FF2020' }}>To</span>Video
         </Link>
         <Link href="/dashboard" style={{
-          fontFamily: 'var(--font-jetbrains), monospace', fontSize: '11px',
-          color: 'var(--dtv-muted)', textDecoration: 'none',
-          letterSpacing: '0.1em', textTransform: 'uppercase',
-          border: '1px solid var(--dtv-border)', padding: '7px 16px',
+          fontSize: '13.5px', fontWeight: 500, color: '#555',
+          textDecoration: 'none', border: '1px solid #EBEBEB',
+          padding: '7px 16px', borderRadius: '6px',
         }}>
           ← Dashboard
         </Link>
       </nav>
 
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '56px 48px' }}>
-        {/* Header */}
+      <div style={{ maxWidth: 960, margin: '0 auto', padding: '56px 32px' }}>
+        {/* Meta breadcrumb */}
         <div style={{
-          fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: 10, color: 'var(--dtv-muted)',
-          letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
+          fontSize: 12, color: '#999',
+          letterSpacing: '0.04em', marginBottom: 12,
         }}>
           {project.templateId} · {project.theme} · {project.aspectRatio}
         </div>
@@ -60,7 +64,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         {/* Video player */}
         {project.videoUrl && (
           <div style={{
-            background: '#000', border: '1px solid var(--dtv-border)',
+            background: '#000', border: '1px solid #EBEBEB', borderRadius: '8px',
             marginBottom: 32, overflow: 'hidden',
             aspectRatio: project.aspectRatio === '9:16' ? '9/16' : '16/9',
             maxHeight: project.aspectRatio === '9:16' ? 600 : undefined,
@@ -78,17 +82,18 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <a
             href={`/api/download/${project.projectId}`}
             style={{
-              background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
+              background: '#FF2020', color: '#fff',
               padding: '14px 32px', textDecoration: 'none',
-              fontWeight: 700, fontSize: 14, letterSpacing: '0.04em',
+              fontWeight: 700, fontSize: 15, borderRadius: '8px',
+              boxShadow: '0 4px 16px rgba(255,32,32,0.24)',
             }}
           >
             ↓ Download MP4
           </a>
           <Link href="/templates" style={{
-            background: 'none', border: '1px solid var(--dtv-border)',
-            color: 'var(--dtv-text)', padding: '14px 24px', textDecoration: 'none',
-            fontSize: 14, letterSpacing: '0.04em',
+            background: 'none', border: '1px solid #EBEBEB', borderRadius: '8px',
+            color: '#111', padding: '14px 24px', textDecoration: 'none',
+            fontSize: 14,
           }}>
             Create another
           </Link>
@@ -96,7 +101,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
         {/* Meta */}
         <div style={{
-          marginTop: 40, paddingTop: 32, borderTop: '1px solid var(--dtv-border)',
+          marginTop: 40, paddingTop: 32, borderTop: '1px solid #EBEBEB',
           display: 'flex', gap: 40, flexWrap: 'wrap',
         }}>
           {[
@@ -108,13 +113,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           ].map(([label, val]) => (
             <div key={label}>
               <div style={{
-                fontFamily: 'var(--font-jetbrains), monospace',
-                fontSize: 10, color: 'var(--dtv-muted)',
-                letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4,
+                fontSize: 11, color: '#999',
+                letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4,
+                fontWeight: 600,
               }}>
                 {label}
               </div>
-              <div style={{ color: 'var(--dtv-text-bright)', fontSize: 14 }}>{val}</div>
+              <div style={{ color: '#111', fontSize: 14, fontWeight: 600 }}>{val}</div>
             </div>
           ))}
         </div>

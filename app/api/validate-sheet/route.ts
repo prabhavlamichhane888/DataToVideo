@@ -80,6 +80,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ valid: true, errors: [], rows })
   } catch {
-    return NextResponse.json({ valid: false, errors: ['Failed to parse file — ensure it is a valid .xlsx'] })
+    return NextResponse.json({ valid: false, errors: ['Failed to parse file. Ensure it is a valid .xlsx file.'] })
   }
 }

@@ -46,7 +46,7 @@ export async function DELETE(
 
   const active = ['QUEUED', 'RENDERING']
   if (active.includes(project.status)) {
-    return NextResponse.json({ error: 'Cannot delete an active render — cancel first' }, { status: 400 })
+    return NextResponse.json({ error: 'Cannot delete an active render. Cancel first.' }, { status: 400 })
   }
 
   await prisma.project.delete({ where: { projectId } })

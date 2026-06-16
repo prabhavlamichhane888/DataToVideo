@@ -61,23 +61,24 @@ export default function ProjectActions({
       {/* Delete confirm overlay */}
       {confirmDelete && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(7,11,18,0.88)',
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100,
         }}>
           <div style={{
-            background: 'var(--dtv-bg-darker)', border: '1px solid #f8717144',
+            background: '#fff', border: '1px solid #EBEBEB', borderRadius: '12px',
             padding: '36px 40px', maxWidth: 400, width: '90%', textAlign: 'center',
+            boxShadow: '0 20px 60px rgba(0,0,0,0.12)',
           }}>
             <div style={{
               width: 48, height: 48, borderRadius: '50%',
-              background: '#f8717115', border: '1px solid #f8717133',
+              background: '#FEF2F2', border: '1px solid #FECACA',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 20px', fontSize: 22,
+              margin: '0 auto 20px', fontSize: 20, color: '#DC2626',
             }}>✕</div>
-            <h2 style={{ color: 'var(--dtv-text-bright)', fontSize: 20, fontWeight: 800, margin: '0 0 12px' }}>
+            <h2 style={{ color: '#111', fontSize: 20, fontWeight: 800, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
               Delete project?
             </h2>
-            <p style={{ color: 'var(--dtv-muted)', fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
+            <p style={{ color: '#555', fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
               This permanently removes the project and its video. This cannot be undone.
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
@@ -85,9 +86,9 @@ export default function ProjectActions({
                 onClick={deleteProject}
                 disabled={deleting}
                 style={{
-                  background: '#f87171', color: 'var(--dtv-bg)',
-                  border: 'none', padding: '12px 28px',
-                  fontWeight: 700, fontSize: 13, letterSpacing: '0.04em',
+                  background: '#DC2626', color: '#fff',
+                  border: 'none', borderRadius: '8px', padding: '12px 28px',
+                  fontWeight: 700, fontSize: 13,
                   cursor: deleting ? 'not-allowed' : 'pointer',
                   opacity: deleting ? 0.6 : 1,
                 }}
@@ -98,8 +99,8 @@ export default function ProjectActions({
                 onClick={() => setConfirmDelete(false)}
                 disabled={deleting}
                 style={{
-                  background: 'none', border: '1px solid var(--dtv-border)',
-                  color: 'var(--dtv-text)', padding: '12px 20px',
+                  background: 'none', border: '1px solid #EBEBEB', borderRadius: '8px',
+                  color: '#111', padding: '12px 20px',
                   fontSize: 13, cursor: 'pointer',
                 }}
               >
@@ -120,22 +121,20 @@ export default function ProjectActions({
               onKeyDown={(e) => { if (e.key === 'Enter') saveTitle(); if (e.key === 'Escape') setEditing(false) }}
               autoFocus
               style={{
-                background: 'var(--dtv-bg-darker)', border: '1px solid #00d4ff44',
-                color: 'var(--dtv-text-bright)', fontSize: 32, fontWeight: 800,
-                letterSpacing: '-0.02em', padding: '6px 12px',
-                outline: 'none', flex: 1, fontFamily: 'var(--font-syne), sans-serif',
+                background: '#fff', border: '1px solid #FF2020', borderRadius: '8px',
+                color: '#111', fontSize: 32, fontWeight: 800,
+                letterSpacing: '-0.03em', padding: '6px 12px',
+                outline: 'none', flex: 1,
               }}
             />
             <button
               onClick={saveTitle}
               disabled={saving}
               style={{
-                background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
-                border: 'none', padding: '10px 20px',
+                background: '#FF2020', color: '#fff',
+                border: 'none', borderRadius: '8px', padding: '10px 20px',
                 fontWeight: 700, fontSize: 13, cursor: saving ? 'not-allowed' : 'pointer',
                 opacity: saving ? 0.6 : 1,
-                fontFamily: 'var(--font-jetbrains), monospace',
-                letterSpacing: '0.06em',
               }}
             >
               {saving ? '…' : 'Save'}
@@ -143,8 +142,8 @@ export default function ProjectActions({
             <button
               onClick={() => { setEditing(false); setEditValue(title) }}
               style={{
-                background: 'none', border: '1px solid var(--dtv-border)',
-                color: 'var(--dtv-muted)', padding: '10px 16px',
+                background: 'none', border: '1px solid #EBEBEB', borderRadius: '8px',
+                color: '#555', padding: '10px 16px',
                 fontSize: 13, cursor: 'pointer',
               }}
             >
@@ -154,8 +153,8 @@ export default function ProjectActions({
         ) : (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
             <h1 style={{
-              color: 'var(--dtv-text-bright)', fontSize: 36, fontWeight: 800,
-              margin: 0, letterSpacing: '-0.02em', flex: 1,
+              color: '#111', fontSize: 36, fontWeight: 800,
+              margin: 0, letterSpacing: '-0.03em', flex: 1,
             }}>
               {title}
             </h1>
@@ -163,11 +162,9 @@ export default function ProjectActions({
               onClick={() => { setEditValue(title); setEditing(true) }}
               title="Edit title"
               style={{
-                background: 'none', border: '1px solid var(--dtv-border)',
-                color: 'var(--dtv-muted)', padding: '8px 14px',
+                background: 'none', border: '1px solid #EBEBEB', borderRadius: '6px',
+                color: '#555', padding: '8px 14px',
                 fontSize: 12, cursor: 'pointer', marginTop: 6, flexShrink: 0,
-                fontFamily: 'var(--font-jetbrains), monospace',
-                letterSpacing: '0.06em',
               }}
             >
               ✎ Edit
@@ -176,11 +173,9 @@ export default function ProjectActions({
               onClick={() => setConfirmDelete(true)}
               title="Delete project"
               style={{
-                background: 'none', border: '1px solid #f8717133',
-                color: '#f87171', padding: '8px 14px',
+                background: 'none', border: '1px solid #FECACA', borderRadius: '6px',
+                color: '#DC2626', padding: '8px 14px',
                 fontSize: 12, cursor: 'pointer', marginTop: 6, flexShrink: 0,
-                fontFamily: 'var(--font-jetbrains), monospace',
-                letterSpacing: '0.06em',
               }}
             >
               ✕ Delete
@@ -188,7 +183,7 @@ export default function ProjectActions({
           </div>
         )}
         {error && (
-          <p style={{ color: '#f87171', fontSize: 12, marginTop: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
+          <p style={{ color: '#DC2626', fontSize: 12, marginTop: 8 }}>
             {error}
           </p>
         )}

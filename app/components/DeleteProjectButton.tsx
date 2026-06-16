@@ -31,10 +31,9 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
       <span
         title="Cancel render before deleting"
         style={{
-          fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: 11, color: 'var(--dtv-muted)',
-          border: '1px solid var(--dtv-border)', padding: '6px 14px',
-          letterSpacing: '0.06em', cursor: 'not-allowed',
+          fontSize: 12, color: '#BBB',
+          border: '1px solid #EBEBEB', padding: '6px 14px',
+          borderRadius: '6px', cursor: 'not-allowed',
         }}
       >
         Delete
@@ -45,15 +44,14 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
   if (confirm) {
     return (
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        {error && <span style={{ color: '#f87171', fontSize: 10, fontFamily: 'var(--font-jetbrains), monospace' }}>{error}</span>}
+        {error && <span style={{ color: '#DC2626', fontSize: 11 }}>{error}</span>}
         <button
           onClick={doDelete}
           disabled={deleting}
           style={{
-            background: '#f87171', color: 'var(--dtv-bg)', border: 'none',
+            background: '#DC2626', color: '#fff', border: 'none', borderRadius: '6px',
             padding: '6px 14px', fontWeight: 700,
-            fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: 11, letterSpacing: '0.06em',
+            fontSize: 12,
             cursor: deleting ? 'not-allowed' : 'pointer',
             opacity: deleting ? 0.6 : 1,
           }}
@@ -63,10 +61,9 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
         <button
           onClick={(e) => { e.stopPropagation(); setConfirm(false) }}
           style={{
-            background: 'none', border: '1px solid var(--dtv-border)',
-            color: 'var(--dtv-muted)', padding: '6px 10px',
-            fontFamily: 'var(--font-jetbrains), monospace',
-            fontSize: 11, cursor: 'pointer',
+            background: 'none', border: '1px solid #EBEBEB', borderRadius: '6px',
+            color: '#555', padding: '6px 10px',
+            fontSize: 12, cursor: 'pointer',
           }}
         >
           ✕
@@ -79,10 +76,9 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
     <button
       onClick={(e) => { e.stopPropagation(); setConfirm(true) }}
       style={{
-        background: 'none', border: '1px solid #f8717133',
-        color: '#f87171', padding: '6px 14px',
-        fontFamily: 'var(--font-jetbrains), monospace',
-        fontSize: 11, letterSpacing: '0.06em', cursor: 'pointer',
+        background: 'none', border: '1px solid #FECACA', borderRadius: '6px',
+        color: '#DC2626', padding: '6px 14px',
+        fontSize: 12, cursor: 'pointer',
       }}
     >
       Delete

@@ -3,7 +3,7 @@ export const TEMPLATES = [
     slug: 'stats-cards',
     name: 'Stats Cards',
     tagline: 'Visual stat showcase',
-    description: 'Hexagon stat cards with title and description — perfect for "How rare are you?" style videos.',
+    description: 'Hexagon stat cards with title and description, perfect for "How rare are you?" style videos.',
     examples: ['Human traits stats', 'Fun facts', 'Population percentages'],
     columns: ['stat', 'sublabel', 'title', 'description'],
     accentColor: '#e74c3c',

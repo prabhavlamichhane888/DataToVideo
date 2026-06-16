@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 48">
+  <!-- Icon mark: D-shaped play button -->
+  <rect x="0" y="4" width="40" height="40" rx="9" fill="#FF2020"/>
+  <path d="M5 9 L5 39 L12 39 L12 33 L38 24 L12 15 L12 9 Z" fill="white"/>
+  <!-- Wordmark -->
+  <text x="52" y="33"
+    font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
+    font-weight="800" font-size="24" letter-spacing="-0.8">
+    <tspan fill="#0A0A0A">Data</tspan><tspan fill="#FF2020">To</tspan><tspan fill="#0A0A0A">Video</tspan>
+  </text>
+</svg>

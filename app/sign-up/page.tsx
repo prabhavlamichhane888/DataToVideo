@@ -29,84 +29,118 @@ export default function SignUpPage() {
     router.push('/templates')
   }
 
+  const fields = [
+    { label: 'Name', value: name, setter: setName, type: 'text' },
+    { label: 'Email', value: email, setter: setEmail, type: 'email' },
+    { label: 'Password', value: password, setter: setPassword, type: 'password' },
+  ] as const
+
   return (
     <main style={{
-      background: 'var(--dtv-bg)', minHeight: '100vh',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: 'var(--font-syne), sans-serif',
+      background: '#fff', minHeight: '100vh',
+      display: 'flex', flexDirection: 'column',
+      fontFamily: 'var(--font-jakarta), sans-serif',
     }}>
-      <div style={{ width: '100%', maxWidth: 400, padding: '0 24px' }}>
+      <nav style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 32px', height: '56px',
+        borderBottom: '1px solid #EBEBEB',
+      }}>
         <Link href="/" style={{
-          display: 'block', textAlign: 'center',
-          fontFamily: 'var(--font-jetbrains), monospace',
-          fontSize: '12px', color: 'var(--dtv-cyan)',
-          letterSpacing: '0.18em', textTransform: 'uppercase', textDecoration: 'none',
-          marginBottom: 40,
+          display: 'flex', alignItems: 'center', gap: 9,
+          fontWeight: 800, fontSize: 16, color: '#111',
+          letterSpacing: '-0.03em', textDecoration: 'none',
         }}>
-          DATA<span style={{ color: 'var(--dtv-border-2)', margin: '0 1px' }}>▸</span>VIDEO
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}>
+            <rect width="32" height="32" rx="7" fill="#FF2020"/>
+            <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
+          </svg>
+          Data<span style={{ color: '#FF2020' }}>To</span>Video
         </Link>
+      </nav>
 
-        <div style={{ background: 'var(--dtv-bg-2)', border: '1px solid var(--dtv-border)', padding: '40px' }}>
+      <div style={{
+        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '40px 24px',
+      }}>
+        <div style={{ width: '100%', maxWidth: 400 }}>
           <h1 style={{
-            color: 'var(--dtv-text-bright)', fontSize: 24, fontWeight: 700,
-            margin: '0 0 32px', letterSpacing: '-0.01em',
+            color: '#111', fontSize: 28, fontWeight: 800,
+            margin: '0 0 8px', letterSpacing: '-0.03em',
           }}>
             Create account
           </h1>
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {[
-              { label: 'Name', value: name, setter: setName, type: 'text' },
-              { label: 'Email', value: email, setter: setEmail, type: 'email' },
-              { label: 'Password', value: password, setter: setPassword, type: 'password' },
-            ].map(({ label, value, setter, type }) => (
-              <div key={label}>
-                <label style={{ display: 'block', color: 'var(--dtv-muted)', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'var(--font-jetbrains), monospace' }}>
-                  {label}
-                </label>
-                <input
-                  type={type}
-                  value={value}
-                  onChange={(e) => setter(e.target.value)}
-                  required
-                  style={{
-                    width: '100%', background: 'var(--dtv-bg)', border: '1px solid var(--dtv-border)',
-                    color: 'var(--dtv-text-bright)', padding: '12px 14px', fontSize: 14,
-                    outline: 'none', boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-            ))}
-
-            {error && (
-              <div style={{ color: '#f43f5e', fontSize: 13, fontFamily: 'var(--font-jetbrains), monospace' }}>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                background: 'var(--dtv-cyan)', color: 'var(--dtv-bg)',
-                border: 'none', padding: '14px',
-                fontSize: 14, fontWeight: 700, letterSpacing: '0.04em',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                opacity: loading ? 0.7 : 1,
-                fontFamily: 'var(--font-syne), sans-serif',
-                marginTop: 8,
-              }}
-            >
-              {loading ? 'Creating account…' : 'Create account'}
-            </button>
-          </form>
-
-          <p style={{ color: 'var(--dtv-muted)', fontSize: 13, textAlign: 'center', marginTop: 24 }}>
-            Already have an account?{' '}
-            <Link href="/sign-in" style={{ color: 'var(--dtv-cyan)', textDecoration: 'none' }}>
-              Sign in
-            </Link>
+          <p style={{ color: '#555', fontSize: 14, margin: '0 0 32px', lineHeight: 1.6 }}>
+            Start making comparison videos today.
           </p>
+
+          <div style={{
+            background: '#fff', border: '1px solid #EBEBEB',
+            borderRadius: '12px', padding: '32px',
+          }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {fields.map(({ label, value, setter, type }) => (
+                <div key={label}>
+                  <label style={{
+                    display: 'block', color: '#555', fontSize: 12,
+                    fontWeight: 600, letterSpacing: '0.04em',
+                    textTransform: 'uppercase', marginBottom: 8,
+                  }}>
+                    {label}
+                  </label>
+                  <input
+                    type={type}
+                    value={value}
+                    onChange={(e) => setter(e.target.value as never)}
+                    required
+                    style={{
+                      width: '100%', background: '#fff',
+                      border: '1px solid #EBEBEB', borderRadius: '8px',
+                      color: '#111', padding: '12px 14px', fontSize: 14,
+                      outline: 'none', boxSizing: 'border-box',
+                      transition: 'border-color 0.15s',
+                    }}
+                    onFocus={e => (e.target.style.borderColor = '#FF2020')}
+                    onBlur={e => (e.target.style.borderColor = '#EBEBEB')}
+                  />
+                </div>
+              ))}
+
+              {error && (
+                <div style={{
+                  color: '#DC2626', fontSize: 13,
+                  background: '#FEF2F2', border: '1px solid #FECACA',
+                  borderRadius: '6px', padding: '10px 12px',
+                }}>
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  background: loading ? '#F7A0A0' : '#FF2020',
+                  color: '#fff', border: 'none', borderRadius: '8px',
+                  padding: '14px', fontSize: 15, fontWeight: 700,
+                  letterSpacing: '-0.01em',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  transition: 'background 0.15s',
+                  marginTop: 8,
+                  boxShadow: '0 4px 16px rgba(255,32,32,0.24)',
+                }}
+              >
+                {loading ? 'Creating account…' : 'Create account →'}
+              </button>
+            </form>
+
+            <p style={{ color: '#999', fontSize: 13, textAlign: 'center', marginTop: 24, marginBottom: 0 }}>
+              Already have an account?{' '}
+              <Link href="/sign-in" style={{ color: '#FF2020', textDecoration: 'none', fontWeight: 600 }}>
+                Sign in
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </main>
