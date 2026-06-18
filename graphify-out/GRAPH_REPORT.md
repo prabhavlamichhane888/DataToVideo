@@ -1,16 +1,16 @@
-# Graph Report - DataToVideo  (2026-06-15)
+# Graph Report - DataToVideo  (2026-06-18)
 
 ## Corpus Check
-- 89 files · ~36,154 words
+- 93 files · ~42,761 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 420 nodes · 569 edges · 35 communities (22 shown, 13 thin omitted)
+- 436 nodes · 593 edges · 37 communities (22 shown, 15 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4312cdd8`
+- Built from commit: `9fe5ce88`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -49,6 +49,8 @@
 - [[_COMMUNITY_Community 32|Community 32]]
 - [[_COMMUNITY_Community 33|Community 33]]
 - [[_COMMUNITY_Community 34|Community 34]]
+- [[_COMMUNITY_Community 35|Community 35]]
+- [[_COMMUNITY_Community 36|Community 36]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 50 edges
@@ -60,7 +62,7 @@
 7. `Remotion Template Compositions` - 9 edges
 8. `redisConnection` - 8 edges
 9. `Product Spec — Spreadsheet to Video` - 8 edges
-10. `calcStatsCardsDuration()` - 7 edges
+10. `FormState` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Next.js Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
@@ -84,7 +86,7 @@
 - **Payment & Queue Flow** — concept_stripe_checkout_api, concept_stripe_webhook_api, concept_bullmq_queue, concept_project_status_enum [EXTRACTED 1.00]
 - **Local Dev Infrastructure** — docker_compose_postgres, docker_compose_redis, concept_prisma_schema, concept_bullmq_queue [INFERRED 0.95]
 
-## Communities (35 total, 13 thin omitted)
+## Communities (37 total, 15 thin omitted)
 
 ### Community 0 - "Theme System"
 Cohesion: 0.22
@@ -100,11 +102,11 @@ Nodes (35): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-varianc
 
 ### Community 3 - "API Routes"
 Cohesion: 0.06
-Nodes (16): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), { GET, POST }, STATUS_STYLES, auth (+8 more)
+Nodes (16): { GET, POST }, STATUS_STYLES, auth, Session, User, globalForPrisma, redisConnection, renderQueue (+8 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.20
-Nodes (8): getTemplate(), TEMPLATES, TemplateSlug, POST(), NewProjectPage(), Props, VIZ_MAP, POST()
+Cohesion: 0.31
+Nodes (7): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), connection, worker
 
 ### Community 5 - "Dev Tooling"
 Cohesion: 0.08
@@ -136,7 +138,7 @@ Nodes (6): DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(),
 
 ### Community 12 - "Render Pipeline"
 Cohesion: 0.07
-Nodes (47): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+39 more)
+Nodes (52): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+44 more)
 
 ### Community 13 - "Cover & Sparkles UI"
 Cohesion: 0.33
@@ -147,8 +149,8 @@ Cohesion: 0.33
 Nodes (3): CheckFilled(), CheckIcon(), LoadingState
 
 ### Community 16 - "Community 16"
-Cohesion: 0.14
-Nodes (9): bebasNeue, dmSans, ibmPlexMono, metadata, plusJakartaSans, ActiveRender, RenderStatus, ThemeProvider() (+1 more)
+Cohesion: 0.15
+Nodes (6): metadata, plusJakartaSans, ActiveRender, RenderStatus, ThemeProvider(), ThemeToggle()
 
 ### Community 17 - "Community 17"
 Cohesion: 0.40
@@ -159,8 +161,8 @@ Cohesion: 0.29
 Nodes (4): Status, STATUS_LABELS, STEP_ORDER, TERMINAL
 
 ### Community 19 - "Community 19"
-Cohesion: 0.40
-Nodes (3): FAQS, FEATURES, PAIN_POINTS
+Cohesion: 0.22
+Nodes (7): FAQS, FEATURES, PAIN_POINTS, btnStyle, CARDS, fmt(), HeroPreview()
 
 ### Community 20 - "Community 20"
 Cohesion: 0.20
@@ -171,24 +173,24 @@ Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
 ## Knowledge Gaps
-- **168 isolated node(s):** `plusJakartaSans`, `dmSans`, `bebasNeue`, `ibmPlexMono`, `metadata` (+163 more)
+- **169 isolated node(s):** `Quality`, `Panel`, `EditableRow`, `CARD_COLORS`, `THEMES` (+164 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `auth` connect `API Routes` to `Community 4`, `Community 20`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Why does `auth` connect `API Routes` to `Community 20`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Why does `getTheme()` connect `Theme System` to `Render Pipeline`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
-- **What connects `plusJakartaSans`, `dmSans`, `bebasNeue` to the rest of the system?**
-  _171 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+- **What connects `Quality`, `Panel`, `EditableRow` to the rest of the system?**
+  _172 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
   _Cohesion score 0.07308970099667775 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.0596078431372549 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.055904961565338925 - nodes in this community are weakly interconnected._
