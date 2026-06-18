@@ -11,7 +11,7 @@ import {
   DEFAULT_TYPOGRAPHY,
   DEFAULT_ANIMATION,
 } from '@/app/remotion/templates/StatsCards'
-import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig } from '@/app/remotion/templates/StatsCards'
+import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
 
 interface Props { template: Template }
@@ -35,6 +35,7 @@ interface FormState {
   shapeScale: number
   durationSecs: number | null
   typoFontFamily: FontFamily
+  typoCustomFontName: string
   typoStatColor: string
   typoSublabelColor: string
   typoTitleColor: string
@@ -56,11 +57,25 @@ interface FormState {
   showIntro: boolean
   sequential: boolean
   countUpDurationSecs: number | null
+  shapeShadow: ShapeShadow
+  shadowSize: number
+  cardPaddingTop: number
+  cardPaddingRight: number
+  cardPaddingBottom: number
+  cardPaddingLeft: number
+  styleTarget: 'all' | number
 }
 
 type EditableRow = {
   stat: string; sublabel: string; title: string; description: string
   imageUrl?: string; imagePreview?: string; imageUploading?: boolean
+  // per-card style overrides
+  shadow?: ShapeShadow
+  shadowSize?: number
+  shape?: CardShape
+  accentColor?: string
+  statBg?: string
+  infoBg?: string
 }
 
 const CARD_COLORS = [
@@ -103,6 +118,7 @@ export function CreateProject({ template }: Props) {
     shapeScale: 1.0,
     durationSecs: null,
     typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily,
+    typoCustomFontName: '',
     typoStatColor: DEFAULT_TYPOGRAPHY.statColor,
     typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor,
     typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor,
@@ -124,6 +140,13 @@ export function CreateProject({ template }: Props) {
     showIntro: DEFAULT_ANIMATION.showIntro,
     sequential: DEFAULT_ANIMATION.sequential,
     countUpDurationSecs: null,
+    shapeShadow: 'md' as ShapeShadow,
+    shadowSize: 1.0,
+    cardPaddingTop: 0,
+    cardPaddingRight: 0,
+    cardPaddingBottom: 0,
+    cardPaddingLeft: 0,
+    styleTarget: 'all' as const,
   })
 
   const defaultRows: EditableRow[] = 'defaultRows' in template
@@ -215,6 +238,7 @@ export function CreateProject({ template }: Props) {
       setForm(f => ({ ...f, errors: null, parsedRows: data.rows }))
       if (isStatsCards) {
         setEditableRows((data.rows as Record<string, unknown>[]).map(r => ({ ...emptyRow(), stat: String(r.stat ?? ''), sublabel: String(r.sublabel ?? ''), title: String(r.title ?? ''), description: String(r.description ?? '') })))
+        setForm(f => ({ ...f, styleTarget: 'all' as const }))
       } else {
         setEditableGenericRows((data.rows as Record<string, unknown>[]).map(r =>
           Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v ?? '')]))
@@ -241,11 +265,12 @@ export function CreateProject({ template }: Props) {
   }, [])
 
   const handleBgImageFile = useCallback(async (file: File) => {
-    setBgImageUploading(true); setBgImageFileName(file.name); setForm(f => ({ ...f, backgroundImage: null }))
+    const blobUrl = URL.createObjectURL(file)
+    setBgImageUploading(true); setBgImageFileName(file.name); setForm(f => ({ ...f, backgroundImage: blobUrl }))
     const fd = new FormData(); fd.append('file', file)
     const res = await fetch('/api/upload-card-image', { method: 'POST', body: fd })
     const data = await res.json()
-    setForm(f => ({ ...f, backgroundImage: data.url ?? null })); setBgImageUploading(false)
+    setForm(f => ({ ...f, backgroundImage: data.url ?? f.backgroundImage })); setBgImageUploading(false)
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -294,9 +319,17 @@ export function CreateProject({ template }: Props) {
   })
 
   const filledRows = editableRows.filter(r => r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim())
-  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
-    imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
-  )
+  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl, imagePreview, shadow, shadowSize, shape, accentColor, statBg, infoBg }) => ({
+    stat, sublabel, title, description,
+    // imagePreview is the blob URL (available immediately on file select); imageUrl is the server URL (available after upload)
+    ...((imagePreview || imageUrl) ? { imageUrl: imagePreview ?? imageUrl } : {}),
+    ...(shadow ? { shadow } : {}),
+    ...(shadowSize !== undefined ? { shadowSize } : {}),
+    ...(shape ? { shape } : {}),
+    ...(accentColor ? { accentColor } : {}),
+    ...(statBg ? { statBg } : {}),
+    ...(infoBg ? { infoBg } : {}),
+  }))
 
   const isVertical = form.aspectRatio === '9:16'
   const compW = isVertical ? 1080 : 1920
@@ -368,11 +401,16 @@ export function CreateProject({ template }: Props) {
     return () => ro.disconnect()
   }, [])
 
+  const customFontName = form.typoCustomFontName.trim()
   const previewTypography: Partial<TypographyConfig> = {
     fontFamily: form.typoFontFamily, statColor: form.typoStatColor, sublabelColor: form.typoSublabelColor,
     titleColor: form.typoTitleColor, descriptionColor: form.typoDescColor,
     statFontScale: form.typoStatScale, sublabelFontScale: form.typoSublabelScale,
     titleFontScale: form.typoTitleScale, descriptionFontScale: form.typoDescScale,
+    ...(customFontName ? {
+      customFontFamily: `'${customFontName}', sans-serif`,
+      customFontImportUrl: `https://fonts.googleapis.com/css2?family=${customFontName.replace(/\s+/g, '+')}:wght@400;500;600;700&display=swap`,
+    } : {}),
   }
 
   const previewAnimation: Partial<AnimationConfig> = {
@@ -408,16 +446,24 @@ export function CreateProject({ template }: Props) {
     setIsPaying(true); setPayError(null); let redirecting = false
     try {
       const sheetData = isStatsCards
-        ? filledRows.map(({ stat, sublabel, title, description, imageUrl }) =>
-            imageUrl ? { stat, sublabel, title, description, imageUrl } : { stat, sublabel, title, description }
-          )
+        ? filledRows.map(({ stat, sublabel, title, description, imageUrl, shadow, shadowSize, shape, accentColor, statBg, infoBg }) => ({
+            stat, sublabel, title, description,
+            // Only include server URLs (not blob:) in render payload
+            ...(imageUrl && !imageUrl.startsWith('blob:') ? { imageUrl } : {}),
+            ...(shadow ? { shadow } : {}),
+            ...(shadowSize !== undefined ? { shadowSize } : {}),
+            ...(shape ? { shape } : {}),
+            ...(accentColor ? { accentColor } : {}),
+            ...(statBg ? { statBg } : {}),
+            ...(infoBg ? { infoBg } : {}),
+          }))
         : (editableGenericRows ?? [])
       const resolvedMusicUrl = form.musicEnabled
         ? (form.musicUrl ?? ('defaultMusicUrl' in template ? (template as Record<string, unknown>).defaultMusicUrl as string : null))
         : null
       const createRes = await fetch('/api/projects', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage, animation: previewAnimation }),
+        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage?.startsWith('blob:') ? null : form.backgroundImage, animation: previewAnimation, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft }),
       })
       if (!createRes.ok) {
         const body = await createRes.json().catch(() => ({}))
@@ -470,6 +516,19 @@ export function CreateProject({ template }: Props) {
   ]
 
   const ac = accentColor
+
+  // Per-card style targeting
+  const stIdx = form.styleTarget !== 'all' ? form.styleTarget as number : -1
+  const stRow = stIdx >= 0 ? editableRows[stIdx] : null
+  const effAccent = stRow?.accentColor ?? form.theme
+  const effShape = stRow?.shape ?? form.cardShape
+  const effShadow = stRow?.shadow ?? form.shapeShadow
+  const effShadowSize = stRow?.shadowSize ?? form.shadowSize
+  const effStatBg = stRow?.statBg ?? form.cardStatBg
+  const effInfoBg = stRow?.infoBg ?? form.cardInfoBg
+  const stHasOverrides = !!(stRow?.accentColor || stRow?.shape || stRow?.shadow || stRow?.shadowSize !== undefined || stRow?.statBg || stRow?.infoBg)
+  const setCardStyle = (overrides: Partial<Pick<EditableRow, 'accentColor' | 'shape' | 'shadow' | 'shadowSize' | 'statBg' | 'infoBg'>>) =>
+    setEditableRows(rows => rows.map((r, i) => i === stIdx ? { ...r, ...overrides } : r))
 
   return (
     <>
@@ -877,22 +936,75 @@ export function CreateProject({ template }: Props) {
               {/* STYLE */}
               {activePanel === 'style' && (
                 <div className="panel-content" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+
+                  {/* Shared card target selector */}
+                  {isStatsCards && filledRows.length > 0 && (
+                    <div style={{ background: form.styleTarget !== 'all' ? ac + '08' : 'var(--dtv-bg-darker)', border: `1px solid ${form.styleTarget !== 'all' ? ac + '40' : 'var(--dtv-border)'}`, borderRadius: '6px', padding: '10px 12px' }}>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '6px' }}>Editing</div>
+                      <select
+                        value={form.styleTarget === 'all' ? 'all' : String(form.styleTarget)}
+                        onChange={e => {
+                          const val = e.target.value
+                          if (val === 'all') {
+                            setForm(f => ({ ...f, styleTarget: 'all' }))
+                          } else {
+                            setForm(f => ({ ...f, styleTarget: Number(val) }))
+                          }
+                        }}
+                        style={{ width: '100%', background: '#fff', border: `1px solid ${form.styleTarget !== 'all' ? ac + '60' : 'var(--dtv-border)'}`, color: form.styleTarget !== 'all' ? ac : '#444', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', padding: '6px 28px 6px 10px', cursor: 'pointer', outline: 'none', borderRadius: '5px', appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
+                      >
+                        <option value="all">All cards</option>
+                        {filledRows.map((row, i) => {
+                          const label = row.title?.trim() || row.stat?.trim() || `Card ${i + 1}`
+                          const hasOverride = !!(editableRows[i]?.accentColor || editableRows[i]?.shape || editableRows[i]?.shadow || editableRows[i]?.shadowSize !== undefined || editableRows[i]?.statBg || editableRows[i]?.infoBg)
+                          return (
+                            <option key={i} value={String(i)}>{`Card ${i + 1} — ${label}${hasOverride ? ' ✦' : ''}`}</option>
+                          )
+                        })}
+                      </select>
+                      {form.styleTarget !== 'all' && (
+                        <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                          <button
+                            onClick={() => {
+                              setForm(f => ({ ...f, theme: effAccent, cardShape: effShape, shapeShadow: effShadow, shadowSize: effShadowSize, cardStatBg: effStatBg, cardInfoBg: effInfoBg, styleTarget: 'all' }))
+                              setEditableRows(rows => rows.map(r => ({ ...r, accentColor: undefined, shape: undefined, shadow: undefined, shadowSize: undefined, statBg: undefined, infoBg: undefined })))
+                            }}
+                            style={{ flex: 1, background: ac + '10', border: `1px solid ${ac}40`, color: ac, cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', letterSpacing: '0.06em', padding: '5px 8px', borderRadius: '4px', textTransform: 'uppercase', transition: 'all 0.15s' }}
+                            onMouseEnter={e => { e.currentTarget.style.background = ac + '20'; e.currentTarget.style.borderColor = ac + '80' }}
+                            onMouseLeave={e => { e.currentTarget.style.background = ac + '10'; e.currentTarget.style.borderColor = ac + '40' }}
+                          >Apply to all cards</button>
+                          {stHasOverrides && (
+                            <button
+                              onClick={() => setCardStyle({ accentColor: undefined, shape: undefined, shadow: undefined, shadowSize: undefined, statBg: undefined, infoBg: undefined })}
+                              style={{ background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', letterSpacing: '0.06em', padding: '5px 8px', borderRadius: '4px', textTransform: 'uppercase', transition: 'all 0.15s' }}
+                              onMouseEnter={e => { e.currentTarget.style.borderColor = '#ccc'; e.currentTarget.style.color = '#666' }}
+                              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
+                            >Reset card</button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div>
                     <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>{isStatsCards ? 'Accent Color' : 'Theme'}</div>
                     {isStatsCards ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {CARD_COLORS.map(c => (
-                            <button key={c.hex} onClick={() => setForm(f => ({ ...f, theme: c.hex }))} className={`swatch${form.theme === c.hex ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                              <div style={{ width: '36px', height: '22px', background: c.hex, border: `2px solid ${form.theme === c.hex ? 'var(--dtv-text-bright)' : 'transparent'}`, outline: `1px solid ${form.theme === c.hex ? 'var(--dtv-text-bright)' : 'var(--dtv-border)'}` }} />
-                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: form.theme === c.hex ? 'var(--dtv-text-bright)' : 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
-                            </button>
-                          ))}
+                          {CARD_COLORS.map(c => {
+                            const isOn = effAccent === c.hex
+                            return (
+                              <button key={c.hex} onClick={() => form.styleTarget === 'all' ? setForm(f => ({ ...f, theme: c.hex })) : setCardStyle({ accentColor: c.hex })} className={`swatch${isOn ? ' on' : ''}`} style={{ background: 'none', border: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
+                                <div style={{ width: '36px', height: '22px', background: c.hex, border: `2px solid ${isOn ? 'var(--dtv-text-bright)' : 'transparent'}`, outline: `1px solid ${isOn ? 'var(--dtv-text-bright)' : 'var(--dtv-border)'}` }} />
+                                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '7px', color: isOn ? 'var(--dtv-text-bright)' : 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{c.label}</span>
+                              </button>
+                            )
+                          })}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => setForm(f => ({ ...f, theme: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
-                          <input type="text" value={/^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, theme: e.target.value })) }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                          <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.theme) ? form.theme : '#8b2020', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
+                          <input type="color" value={/^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, theme: e.target.value })) : setCardStyle({ accentColor: e.target.value })} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                          <input type="text" value={/^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, theme: e.target.value })) : setCardStyle({ accentColor: e.target.value }) } }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
                         </div>
                       </div>
                     ) : (
@@ -914,9 +1026,50 @@ export function CreateProject({ template }: Props) {
                       <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Shape</div>
                       <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                         {([{ id: 'hex', label: 'Hex' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Diamond' }, { id: 'square', label: 'Square' }, { id: 'pentagon', label: 'Pentagon' }, { id: 'star', label: 'Star' }] as { id: CardShape; label: string }[]).map(s => (
-                          <button key={s.id} onClick={() => setForm(f => ({ ...f, cardShape: s.id }))} style={{ background: form.cardShape === s.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.cardShape === s.id ? ac : 'var(--dtv-border)'}`, color: form.cardShape === s.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.cardShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{s.label}</button>
+                          <button key={s.id} onClick={() => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardShape: s.id })) : setCardStyle({ shape: s.id })} style={{ background: effShape === s.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${effShape === s.id ? ac : 'var(--dtv-border)'}`, color: effShape === s.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: effShape === s.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{s.label}</button>
                         ))}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Shape Shadow */}
+                  {isStatsCards && (
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Shape Shadow</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '5px' }}>
+                        {([
+                          { id: 'none' as ShapeShadow, label: 'None' },
+                          { id: 'md' as ShapeShadow, label: 'Drop' },
+                          { id: 'lg' as ShapeShadow, label: 'Hard' },
+                          { id: 'glow' as ShapeShadow, label: 'Glow' },
+                        ]).map(o => {
+                          const isActive = effShadow === o.id
+                          const circleColor = isActive ? ac : '#606060'
+                          const filterId = `sh-tile-${o.id}`
+                          return (
+                            <button key={o.id} onClick={() => form.styleTarget === 'all' ? setForm(f => ({ ...f, shapeShadow: o.id })) : setCardStyle({ shadow: o.id })} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', background: isActive ? ac + '14' : 'var(--dtv-bg-darker)', border: `1.5px solid ${isActive ? ac : 'var(--dtv-border)'}`, borderRadius: '6px', padding: '8px 4px 7px', cursor: 'pointer', transition: 'all 0.15s' }}>
+                              <svg width="34" height="34" viewBox="0 0 34 34" style={{ overflow: 'visible' }}>
+                                <defs>
+                                  {o.id === 'md' && <filter id={filterId} x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="3.5" stdDeviation="5" floodColor="#000" floodOpacity="0.75" /></filter>}
+                                  {o.id === 'lg' && <filter id={filterId} x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="3" dy="3" stdDeviation="0" floodColor="#000" floodOpacity="0.9" /></filter>}
+                                  {o.id === 'glow' && <filter id={filterId} x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="0" stdDeviation="6" floodColor={ac} floodOpacity="0.85" /></filter>}
+                                </defs>
+                                <circle cx="17" cy="17" r="9" fill={circleColor} filter={o.id !== 'none' ? `url(#${filterId})` : undefined} />
+                              </svg>
+                              <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: isActive ? ac : 'var(--dtv-muted)', letterSpacing: '0.04em', lineHeight: 1 }}>{o.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {effShadow !== 'none' && (
+                        <div style={{ marginTop: '10px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Shadow Size</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: ac }}>{effShadowSize.toFixed(1)}×</span>
+                          </div>
+                          <input type="range" min={0} max={3} step={0.1} value={effShadowSize} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, shadowSize: parseFloat(e.target.value) })) : setCardStyle({ shadowSize: parseFloat(e.target.value) })} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -943,6 +1096,29 @@ export function CreateProject({ template }: Props) {
                         </div>
                         <input type="range" min={0.3} max={1.2} step={0.05} value={form.shapeScale} onChange={e => setForm(f => ({ ...f, shapeScale: parseFloat(e.target.value) }))} style={{ width: '100%', accentColor: ac, cursor: 'pointer' }} />
                       </div>
+                      <div>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '10px' }}>Card Padding</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                          {(['Top', 'Right', 'Bottom', 'Left'] as const).map(side => {
+                            const key = `cardPadding${side}` as 'cardPaddingTop' | 'cardPaddingRight' | 'cardPaddingBottom' | 'cardPaddingLeft'
+                            return (
+                              <div key={side} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{side}</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={120}
+                                  step={2}
+                                  value={form[key]}
+                                  onChange={e => setForm(f => ({ ...f, [key]: Math.max(0, Math.min(120, parseInt(e.target.value) || 0)) }))}
+                                  className="acc-inp"
+                                  style={{ width: '100%', textAlign: 'center' }}
+                                />
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -960,16 +1136,16 @@ export function CreateProject({ template }: Props) {
                       {/* Stat section color */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Stat bg</span>
-                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.cardStatBg) ? form.cardStatBg : '#141414'} onChange={e => setForm(f => ({ ...f, cardStatBg: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
-                        <input type="text" value={form.cardStatBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, cardStatBg: e.target.value })) }} placeholder="#141414" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.cardStatBg) ? form.cardStatBg : '#141414', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(effStatBg) ? effStatBg : '#141414'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardStatBg: e.target.value })) : setCardStyle({ statBg: e.target.value })} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <input type="text" value={effStatBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, cardStatBg: e.target.value })) : setCardStyle({ statBg: e.target.value }) } }} placeholder="#141414" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(effStatBg) ? effStatBg : '#141414', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
                       </div>
                       {/* Info section color */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', width: '36px', flexShrink: 0 }}>Info bg</span>
-                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.cardInfoBg) ? form.cardInfoBg : '#111111'} onChange={e => setForm(f => ({ ...f, cardInfoBg: e.target.value }))} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
-                        <input type="text" value={form.cardInfoBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, cardInfoBg: e.target.value })) }} placeholder="#111111" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
-                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(form.cardInfoBg) ? form.cardInfoBg : '#111111', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
+                        <input type="color" value={/^#[0-9a-f]{6}$/i.test(effInfoBg) ? effInfoBg : '#111111'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardInfoBg: e.target.value })) : setCardStyle({ infoBg: e.target.value })} style={{ width: '28px', height: '22px', border: '1px solid var(--dtv-border)', background: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0 }} />
+                        <input type="text" value={effInfoBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, cardInfoBg: e.target.value })) : setCardStyle({ infoBg: e.target.value }) } }} placeholder="#111111" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                        <div style={{ width: '22px', height: '22px', background: /^#[0-9a-f]{6}$/i.test(effInfoBg) ? effInfoBg : '#111111', border: '1px solid var(--dtv-border)', flexShrink: 0 }} />
                       </div>
                       {/* Image upload + URL */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1015,6 +1191,7 @@ export function CreateProject({ template }: Props) {
                       </div>
                     </div>
                   </div>
+
                 </div>
               )}
 
@@ -1103,10 +1280,26 @@ export function CreateProject({ template }: Props) {
                   <div>
                     <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Family</div>
                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                      {([{ id: 'system', label: 'System' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Mono' }, { id: 'condensed', label: 'Condensed' }] as { id: FontFamily; label: string }[]).map(ff => (
+                      {([{ id: 'system', label: 'System' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Mono' }, { id: 'condensed', label: 'Condensed' }, { id: 'custom', label: 'Custom' }] as { id: FontFamily; label: string }[]).map(ff => (
                         <button key={ff.id} onClick={() => setForm(f => ({ ...f, typoFontFamily: ff.id }))} style={{ background: form.typoFontFamily === ff.id ? ac : 'var(--dtv-bg)', border: `1px solid ${form.typoFontFamily === ff.id ? ac : 'var(--dtv-border)'}`, color: form.typoFontFamily === ff.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', fontWeight: form.typoFontFamily === ff.id ? 700 : 400, letterSpacing: '0.06em', padding: '5px 10px', textTransform: 'uppercase', transition: 'all 0.15s' }}>{ff.label}</button>
                       ))}
                     </div>
+                    {form.typoFontFamily === 'custom' && (
+                      <div style={{ marginTop: '10px' }}>
+                        <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.08em', marginBottom: '5px' }}>
+                          Google Font name (e.g. Montserrat, Playfair Display)
+                        </div>
+                        <input
+                          type="text"
+                          className="acc-inp"
+                          placeholder="e.g. Montserrat"
+                          value={form.typoCustomFontName}
+                          onChange={e => setForm(f => ({ ...f, typoCustomFontName: e.target.value }))}
+                          onFocus={e => (e.currentTarget.style.borderColor = `${ac}70`)}
+                          onBlur={e => (e.currentTarget.style.borderColor = '#E8E8E8')}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Font Sizes</div>
@@ -1135,7 +1328,7 @@ export function CreateProject({ template }: Props) {
                     </div>
                   </div>
                   <button
-                    onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale }))}
+                    onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoCustomFontName: '', typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale }))}
                     style={{ background: 'none', border: '1px solid var(--dtv-border)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
@@ -1289,7 +1482,7 @@ export function CreateProject({ template }: Props) {
                   </div>
 
                   <button
-                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: DEFAULT_ANIMATION.staggerFrames, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null }))}
+                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: DEFAULT_ANIMATION.staggerFrames, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null, shapeShadow: 'md' as ShapeShadow, shadowSize: 1.0 }))}
                     style={{ background: 'none', border: '1px solid var(--dtv-border)', cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '6px 14px', alignSelf: 'flex-start', transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--dtv-border)'; e.currentTarget.style.color = 'var(--dtv-muted)' }}
@@ -1328,7 +1521,7 @@ export function CreateProject({ template }: Props) {
                       durationInFrames={Math.max(previewDuration, 1)}
                       fps={30}
                       style={{ width: '100%', height: '100%' }}
-                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume }}
+                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft }}
                       controls={false}
                       autoPlay={false}
                       loop

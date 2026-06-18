@@ -20,10 +20,17 @@ type StatsCardRow = {
   title: string
   description: string
   imageUrl?: string
+  shadow?: ShapeShadow
+  shadowSize?: number
+  shape?: CardShape
+  accentColor?: string
+  statBg?: string
+  infoBg?: string
 }
 
 export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | 'star'
-export type FontFamily = 'system' | 'serif' | 'mono' | 'condensed'
+export type ShapeShadow = 'none' | 'md' | 'lg' | 'glow'
+export type FontFamily = 'system' | 'serif' | 'mono' | 'condensed' | 'custom'
 
 export type TypographyConfig = {
   fontFamily: FontFamily
@@ -35,6 +42,8 @@ export type TypographyConfig = {
   sublabelFontScale: number
   titleFontScale: number
   descriptionFontScale: number
+  customFontFamily?: string
+  customFontImportUrl?: string
 }
 
 export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
@@ -126,6 +135,12 @@ export type StatsCardsProps = {
   animation?: Partial<AnimationConfig>
   shapeXOffset?: number
   shapeYOffset?: number
+  shapeShadow?: ShapeShadow
+  shadowSize?: number
+  cardPaddingTop?: number
+  cardPaddingRight?: number
+  cardPaddingBottom?: number
+  cardPaddingLeft?: number
 }
 
 // ─── Font family map ──────────────────────────────────────────────────────────
@@ -135,6 +150,12 @@ const FONT_FAMILY_MAP: Record<FontFamily, string> = {
   serif: 'Georgia, "Times New Roman", serif',
   mono: '"Courier New", Courier, monospace',
   condensed: '"Arial Narrow", Arial, sans-serif',
+  custom: 'system-ui, Arial, sans-serif',
+}
+
+function resolveFontFamily(typo: TypographyConfig): string {
+  if (typo.fontFamily === 'custom' && typo.customFontFamily) return typo.customFontFamily
+  return FONT_FAMILY_MAP[typo.fontFamily]
 }
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
@@ -181,24 +202,37 @@ function starPoints(r: number, cx: number, cy: number) {
   }).join(' ')
 }
 
+function buildShadowFilter(gradId: string, shadow: ShapeShadow, accentColor: string, shadowSize = 1.0): React.ReactNode {
+  const s = Math.max(0, shadowSize)
+  if (shadow === 'none') return null
+  if (shadow === 'lg')
+    return <filter id={`${gradId}-sh`} x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx={6 * s} dy={6 * s} stdDeviation="0" floodColor="#000" floodOpacity="0.9" /></filter>
+  if (shadow === 'glow')
+    return <filter id={`${gradId}-sh`} x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="0" stdDeviation={20 * s} floodColor={accentColor} floodOpacity="0.6" /></filter>
+  // md
+  return <filter id={`${gradId}-sh`} x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy={8 * s} stdDeviation={16 * s} floodColor="#000" floodOpacity="0.7" /></filter>
+}
+
 function ShapeElement({
   shape,
   size,
   gradId,
   accentLight,
   shapeScale = 1.0,
+  shadow = 'md',
 }: {
   shape: CardShape
   size: number
   gradId: string
   accentLight: string
   shapeScale?: number
+  shadow?: ShapeShadow
 }) {
   const r = size * 0.46 * Math.max(0.3, Math.min(1.2, shapeScale))
   const cx = size / 2
   const cy = size / 2
   const fill = `url(#${gradId})`
-  const filter = `url(#${gradId}-sh)`
+  const filter = shadow !== 'none' ? `url(#${gradId}-sh)` : undefined
   const stroke = accentLight
   const strokeWidth = 2
 
@@ -403,6 +437,8 @@ function HexStat({
   typo,
   shapeAnim = 'none',
   idleStartFrame = 0,
+  shadow = 'md',
+  shadowSize = 1.0,
 }: {
   stat: string
   sublabel: string
@@ -415,6 +451,8 @@ function HexStat({
   typo: TypographyConfig
   shapeAnim?: ShapeAnimation
   idleStartFrame?: number
+  shadow?: ShapeShadow
+  shadowSize?: number
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -453,7 +491,7 @@ function HexStat({
   const shapeFontScale = shape === 'star' ? 0.62 : shape === 'diamond' ? 0.78 : 1.0
   const statFontSize = baseStatFontSize * typo.statFontScale * shapeFontScale
   const sublabelFontSize = size * 0.088 * typo.sublabelFontScale * (shape === 'star' ? 0.78 : 1.0)
-  const fontFamilyStr = FONT_FAMILY_MAP[typo.fontFamily]
+  const fontFamilyStr = resolveFontFamily(typo)
 
   return (
     <div style={{ width: size, height: size, position: 'relative', transform: `scale(${scale}) translateY(${floatY}px)`, transformOrigin: 'center' }}>
@@ -461,18 +499,16 @@ function HexStat({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        style={{ position: 'absolute', top: 0, left: 0, ...svgIdleStyle }}
+        style={{ position: 'absolute', top: 0, left: 0, overflow: 'visible', ...svgIdleStyle }}
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor={hexLighten(accentColor, 0.22)} />
             <stop offset="100%" stopColor={accentColor} />
           </linearGradient>
-          <filter id={`${gradId}-sh`} x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="8" stdDeviation="16" floodColor="#000" floodOpacity="0.7" />
-          </filter>
+          {buildShadowFilter(gradId, shadow, accentColor, shadowSize)}
         </defs>
-        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} shapeScale={shapeScale} />
+        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} shapeScale={shapeScale} shadow={shadow} />
       </svg>
       <div style={{
         position: 'absolute',
@@ -593,6 +629,12 @@ function StatsCardsContent({
   anim,
   shapeXOffset = 0,
   shapeYOffset = 0,
+  shapeShadow = 'md',
+  shadowSize = 1.0,
+  cardPaddingTop = 0,
+  cardPaddingRight = 0,
+  cardPaddingBottom = 0,
+  cardPaddingLeft = 0,
 }: {
   rows: StatsCardRow[]
   accentColor: string
@@ -611,11 +653,17 @@ function StatsCardsContent({
   anim: AnimationConfig
   shapeXOffset?: number
   shapeYOffset?: number
+  shapeShadow?: ShapeShadow
+  shadowSize?: number
+  cardPaddingTop?: number
+  cardPaddingRight?: number
+  cardPaddingBottom?: number
+  cardPaddingLeft?: number
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
   const accentLight = hexLighten(accentColor, 0.22)
-  const fontFamilyStr = FONT_FAMILY_MAP[typo.fontFamily]
+  const fontFamilyStr = resolveFontFamily(typo)
   const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
 
   const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical, cardSize, shapeAreaScale)
@@ -630,6 +678,9 @@ function StatsCardsContent({
 
   return (
     <AbsoluteFill style={{ background: bgColor, fontFamily: fontFamilyStr, overflow: 'hidden' }}>
+      {typo.fontFamily === 'custom' && typo.customFontImportUrl && (
+        <style>{`@import url('${typo.customFontImportUrl}');`}</style>
+      )}
       {backgroundImage && (
         <AbsoluteFill>
           <Img
@@ -686,7 +737,7 @@ function StatsCardsContent({
           const hasDivider = !isVertical && i < numCards - 1
 
           return (
-            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center' }}>
+            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: cardPaddingTop, paddingRight: cardPaddingRight, paddingBottom: cardPaddingBottom, paddingLeft: cardPaddingLeft }}>
               <div style={{
                 width: '100%',
                 height: '100%',
@@ -699,7 +750,7 @@ function StatsCardsContent({
                 <div style={{
                   height: hexSection,
                   flexShrink: 0,
-                  background: cardStatBg ? cardStatBg : 'linear-gradient(180deg, #141414 0%, #080808 100%)',
+                  background: (row.statBg ?? cardStatBg) ? (row.statBg ?? cardStatBg) : 'linear-gradient(180deg, #141414 0%, #080808 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -712,13 +763,15 @@ function StatsCardsContent({
                       sublabel={row.sublabel}
                       size={hexSize}
                       scale={hexScale}
-                      accentColor={accentColor}
+                      accentColor={row.accentColor ?? accentColor}
                       gradId={`hg-${i}`}
-                      shape={cardShape}
+                      shape={row.shape ?? cardShape}
                       shapeScale={shapeScale}
                       typo={typo}
                       shapeAnim={anim.shapeAnim ?? 'none'}
                       idleStartFrame={enterFrame + timing.slideDuration}
+                      shadow={row.shadow ?? shapeShadow}
+                      shadowSize={row.shadowSize ?? shadowSize}
                     />
                   </div>
                 </div>
@@ -727,14 +780,14 @@ function StatsCardsContent({
                 <div style={{
                   height: 3,
                   flexShrink: 0,
-                  background: `linear-gradient(90deg, transparent, ${accentColor}, ${accentLight}, transparent)`,
+                  background: `linear-gradient(90deg, transparent, ${row.accentColor ?? accentColor}, ${hexLighten(row.accentColor ?? accentColor, 0.22)}, transparent)`,
                   opacity: infoOpacity,
                 }} />
 
                 {/* Info section */}
                 <div style={{
                   flex: 1,
-                  background: cardInfoBg ? cardInfoBg : 'linear-gradient(180deg, #111111 0%, #0a0a0a 100%)',
+                  background: (row.infoBg ?? cardInfoBg) ? (row.infoBg ?? cardInfoBg) : 'linear-gradient(180deg, #111111 0%, #0a0a0a 100%)',
                   display: 'flex',
                   flexDirection: 'column',
                   padding: isVertical ? '52px 64px 44px' : '28px 32px 24px',
@@ -842,6 +895,12 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         anim={anim}
         shapeXOffset={props.shapeXOffset ?? 0}
         shapeYOffset={props.shapeYOffset ?? 0}
+        shapeShadow={props.shapeShadow ?? 'md'}
+        shadowSize={props.shadowSize ?? 1.0}
+        cardPaddingTop={props.cardPaddingTop ?? 0}
+        cardPaddingRight={props.cardPaddingRight ?? 0}
+        cardPaddingBottom={props.cardPaddingBottom ?? 0}
+        cardPaddingLeft={props.cardPaddingLeft ?? 0}
       />
       {showIntro && timing.introFrames > 0 && (
         <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />
