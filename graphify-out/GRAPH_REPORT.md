@@ -1,16 +1,16 @@
-# Graph Report - DataToVideo  (2026-06-18)
+# Graph Report - DataToVideo  (2026-06-21)
 
 ## Corpus Check
-- 93 files · ~42,761 words
+- 94 files · ~47,595 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 436 nodes · 593 edges · 37 communities (22 shown, 15 thin omitted)
+- 445 nodes · 607 edges · 37 communities (22 shown, 15 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9fe5ce88`
+- Built from commit: `760569de`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -57,12 +57,12 @@
 2. `compilerOptions` - 16 edges
 3. `Template System` - 14 edges
 4. `auth` - 13 edges
-5. `scripts` - 9 edges
-6. `Architecture Rules` - 9 edges
-7. `Remotion Template Compositions` - 9 edges
-8. `redisConnection` - 8 edges
-9. `Product Spec — Spreadsheet to Video` - 8 edges
-10. `FormState` - 7 edges
+5. `FormState` - 9 edges
+6. `scripts` - 9 edges
+7. `Architecture Rules` - 9 edges
+8. `Remotion Template Compositions` - 9 edges
+9. `redisConnection` - 8 edges
+10. `Product Spec — Spreadsheet to Video` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Next.js Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
@@ -102,11 +102,11 @@ Nodes (35): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-varianc
 
 ### Community 3 - "API Routes"
 Cohesion: 0.06
-Nodes (16): { GET, POST }, STATUS_STYLES, auth, Session, User, globalForPrisma, redisConnection, renderQueue (+8 more)
+Nodes (16): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), { GET, POST }, STATUS_STYLES, auth (+8 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.31
-Nodes (7): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), connection, worker
+Cohesion: 0.20
+Nodes (8): getTemplate(), TEMPLATES, TemplateSlug, POST(), NewProjectPage(), Props, VIZ_MAP, POST()
 
 ### Community 5 - "Dev Tooling"
 Cohesion: 0.08
@@ -137,8 +137,8 @@ Cohesion: 0.18
 Nodes (6): DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(), DialogOverlay(), DialogTitle()
 
 ### Community 12 - "Render Pipeline"
-Cohesion: 0.07
-Nodes (52): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+44 more)
+Cohesion: 0.06
+Nodes (58): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+50 more)
 
 ### Community 13 - "Cover & Sparkles UI"
 Cohesion: 0.33
@@ -173,24 +173,24 @@ Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
 ## Knowledge Gaps
-- **169 isolated node(s):** `Quality`, `Panel`, `EditableRow`, `CARD_COLORS`, `THEMES` (+164 more)
+- **173 isolated node(s):** `QUALITY_DIMS`, `TemplateSlug`, `LIB_FLAGS`, `LIB_EMOJIS`, `LIB_SHAPES` (+168 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `auth` connect `API Routes` to `Community 20`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `auth` connect `API Routes` to `Community 20`, `Community 4`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Why does `getTheme()` connect `Theme System` to `Render Pipeline`?**
   _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **What connects `Quality`, `Panel`, `EditableRow` to the rest of the system?**
-  _172 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `QUALITY_DIMS`, `TemplateSlug`, `LIB_FLAGS` to the rest of the system?**
+  _176 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
   _Cohesion score 0.07308970099667775 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.055904961565338925 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05957767722473605 - nodes in this community are weakly interconnected._
