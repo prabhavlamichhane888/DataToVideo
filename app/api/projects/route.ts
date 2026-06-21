@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, shapeAreaScale, shapeScale, durationSecs, typography, backgroundColor, backgroundImage, animation } = await req.json()
+  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, shapeAreaScale, shapeScale, durationSecs, typography, backgroundColor, backgroundImage, animation, cardStatBg, cardInfoBg, shapeShadow, shadowSize, cardPaddingTop, cardPaddingRight, cardPaddingBottom, cardPaddingLeft, imageMode, showStat, showSublabel, showTitle, showDescription, titlePosition, infoPaddingScale, minInfoHeight, titleSectionBg, titleTextBg, descTextBg, titleTextBgPaddingV, titleTextBgPaddingH, shapeXOffset, shapeYOffset } = await req.json()
 
   console.log('[POST /api/projects] sheetData received:', Array.isArray(sheetData) ? sheetData.length : 'not array', sheetData)
 
@@ -38,6 +38,31 @@ export async function POST(req: NextRequest) {
       backgroundColor: typeof backgroundColor === 'string' && backgroundColor ? backgroundColor : null,
       backgroundImage: typeof backgroundImage === 'string' && backgroundImage ? backgroundImage : null,
       animation: animation && typeof animation === 'object' ? animation : null,
+      styleConfig: {
+        cardStatBg: cardStatBg ?? null,
+        cardInfoBg: cardInfoBg ?? null,
+        shapeShadow: shapeShadow ?? null,
+        shadowSize: typeof shadowSize === 'number' ? shadowSize : null,
+        cardPaddingTop: typeof cardPaddingTop === 'number' ? cardPaddingTop : null,
+        cardPaddingRight: typeof cardPaddingRight === 'number' ? cardPaddingRight : null,
+        cardPaddingBottom: typeof cardPaddingBottom === 'number' ? cardPaddingBottom : null,
+        cardPaddingLeft: typeof cardPaddingLeft === 'number' ? cardPaddingLeft : null,
+        imageMode: imageMode ?? null,
+        showStat: typeof showStat === 'boolean' ? showStat : null,
+        showSublabel: typeof showSublabel === 'boolean' ? showSublabel : null,
+        showTitle: typeof showTitle === 'boolean' ? showTitle : null,
+        showDescription: typeof showDescription === 'boolean' ? showDescription : null,
+        titlePosition: titlePosition ?? null,
+        infoPaddingScale: typeof infoPaddingScale === 'number' ? infoPaddingScale : null,
+        minInfoHeight: typeof minInfoHeight === 'number' ? minInfoHeight : null,
+        titleSectionBg: titleSectionBg ?? null,
+        titleTextBg: titleTextBg ?? null,
+        descTextBg: descTextBg ?? null,
+        titleTextBgPaddingV: typeof titleTextBgPaddingV === 'number' ? titleTextBgPaddingV : null,
+        titleTextBgPaddingH: typeof titleTextBgPaddingH === 'number' ? titleTextBgPaddingH : null,
+        shapeXOffset: typeof shapeXOffset === 'number' ? shapeXOffset : null,
+        shapeYOffset: typeof shapeYOffset === 'number' ? shapeYOffset : null,
+      },
       userId: session.user.id,
     },
   })

@@ -54,6 +54,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
 
     const { renderMedia, selectComposition, makeCancelSignal } = await import('@remotion/renderer')
 
+    const sc = (project.styleConfig ?? {}) as Record<string, unknown>
     const inputProps = {
       rows: project.sheetData,
       theme: project.theme,
@@ -70,6 +71,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       backgroundColor: project.backgroundColor ?? undefined,
       backgroundImage: project.backgroundImage ?? undefined,
       animation: project.animation ?? undefined,
+      ...Object.fromEntries(Object.entries(sc).filter(([, v]) => v !== null && v !== undefined)),
     }
 
     console.log('[renderVideo LOCAL] rows count:', Array.isArray(project.sheetData) ? (project.sheetData as unknown[]).length : 'not array', project.sheetData)
@@ -128,29 +130,33 @@ export const renderVideo = async (projectId: string): Promise<string> => {
 
   const [width, height] = getDimensions(project.quality ?? '1080p', project.aspectRatio)
 
+  const sc2 = (project.styleConfig ?? {}) as Record<string, unknown>
+  const lambdaInputProps = {
+    rows: project.sheetData,
+    theme: project.theme,
+    title: project.title,
+    aspectRatio: project.aspectRatio,
+    musicUrl: project.musicUrl ?? undefined,
+    musicVolume: project.musicVolume,
+    cardShape: project.cardShape ?? 'hex',
+    cardSize: project.cardSize ?? 1.0,
+    shapeAreaScale: project.shapeAreaScale ?? 1.0,
+    shapeScale: project.shapeScale ?? 1.0,
+    durationSecs: project.durationSecs ?? undefined,
+    typography: project.typography ?? undefined,
+    backgroundColor: project.backgroundColor ?? undefined,
+    backgroundImage: project.backgroundImage ?? undefined,
+    animation: project.animation ?? undefined,
+    ...Object.fromEntries(Object.entries(sc2).filter(([, v]) => v !== null && v !== undefined)),
+  }
+
   const { bucketName, renderId } = await renderMediaOnLambda({
     region,
     functionName,
     composition: project.templateId,
     serveUrl,
     codec: 'h264',
-    inputProps: {
-      rows: project.sheetData,
-      theme: project.theme,
-      title: project.title,
-      aspectRatio: project.aspectRatio,
-      musicUrl: project.musicUrl ?? undefined,
-      musicVolume: project.musicVolume,
-      cardShape: project.cardShape ?? 'hex',
-      cardSize: project.cardSize ?? 1.0,
-      shapeAreaScale: project.shapeAreaScale ?? 1.0,
-      shapeScale: project.shapeScale ?? 1.0,
-      durationSecs: project.durationSecs ?? undefined,
-      typography: project.typography ?? undefined,
-      backgroundColor: project.backgroundColor ?? undefined,
-      backgroundImage: project.backgroundImage ?? undefined,
-      animation: project.animation ?? undefined,
-    },
+    inputProps: lambdaInputProps,
     forceWidth: width,
     forceHeight: height,
     framesPerLambda: 400,

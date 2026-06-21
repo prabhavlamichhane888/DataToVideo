@@ -84,6 +84,7 @@ model Project {
   backgroundColor  String?
   backgroundImage  String?
   animation        Json?
+  styleConfig      Json?
   userId           String
   user        User          @relation(fields: [userId], references: [id])
 }

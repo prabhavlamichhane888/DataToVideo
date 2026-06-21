@@ -20,12 +20,17 @@ type StatsCardRow = {
   title: string
   description: string
   imageUrl?: string
+  imageScale?: number
   shadow?: ShapeShadow
   shadowSize?: number
   shape?: CardShape
   accentColor?: string
   statBg?: string
   infoBg?: string
+  showStat?: boolean
+  showSublabel?: boolean
+  showTitle?: boolean
+  showDescription?: boolean
 }
 
 export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | 'star'
@@ -51,7 +56,7 @@ export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
   statColor: '#ffffff',
   sublabelColor: '#d4d4d4',
   titleColor: '#ffffff',
-  descriptionColor: '#999999',
+  descriptionColor: '#ffffff',
   statFontScale: 1.0,
   sublabelFontScale: 1.0,
   titleFontScale: 1.0,
@@ -72,6 +77,7 @@ type TimingConfig = {
 export type SlideDirection = 'right' | 'left' | 'bottom' | 'fade'
 export type BouncePreset = 'none' | 'smooth' | 'subtle' | 'bouncy'
 export type ShapeAnimation = 'none' | 'pulse' | 'spin' | 'float' | 'glow'
+export type PageTransition = 'slide' | 'elastic' | 'blur'
 
 export type AnimationConfig = {
   slideDirection: SlideDirection
@@ -83,17 +89,21 @@ export type AnimationConfig = {
   countUpDuration?: number  // seconds; overrides natural timing when set
   sequential: boolean       // each card waits for previous card's full animation before entering
   shapeAnim: ShapeAnimation // continuous idle animation on the shape after entrance
+  scrollSpeed: number       // multiplier for scroll transition + hold timing (1 = default, 2 = 2x faster)
+  pageTransition?: PageTransition
 }
 
 export const DEFAULT_ANIMATION: AnimationConfig = {
   slideDirection: 'right',
   countUp: true,
   bouncePreset: 'subtle',
-  staggerFrames: 8,
+  staggerFrames: 90,
   animSpeed: 1.0,
   showIntro: false,
   sequential: true,
   shapeAnim: 'none',
+  scrollSpeed: 1.0,
+  pageTransition: 'slide',
 }
 
 const SPRING_CONFIGS: Record<BouncePreset, { damping: number; stiffness: number; mass: number } | null> = {
@@ -114,6 +124,9 @@ const DEFAULT_TIMING: TimingConfig = {
   holdBetween: 38,     // hold between scrolls
   tailFrames: 50,      // tail at end
 }
+
+export type ImageMode = 'inline' | 'fill'
+export type TitlePosition = 'info' | 'stat'
 
 export type StatsCardsProps = {
   rows: StatsCardRow[]
@@ -141,6 +154,24 @@ export type StatsCardsProps = {
   cardPaddingRight?: number
   cardPaddingBottom?: number
   cardPaddingLeft?: number
+  imageMode?: ImageMode
+  showStat?: boolean
+  showSublabel?: boolean
+  showTitle?: boolean
+  showDescription?: boolean
+  titlePosition?: TitlePosition
+  infoPaddingScale?: number
+  minInfoHeight?: number
+  descPaddingScale?: number
+  minDescHeight?: number
+  titleSectionBg?: string
+  descSectionBg?: string
+  titleTextBg?: string
+  descTextBg?: string
+  titleTextBgPaddingV?: number
+  titleTextBgPaddingH?: number
+  descTextBgPaddingV?: number
+  descTextBgPaddingH?: number
 }
 
 // ─── Font family map ──────────────────────────────────────────────────────────
@@ -300,8 +331,8 @@ function cardDoneDuration(t: TimingConfig): number {
 function fillEndFn(numCards: number, pageSize: number, t: TimingConfig, sequential = false): number {
   const n = Math.min(numCards, pageSize)
   if (sequential && n > 1) {
-    // Last card enters at (n-1)*cardDoneDuration, then takes slideDuration to complete
-    return (n - 1) * cardDoneDuration(t) + t.slideDuration
+    const gap = Math.max(cardDoneDuration(t), t.fillStagger)
+    return (n - 1) * gap + t.slideDuration
   }
   return (n - 1) * t.fillStagger + t.slideDuration
 }
@@ -314,6 +345,7 @@ function computeNaturalFrames(
   animSpeed = 1.0,
   showIntro = false,
   sequential = true,
+  scrollSpeed = 1.0,
 ): number {
   const isVertical = aspectRatio === '9:16'
   const { pageSize } = getLayout(isVertical, cardSize)
@@ -321,7 +353,16 @@ function computeNaturalFrames(
   if (numCards === 0) return 120
   const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
   const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
-  const t = { ...DEFAULT_TIMING, introFrames: intro, slideDuration: slide, fillStagger: Math.max(1, staggerFrames) }
+  const sp = Math.max(0.1, scrollSpeed)
+  const t = {
+    ...DEFAULT_TIMING,
+    introFrames: intro,
+    slideDuration: slide,
+    fillStagger: Math.max(1, staggerFrames),
+    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration / sp)),
+    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill / sp)),
+    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / sp)),
+  }
   const fe = fillEndFn(numCards, pageSize, t, sequential)
   const numScrolls = Math.max(0, numCards - pageSize)
   const contentEnd = numScrolls === 0
@@ -339,9 +380,10 @@ export function calcStatsCardsDuration(
   animSpeed?: number,
   showIntro?: boolean,
   sequential?: boolean,
+  scrollSpeed?: number,
 ): number {
   if (durationSecs && durationSecs > 0) return Math.round(durationSecs * 30)
-  return computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true)
+  return computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed)
 }
 
 export function calcNaturalDurationSecs(
@@ -352,8 +394,9 @@ export function calcNaturalDurationSecs(
   animSpeed?: number,
   showIntro?: boolean,
   sequential?: boolean,
+  scrollSpeed?: number,
 ): number {
-  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true) / 30) * 10) / 10
+  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed) / 30) * 10) / 10
 }
 
 export function calcCardEnterFrames(
@@ -364,6 +407,7 @@ export function calcCardEnterFrames(
   animSpeed = 1.0,
   showIntro = false,
   sequential = true,
+  scrollSpeed = 1.0,
 ): number[] {
   const isVertical = aspectRatio === '9:16'
   const { pageSize } = getLayout(isVertical, cardSize)
@@ -371,21 +415,30 @@ export function calcCardEnterFrames(
   if (numCards === 0) return []
   const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
   const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
-  const t = { ...DEFAULT_TIMING, introFrames: intro, slideDuration: slide, fillStagger: Math.max(1, staggerFrames) }
+  const sp = Math.max(0.1, scrollSpeed)
+  const t = {
+    ...DEFAULT_TIMING,
+    introFrames: intro,
+    slideDuration: slide,
+    fillStagger: Math.max(1, staggerFrames),
+    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration / sp)),
+    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill / sp)),
+    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / sp)),
+  }
   const fe = fillEndFn(numCards, pageSize, t, sequential)
   return Array.from({ length: numCards }, (_, i) => cardEnterFrame(i, fe, pageSize, t, sequential))
 }
 
 function cardEnterFrame(i: number, fe: number, pageSize: number, t: TimingConfig, sequential = false): number {
   if (i < pageSize) {
-    if (sequential) return t.introFrames + i * cardDoneDuration(t)
+    if (sequential) return t.introFrames + i * Math.max(cardDoneDuration(t), t.fillStagger)
     return t.introFrames + i * t.fillStagger
   }
   const s = i - pageSize
   return t.introFrames + fe + t.holdAfterFill + s * (t.scrollDuration + t.holdBetween)
 }
 
-function computeStripX(frame: number, numScrolls: number, fe: number, columnWidth: number, t: TimingConfig): number {
+function computeStripX(frame: number, numScrolls: number, fe: number, columnWidth: number, t: TimingConfig, pageTransition: PageTransition = 'slide'): number {
   if (numScrolls === 0) return 0
   let x = 0
   for (let s = 0; s < numScrolls; s++) {
@@ -394,10 +447,13 @@ function computeStripX(frame: number, numScrolls: number, fe: number, columnWidt
     if (frame >= end) {
       x = -(s + 1) * columnWidth
     } else if (frame >= start) {
+      const easing = pageTransition === 'elastic'
+        ? Easing.out(Easing.back(1.7))
+        : Easing.inOut(Easing.cubic)
       x = interpolate(frame, [start, end], [-s * columnWidth, -(s + 1) * columnWidth], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
-        easing: Easing.inOut(Easing.cubic),
+        easing,
       })
       break
     } else {
@@ -405,6 +461,21 @@ function computeStripX(frame: number, numScrolls: number, fe: number, columnWidt
     }
   }
   return x
+}
+
+function computeStripBlur(frame: number, numScrolls: number, fe: number, t: TimingConfig, pageTransition: PageTransition = 'slide'): number {
+  if (pageTransition !== 'blur') return 0
+  for (let s = 0; s < numScrolls; s++) {
+    const start = t.introFrames + fe + t.holdAfterFill + s * (t.scrollDuration + t.holdBetween)
+    const end = start + t.scrollDuration
+    if (frame >= start && frame < end) {
+      const mid = start + t.scrollDuration / 2
+      return frame < mid
+        ? interpolate(frame, [start, mid], [0, 14], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+        : interpolate(frame, [mid, end], [14, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    }
+  }
+  return 0
 }
 
 // ─── Count-up animation ───────────────────────────────────────────────────────
@@ -423,6 +494,54 @@ function animateStat(frame: number, stat: string, startFrame: number, t: TimingC
   return prefix + (target * progress).toFixed(decimals) + suffix
 }
 
+// ─── Default placeholder SVG ─────────────────────────────────────────────────
+
+function DefaultCardImage({ accentColor, size = 120 }: { accentColor: string; size?: number }) {
+  const dim = size
+  const accent = accentColor
+  const dim2 = Math.round(dim * 0.13) // bar width
+  const gap = Math.round(dim * 0.06)
+  const cx = dim / 2
+
+  // 5 bars of varying heights centered
+  const heights = [0.38, 0.62, 0.82, 0.52, 0.28].map(h => Math.round(h * dim * 0.7))
+  const totalW = heights.length * dim2 + (heights.length - 1) * gap
+  const startX = cx - totalW / 2
+
+  return (
+    <svg
+      width={dim}
+      height={dim}
+      viewBox={`0 0 ${dim} ${dim}`}
+      style={{ opacity: 0.55 }}
+    >
+      <defs>
+        <linearGradient id="dflt-bar-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={accent} stopOpacity="1" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0.3" />
+        </linearGradient>
+      </defs>
+      {heights.map((h, i) => {
+        const x = startX + i * (dim2 + gap)
+        const y = dim * 0.85 - h
+        return (
+          <rect
+            key={i}
+            x={x}
+            y={y}
+            width={dim2}
+            height={h}
+            rx={Math.round(dim2 * 0.35)}
+            fill="url(#dflt-bar-grad)"
+          />
+        )
+      })}
+      {/* baseline */}
+      <rect x={startX - gap} y={Math.round(dim * 0.86)} width={totalW + gap * 2} height={Math.round(dim * 0.025)} rx={Math.round(dim * 0.012)} fill={accent} opacity={0.25} />
+    </svg>
+  )
+}
+
 // ─── Components ───────────────────────────────────────────────────────────────
 
 function HexStat({
@@ -439,6 +558,8 @@ function HexStat({
   idleStartFrame = 0,
   shadow = 'md',
   shadowSize = 1.0,
+  showStat = true,
+  showSublabel = true,
 }: {
   stat: string
   sublabel: string
@@ -453,6 +574,8 @@ function HexStat({
   idleStartFrame?: number
   shadow?: ShapeShadow
   shadowSize?: number
+  showStat?: boolean
+  showSublabel?: boolean
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -521,28 +644,32 @@ function HexStat({
         padding: shape === 'star' ? '30% 26%' : shape === 'diamond' ? '24% 22%' : '12% 4%',
         gap: 4,
       }}>
-        <span style={{
-          color: typo.statColor,
-          fontSize: statFontSize,
-          fontWeight: 900,
-          lineHeight: 1.0,
-          letterSpacing: '-0.02em',
-          fontFamily: fontFamilyStr,
-        }}>
-          {stat}
-        </span>
-        <span style={{
-          color: typo.sublabelColor,
-          fontSize: sublabelFontSize,
-          fontWeight: 500,
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
-          lineHeight: 1.25,
-          wordBreak: 'break-word',
-          fontFamily: fontFamilyStr,
-        }}>
-          {sublabel}
-        </span>
+        {showStat && (
+          <span style={{
+            color: typo.statColor,
+            fontSize: statFontSize,
+            fontWeight: 900,
+            lineHeight: 1.0,
+            letterSpacing: '-0.02em',
+            fontFamily: fontFamilyStr,
+          }}>
+            {stat}
+          </span>
+        )}
+        {showSublabel && (
+          <span style={{
+            color: typo.sublabelColor,
+            fontSize: sublabelFontSize,
+            fontWeight: 500,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            lineHeight: 1.25,
+            wordBreak: 'break-word',
+            fontFamily: fontFamilyStr,
+          }}>
+            {sublabel}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -635,6 +762,24 @@ function StatsCardsContent({
   cardPaddingRight = 0,
   cardPaddingBottom = 0,
   cardPaddingLeft = 0,
+  imageMode = 'inline',
+  showStat = true,
+  showSublabel = true,
+  showTitle = true,
+  showDescription = true,
+  titlePosition = 'info',
+  infoPaddingScale = 1.0,
+  minInfoHeight = 0,
+  descPaddingScale = 1.0,
+  minDescHeight = 0,
+  titleSectionBg,
+  descSectionBg,
+  titleTextBg,
+  descTextBg,
+  titleTextBgPaddingV,
+  titleTextBgPaddingH,
+  descTextBgPaddingV,
+  descTextBgPaddingH,
 }: {
   rows: StatsCardRow[]
   accentColor: string
@@ -659,6 +804,24 @@ function StatsCardsContent({
   cardPaddingRight?: number
   cardPaddingBottom?: number
   cardPaddingLeft?: number
+  imageMode?: ImageMode
+  showStat?: boolean
+  showSublabel?: boolean
+  showTitle?: boolean
+  showDescription?: boolean
+  titlePosition?: TitlePosition
+  infoPaddingScale?: number
+  minInfoHeight?: number
+  descPaddingScale?: number
+  minDescHeight?: number
+  titleSectionBg?: string
+  descSectionBg?: string
+  titleTextBg?: string
+  descTextBg?: string
+  titleTextBgPaddingV?: number
+  titleTextBgPaddingH?: number
+  descTextBgPaddingV?: number
+  descTextBgPaddingH?: number
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -671,8 +834,10 @@ function StatsCardsContent({
   const numCards = allRows.length
   const numScrolls = Math.max(0, numCards - pageSize)
   const sequential = anim.sequential ?? true
+  const pageTrans: PageTransition = anim.pageTransition ?? 'slide'
   const fe = fillEndFn(numCards, pageSize, timing, sequential)
-  const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing)
+  const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing, pageTrans)
+  const stripBlur = computeStripBlur(frame, numScrolls, fe, timing, pageTrans)
 
   const bgColor = backgroundColor ?? '#050505'
 
@@ -697,6 +862,7 @@ function StatsCardsContent({
         width: numCards * columnWidth,
         display: 'flex',
         transform: `translateX(${stripX}px)`,
+        filter: stripBlur > 0 ? `blur(${stripBlur}px)` : undefined,
       }}>
         {allRows.map((row, i) => {
           const enterFrame = cardEnterFrame(i, fe, pageSize, timing, sequential)
@@ -752,12 +918,19 @@ function StatsCardsContent({
                   flexShrink: 0,
                   background: (row.statBg ?? cardStatBg) ? (row.statBg ?? cardStatBg) : 'linear-gradient(180deg, #141414 0%, #080808 100%)',
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  justifyContent: titlePosition === 'stat' ? 'flex-start' : 'center',
                   borderRight: hasDivider ? '1px solid rgba(255,255,255,0.08)' : 'none',
                   overflow: 'visible',
                 }}>
-                  <div style={{ transform: `translate(${shapeXOffset}px, ${shapeYOffset}px)` }}>
+                  <div style={{
+                    flex: titlePosition === 'stat' ? 1 : undefined,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transform: `translate(${shapeXOffset}px, ${shapeYOffset}px)`,
+                  }}>
                     <HexStat
                       stat={displayStat}
                       sublabel={row.sublabel}
@@ -772,65 +945,222 @@ function StatsCardsContent({
                       idleStartFrame={enterFrame + timing.slideDuration}
                       shadow={row.shadow ?? shapeShadow}
                       shadowSize={row.shadowSize ?? shadowSize}
+                      showStat={row.showStat ?? showStat}
+                      showSublabel={row.showSublabel ?? showSublabel}
                     />
                   </div>
+                  {titlePosition === 'stat' && (row.showTitle ?? showTitle) && (
+                    <div style={{
+                      width: '100%',
+                      flexShrink: 0,
+                      background: titleSectionBg ?? '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingTop: isVertical ? Math.round(20 * infoPaddingScale) : Math.round(12 * infoPaddingScale),
+                      paddingBottom: isVertical ? Math.round(20 * infoPaddingScale) : Math.round(12 * infoPaddingScale),
+                      opacity: infoOpacity,
+                    }}>
+                      <div style={{
+                        fontSize: (isVertical ? 56 : 36) * typo.titleFontScale,
+                        fontWeight: 800,
+                        color: titleSectionBg ? typo.titleColor : '#111111',
+                        lineHeight: 1.2,
+                        fontFamily: fontFamilyStr,
+                        width: '100%',
+                        boxSizing: 'border-box' as const,
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        ...(titleTextBg ? { background: titleTextBg, padding: `${titleTextBgPaddingV ?? 2}px ${titleTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                      }}>
+                        {row.title}
+                      </div>
+                    </div>
+                  )}
+                  {titlePosition === 'stat' && (row.showDescription ?? showDescription) && row.description && (
+                    <div style={{
+                      width: '100%',
+                      flexShrink: 0,
+                      background: descSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingTop: isVertical ? Math.round(16 * descPaddingScale) : Math.round(10 * descPaddingScale),
+                      paddingBottom: isVertical ? Math.round(16 * descPaddingScale) : Math.round(10 * descPaddingScale),
+                      minHeight: minDescHeight > 0 ? minDescHeight : undefined,
+                      opacity: infoOpacity,
+                    }}>
+                      <div style={{
+                        fontSize: (isVertical ? 32 : 20) * typo.descriptionFontScale,
+                        color: typo.descriptionColor,
+                        lineHeight: 1.5,
+                        fontFamily: fontFamilyStr,
+                        width: '100%',
+                        boxSizing: 'border-box' as const,
+                        textAlign: 'center',
+                        ...(descTextBg ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 2}px ${descTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                      }}>
+                        {row.description}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Accent separator */}
-                <div style={{
+                {titlePosition !== 'stat' && <div style={{
                   height: 3,
                   flexShrink: 0,
                   background: `linear-gradient(90deg, transparent, ${row.accentColor ?? accentColor}, ${hexLighten(row.accentColor ?? accentColor, 0.22)}, transparent)`,
                   opacity: infoOpacity,
-                }} />
+                }} />}
 
                 {/* Info section */}
-                <div style={{
-                  flex: 1,
-                  background: (row.infoBg ?? cardInfoBg) ? (row.infoBg ?? cardInfoBg) : 'linear-gradient(180deg, #111111 0%, #0a0a0a 100%)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  padding: isVertical ? '52px 64px 44px' : '28px 32px 24px',
-                  gap: isVertical ? 20 : 12,
-                  overflow: 'hidden',
-                  borderRight: hasDivider ? '1px solid rgba(255,255,255,0.06)' : 'none',
-                  opacity: infoOpacity,
-                }}>
+                {(imageMode === 'fill' && row.imageUrl) ? (
+                  // Fill layout: compact title band + image fills remaining space
                   <div style={{
-                    fontSize: (isVertical ? 72 : 52) * typo.titleFontScale,
-                    fontWeight: 800,
-                    color: typo.titleColor,
-                    lineHeight: 1.15,
-                    flexShrink: 0,
-                    fontFamily: fontFamilyStr,
+                    flex: 1,
+                    minHeight: minInfoHeight > 0 ? minInfoHeight : undefined,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    borderRight: hasDivider ? '1px solid rgba(255,255,255,0.06)' : 'none',
+                    opacity: infoOpacity,
                   }}>
-                    {row.title}
-                  </div>
-                  <div style={{
-                    fontSize: (isVertical ? 38 : 24) * typo.descriptionFontScale,
-                    color: typo.descriptionColor,
-                    lineHeight: 1.6,
-                    flexShrink: 0,
-                    fontFamily: fontFamilyStr,
-                  }}>
-                    {row.description}
-                  </div>
-                  {row.imageUrl && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
-                      paddingBottom: 10,
-                      maxHeight: isVertical ? 400 : 200,
-                    }}>
+                    {((row.showTitle ?? showTitle) || (row.showDescription ?? showDescription)) && (
+                      <div style={{
+                        background: (row.infoBg ?? cardInfoBg) ? (row.infoBg ?? cardInfoBg) : 'linear-gradient(180deg, #111111 0%, #0a0a0a 100%)',
+                        padding: isVertical ? `${Math.round(24 * infoPaddingScale)}px 0` : `${Math.round(14 * infoPaddingScale)}px 0`,
+                        flexShrink: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: isVertical ? 10 : 6,
+                      }}>
+                        {titlePosition !== 'stat' && (row.showTitle ?? showTitle) && (
+                          <div style={{
+                            fontSize: (isVertical ? 56 : 40) * typo.titleFontScale,
+                            fontWeight: 800,
+                            color: typo.titleColor,
+                            lineHeight: 1.15,
+                            fontFamily: fontFamilyStr,
+                            ...(titleTextBg
+                              ? { width: '100%', boxSizing: 'border-box' as const, background: titleTextBg, padding: `${titleTextBgPaddingV ?? 2}px ${titleTextBgPaddingH ?? 10}px`, borderRadius: 4 }
+                              : {}),
+                          }}>
+                            {row.title}
+                          </div>
+                        )}
+                        {titlePosition !== 'stat' && (row.showDescription ?? showDescription) && row.description && (
+                          <div style={{
+                            fontSize: (isVertical ? 32 : 20) * typo.descriptionFontScale,
+                            color: typo.descriptionColor,
+                            lineHeight: 1.5,
+                            fontFamily: fontFamilyStr,
+                            ...(descTextBg ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 2}px ${descTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                          }}>
+                            {row.description}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <div style={{ flex: 1, overflow: 'hidden', background: (row.infoBg ?? cardInfoBg) ?? '#0a0a0a' }}>
                       <Img
                         src={row.imageUrl}
-                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     </div>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  // Inline layout (default) — title band + image area are independent sections
+                  <div style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    borderRight: hasDivider ? '1px solid rgba(255,255,255,0.06)' : 'none',
+                    opacity: infoOpacity,
+                  }}>
+                    {/* ── Title band ── */}
+                    {titlePosition !== 'stat' && (row.showTitle ?? showTitle) && (
+                      <div style={{
+                        flexShrink: 0,
+                        minHeight: minInfoHeight > 0 ? minInfoHeight : undefined,
+                        background: titleSectionBg ?? '#ffffff',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingTop: isVertical ? Math.round(28 * infoPaddingScale) : Math.round(16 * infoPaddingScale),
+                        paddingBottom: isVertical ? Math.round(28 * infoPaddingScale) : Math.round(16 * infoPaddingScale),
+                        paddingLeft: 0,
+                        paddingRight: 0,
+                      }}>
+                        <div style={{
+                          fontSize: (isVertical ? 72 : 52) * typo.titleFontScale,
+                          fontWeight: 800,
+                          color: titleSectionBg ? typo.titleColor : '#111111',
+                          lineHeight: 1.15,
+                          fontFamily: fontFamilyStr,
+                          textAlign: 'center',
+                          width: '100%',
+                          boxSizing: 'border-box' as const,
+                          ...(titleTextBg
+                            ? { background: titleTextBg, padding: `${titleTextBgPaddingV ?? 4}px ${titleTextBgPaddingH ?? 16}px`, borderRadius: 6 }
+                            : {}),
+                        }}>
+                          {row.title}
+                        </div>
+                      </div>
+                    )}
+                    {/* ── Description band — expands to fill when no image ── */}
+                    {titlePosition !== 'stat' && (row.showDescription ?? showDescription) && row.description && (
+                      <div style={{
+                        flexShrink: 0,
+                        background: descSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
+                        display: 'flex',
+                        alignItems: row.imageUrl ? 'center' : 'flex-start',
+                        justifyContent: 'center',
+                        paddingTop: isVertical ? Math.round(24 * descPaddingScale) : Math.round(14 * descPaddingScale),
+                        paddingBottom: isVertical ? Math.round(24 * descPaddingScale) : Math.round(14 * descPaddingScale),
+                        paddingLeft: 0,
+                        paddingRight: 0,
+                        minHeight: minDescHeight > 0 ? minDescHeight : Math.round(((isVertical ? 38 : 24) * typo.descriptionFontScale * 1.6 * 2) + ((isVertical ? 24 : 14) * descPaddingScale * 2)),
+                      }}>
+                        <div style={{
+                          fontSize: (isVertical ? 38 : 24) * typo.descriptionFontScale,
+                          color: typo.descriptionColor,
+                          lineHeight: 1.6,
+                          fontFamily: fontFamilyStr,
+                          textAlign: 'center',
+                          width: '100%',
+                          boxSizing: 'border-box' as const,
+                          ...(descTextBg
+                            ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 4}px ${descTextBgPaddingH ?? 16}px`, borderRadius: 6 }
+                            : {}),
+                        }}>
+                          {row.description}
+                        </div>
+                      </div>
+                    )}
+                    {/* ── Image area — only when image present ── */}
+                    {row.imageUrl && (
+                      <div style={{
+                        flex: 1,
+                        background: (row.infoBg ?? cardInfoBg) ?? '#0a0a0a',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                      }}>
+                        <Img
+                          src={row.imageUrl}
+                          style={{ width: `${(row.imageScale ?? 1.0) * 100}%`, height: `${(row.imageScale ?? 1.0) * 100}%`, objectFit: 'contain' }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )
@@ -849,8 +1179,9 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const anim: AnimationConfig = { ...DEFAULT_ANIMATION, ...(props.animation ?? {}) }
   const animSpeed = anim.animSpeed ?? 1.0
   const showIntro = anim.showIntro ?? false
+  const scrollSpeed = Math.max(0.1, anim.scrollSpeed ?? 1.0)
 
-  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro)
+  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro, anim.sequential ?? true, scrollSpeed)
   const targetFrames = props.durationSecs && props.durationSecs > 0
     ? Math.round(props.durationSecs * 30)
     : naturalFrames
@@ -863,6 +1194,9 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
       : Math.max(1, Math.round(DEFAULT_TIMING.countUpDuration * animSpeed)),
     slideDuration: Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed)),
     fillStagger: Math.max(1, anim.staggerFrames),
+    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration / scrollSpeed)),
+    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill / scrollSpeed)),
+    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / scrollSpeed)),
   }
   const timing = targetFrames === naturalFrames
     ? baseTiming
@@ -901,6 +1235,24 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         cardPaddingRight={props.cardPaddingRight ?? 0}
         cardPaddingBottom={props.cardPaddingBottom ?? 0}
         cardPaddingLeft={props.cardPaddingLeft ?? 0}
+        imageMode={props.imageMode ?? 'inline'}
+        showStat={props.showStat ?? true}
+        showSublabel={props.showSublabel ?? true}
+        showTitle={props.showTitle ?? true}
+        showDescription={props.showDescription ?? true}
+        titlePosition={props.titlePosition ?? 'info'}
+        infoPaddingScale={props.infoPaddingScale ?? 1.0}
+        minInfoHeight={props.minInfoHeight ?? 0}
+        descPaddingScale={props.descPaddingScale ?? 1.0}
+        minDescHeight={props.minDescHeight ?? 0}
+        titleSectionBg={props.titleSectionBg}
+        descSectionBg={props.descSectionBg}
+        titleTextBg={props.titleTextBg}
+        descTextBg={props.descTextBg}
+        titleTextBgPaddingV={props.titleTextBgPaddingV}
+        titleTextBgPaddingH={props.titleTextBgPaddingH}
+        descTextBgPaddingV={props.descTextBgPaddingV}
+        descTextBgPaddingH={props.descTextBgPaddingH}
       />
       {showIntro && timing.introFrames > 0 && (
         <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />
