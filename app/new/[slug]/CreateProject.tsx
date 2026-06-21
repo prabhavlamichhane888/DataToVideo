@@ -1312,7 +1312,7 @@ export function CreateProject({ template }: Props) {
                         </div>
                       </div>
                       {/* Title section */}
-                      {form.titlePosition === 'info' && (
+                      {form.titlePosition === 'info' && form.showTitle && (
                         <div>
                           <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Title section</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1336,7 +1336,7 @@ export function CreateProject({ template }: Props) {
                         </div>
                       )}
                       {/* Description section */}
-                      {form.titlePosition === 'info' && (
+                      {form.titlePosition === 'info' && form.showDescription && (
                         <div>
                           <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '10px' }}>Description section</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1428,7 +1428,7 @@ export function CreateProject({ template }: Props) {
                     <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Aspect Ratio</div>
                     <div style={{ display: 'flex' }}>
                       {([{ id: '16:9' as const, label: '16:9', sub: 'YouTube' }, { id: '9:16' as const, label: '9:16', sub: 'Shorts' }]).map(r => (
-                        <button key={r.id} onClick={() => setForm(f => ({ ...f, aspectRatio: r.id }))} className={`seg-btn${form.aspectRatio === r.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
+                        <button key={r.id} onClick={() => { setForm(f => ({ ...f, aspectRatio: r.id })); setCanvasH(null); setCanvasZoom(1); }} className={`seg-btn${form.aspectRatio === r.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 700, color: 'inherit' }}>{r.label}</span>
                           <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{r.sub}</span>
                         </button>
@@ -1734,7 +1734,7 @@ export function CreateProject({ template }: Props) {
             {/* ── CANVAS ── aspect-ratio locked by default, resizable via drag handle */}
             <div
               ref={canvasContainerRef}
-              style={{ position: 'relative', width: '100%', ...(canvasH !== null ? { height: `${canvasH}px` } : { aspectRatio: isVertical ? '9/16' : '16/9' }), flexShrink: 0, overflow: 'hidden' }}
+              style={{ position: 'relative', width: '100%', ...(canvasH !== null ? { height: `${canvasH}px`, flexShrink: 0 } : isVertical ? { flex: 1, minHeight: 0 } : { aspectRatio: '16/9', flexShrink: 0 }), overflow: 'hidden' }}
             >
               {/* Scrollable viewport — pans when canvasZoom > 1 */}
               <div className="canvas-zoom-viewport" style={{ position: 'absolute', inset: 0, overflow: canvasZoom > 1 ? 'auto' : 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
