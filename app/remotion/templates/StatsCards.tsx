@@ -8,6 +8,7 @@ import {
   spring,
   useVideoConfig,
   Audio,
+  Sequence,
   staticFile,
 } from 'remotion'
 import { getTheme } from '../../lib/themes'
@@ -31,6 +32,25 @@ type StatsCardRow = {
   showSublabel?: boolean
   showTitle?: boolean
   showDescription?: boolean
+  cardSize?: number
+  shapeAreaScale?: number
+  cardPaddingTop?: number
+  cardPaddingRight?: number
+  cardPaddingBottom?: number
+  cardPaddingLeft?: number
+  shapeScale?: number
+  titleSectionBg?: string
+  infoPaddingScale?: number
+  minInfoHeight?: number
+  descSectionBg?: string
+  descPaddingScale?: number
+  minDescHeight?: number
+  titleTextBg?: string
+  titleTextBgPaddingV?: number
+  titleTextBgPaddingH?: number
+  descTextBg?: string
+  descTextBgPaddingV?: number
+  descTextBgPaddingH?: number
 }
 
 export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | 'star'
@@ -135,6 +155,12 @@ export type StatsCardsProps = {
   aspectRatio: string
   musicUrl?: string
   musicVolume?: number
+  voiceoverUrl?: string
+  voiceoverVolume?: number
+  musicStartSec?: number
+  musicEndSec?: number
+  voiceoverStartSec?: number
+  voiceoverEndSec?: number
   cardShape?: CardShape
   cardSize?: number
   shapeAreaScale?: number
@@ -902,8 +928,27 @@ function StatsCardsContent({
 
           const hasDivider = !isVertical && i < numCards - 1
 
+          const rowHasLayoutOverride = row.cardSize !== undefined || row.shapeAreaScale !== undefined
+          const rowLayout = rowHasLayoutOverride
+            ? getLayout(isVertical, row.cardSize ?? cardSize, row.shapeAreaScale ?? shapeAreaScale)
+            : { hexSection, hexSize }
+
+          const rowShapeScale = row.shapeScale ?? shapeScale
+          const rowTitleSectionBg = row.titleSectionBg ?? titleSectionBg
+          const rowInfoPaddingScale = row.infoPaddingScale ?? infoPaddingScale
+          const rowMinInfoHeight = row.minInfoHeight ?? minInfoHeight
+          const rowDescSectionBg = row.descSectionBg ?? descSectionBg
+          const rowDescPaddingScale = row.descPaddingScale ?? descPaddingScale
+          const rowMinDescHeight = row.minDescHeight ?? minDescHeight
+          const rowTitleTextBg = row.titleTextBg ?? titleTextBg
+          const rowTitleTextBgPaddingV = row.titleTextBgPaddingV ?? titleTextBgPaddingV
+          const rowTitleTextBgPaddingH = row.titleTextBgPaddingH ?? titleTextBgPaddingH
+          const rowDescTextBg = row.descTextBg ?? descTextBg
+          const rowDescTextBgPaddingV = row.descTextBgPaddingV ?? descTextBgPaddingV
+          const rowDescTextBgPaddingH = row.descTextBgPaddingH ?? descTextBgPaddingH
+
           return (
-            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: cardPaddingTop, paddingRight: cardPaddingRight, paddingBottom: cardPaddingBottom, paddingLeft: cardPaddingLeft }}>
+            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: row.cardPaddingTop ?? cardPaddingTop, paddingRight: row.cardPaddingRight ?? cardPaddingRight, paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom, paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft }}>
               <div style={{
                 width: '100%',
                 height: '100%',
@@ -914,7 +959,7 @@ function StatsCardsContent({
               }}>
                 {/* Stat shape section */}
                 <div style={{
-                  height: hexSection,
+                  height: rowLayout.hexSection,
                   flexShrink: 0,
                   background: (row.statBg ?? cardStatBg) ? (row.statBg ?? cardStatBg) : 'linear-gradient(180deg, #141414 0%, #080808 100%)',
                   display: 'flex',
@@ -934,12 +979,12 @@ function StatsCardsContent({
                     <HexStat
                       stat={displayStat}
                       sublabel={row.sublabel}
-                      size={hexSize}
+                      size={rowLayout.hexSize}
                       scale={hexScale}
                       accentColor={row.accentColor ?? accentColor}
                       gradId={`hg-${i}`}
                       shape={row.shape ?? cardShape}
-                      shapeScale={shapeScale}
+                      shapeScale={rowShapeScale}
                       typo={typo}
                       shapeAnim={anim.shapeAnim ?? 'none'}
                       idleStartFrame={enterFrame + timing.slideDuration}
@@ -953,18 +998,18 @@ function StatsCardsContent({
                     <div style={{
                       width: '100%',
                       flexShrink: 0,
-                      background: titleSectionBg ?? '#ffffff',
+                      background: rowTitleSectionBg ?? '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      paddingTop: isVertical ? Math.round(20 * infoPaddingScale) : Math.round(12 * infoPaddingScale),
-                      paddingBottom: isVertical ? Math.round(20 * infoPaddingScale) : Math.round(12 * infoPaddingScale),
+                      paddingTop: isVertical ? Math.round(20 * rowInfoPaddingScale) : Math.round(12 * rowInfoPaddingScale),
+                      paddingBottom: isVertical ? Math.round(20 * rowInfoPaddingScale) : Math.round(12 * rowInfoPaddingScale),
                       opacity: infoOpacity,
                     }}>
                       <div style={{
                         fontSize: (isVertical ? 56 : 36) * typo.titleFontScale,
                         fontWeight: 800,
-                        color: titleSectionBg ? typo.titleColor : '#111111',
+                        color: rowTitleSectionBg ? typo.titleColor : '#111111',
                         lineHeight: 1.2,
                         fontFamily: fontFamilyStr,
                         width: '100%',
@@ -973,7 +1018,7 @@ function StatsCardsContent({
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        ...(titleTextBg ? { background: titleTextBg, padding: `${titleTextBgPaddingV ?? 2}px ${titleTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                        ...(rowTitleTextBg ? { background: rowTitleTextBg, padding: `${rowTitleTextBgPaddingV ?? 2}px ${rowTitleTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
                       }}>
                         {row.title}
                       </div>
@@ -983,13 +1028,13 @@ function StatsCardsContent({
                     <div style={{
                       width: '100%',
                       flexShrink: 0,
-                      background: descSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
+                      background: rowDescSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      paddingTop: isVertical ? Math.round(16 * descPaddingScale) : Math.round(10 * descPaddingScale),
-                      paddingBottom: isVertical ? Math.round(16 * descPaddingScale) : Math.round(10 * descPaddingScale),
-                      minHeight: minDescHeight > 0 ? minDescHeight : undefined,
+                      paddingTop: isVertical ? Math.round(16 * rowDescPaddingScale) : Math.round(10 * rowDescPaddingScale),
+                      paddingBottom: isVertical ? Math.round(16 * rowDescPaddingScale) : Math.round(10 * rowDescPaddingScale),
+                      minHeight: rowMinDescHeight > 0 ? rowMinDescHeight : undefined,
                       opacity: infoOpacity,
                     }}>
                       <div style={{
@@ -1000,7 +1045,7 @@ function StatsCardsContent({
                         width: '100%',
                         boxSizing: 'border-box' as const,
                         textAlign: 'center',
-                        ...(descTextBg ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 2}px ${descTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                        ...(rowDescTextBg ? { background: rowDescTextBg, padding: `${rowDescTextBgPaddingV ?? 2}px ${rowDescTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
                       }}>
                         {row.description}
                       </div>
@@ -1021,7 +1066,7 @@ function StatsCardsContent({
                   // Fill layout: compact title band + image fills remaining space
                   <div style={{
                     flex: 1,
-                    minHeight: minInfoHeight > 0 ? minInfoHeight : undefined,
+                    minHeight: rowMinInfoHeight > 0 ? rowMinInfoHeight : undefined,
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
@@ -1031,7 +1076,7 @@ function StatsCardsContent({
                     {((row.showTitle ?? showTitle) || (row.showDescription ?? showDescription)) && (
                       <div style={{
                         background: (row.infoBg ?? cardInfoBg) ? (row.infoBg ?? cardInfoBg) : 'linear-gradient(180deg, #111111 0%, #0a0a0a 100%)',
-                        padding: isVertical ? `${Math.round(24 * infoPaddingScale)}px 0` : `${Math.round(14 * infoPaddingScale)}px 0`,
+                        padding: isVertical ? `${Math.round(24 * rowInfoPaddingScale)}px 0` : `${Math.round(14 * rowInfoPaddingScale)}px 0`,
                         flexShrink: 0,
                         display: 'flex',
                         flexDirection: 'column',
@@ -1044,8 +1089,8 @@ function StatsCardsContent({
                             color: typo.titleColor,
                             lineHeight: 1.15,
                             fontFamily: fontFamilyStr,
-                            ...(titleTextBg
-                              ? { width: '100%', boxSizing: 'border-box' as const, background: titleTextBg, padding: `${titleTextBgPaddingV ?? 2}px ${titleTextBgPaddingH ?? 10}px`, borderRadius: 4 }
+                            ...(rowTitleTextBg
+                              ? { width: '100%', boxSizing: 'border-box' as const, background: rowTitleTextBg, padding: `${rowTitleTextBgPaddingV ?? 2}px ${rowTitleTextBgPaddingH ?? 10}px`, borderRadius: 4 }
                               : {}),
                           }}>
                             {row.title}
@@ -1057,7 +1102,7 @@ function StatsCardsContent({
                             color: typo.descriptionColor,
                             lineHeight: 1.5,
                             fontFamily: fontFamilyStr,
-                            ...(descTextBg ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 2}px ${descTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
+                            ...(rowDescTextBg ? { background: rowDescTextBg, padding: `${rowDescTextBgPaddingV ?? 2}px ${rowDescTextBgPaddingH ?? 10}px`, borderRadius: 4 } : {}),
                           }}>
                             {row.description}
                           </div>
@@ -1085,28 +1130,28 @@ function StatsCardsContent({
                     {titlePosition !== 'stat' && (row.showTitle ?? showTitle) && (
                       <div style={{
                         flexShrink: 0,
-                        minHeight: minInfoHeight > 0 ? minInfoHeight : undefined,
-                        background: titleSectionBg ?? '#ffffff',
+                        minHeight: rowMinInfoHeight > 0 ? rowMinInfoHeight : undefined,
+                        background: rowTitleSectionBg ?? '#ffffff',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        paddingTop: isVertical ? Math.round(28 * infoPaddingScale) : Math.round(16 * infoPaddingScale),
-                        paddingBottom: isVertical ? Math.round(28 * infoPaddingScale) : Math.round(16 * infoPaddingScale),
+                        paddingTop: isVertical ? Math.round(28 * rowInfoPaddingScale) : Math.round(16 * rowInfoPaddingScale),
+                        paddingBottom: isVertical ? Math.round(28 * rowInfoPaddingScale) : Math.round(16 * rowInfoPaddingScale),
                         paddingLeft: 0,
                         paddingRight: 0,
                       }}>
                         <div style={{
                           fontSize: (isVertical ? 72 : 52) * typo.titleFontScale,
                           fontWeight: 800,
-                          color: titleSectionBg ? typo.titleColor : '#111111',
+                          color: rowTitleSectionBg ? typo.titleColor : '#111111',
                           lineHeight: 1.15,
                           fontFamily: fontFamilyStr,
                           textAlign: 'center',
                           width: '100%',
                           boxSizing: 'border-box' as const,
-                          ...(titleTextBg
-                            ? { background: titleTextBg, padding: `${titleTextBgPaddingV ?? 4}px ${titleTextBgPaddingH ?? 16}px`, borderRadius: 6 }
+                          ...(rowTitleTextBg
+                            ? { background: rowTitleTextBg, padding: `${rowTitleTextBgPaddingV ?? 4}px ${rowTitleTextBgPaddingH ?? 16}px`, borderRadius: 6 }
                             : {}),
                         }}>
                           {row.title}
@@ -1117,15 +1162,15 @@ function StatsCardsContent({
                     {titlePosition !== 'stat' && (row.showDescription ?? showDescription) && row.description && (
                       <div style={{
                         flexShrink: 0,
-                        background: descSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
+                        background: rowDescSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
                         display: 'flex',
                         alignItems: row.imageUrl ? 'center' : 'flex-start',
                         justifyContent: 'center',
-                        paddingTop: isVertical ? Math.round(24 * descPaddingScale) : Math.round(14 * descPaddingScale),
-                        paddingBottom: isVertical ? Math.round(24 * descPaddingScale) : Math.round(14 * descPaddingScale),
+                        paddingTop: isVertical ? Math.round(24 * rowDescPaddingScale) : Math.round(14 * rowDescPaddingScale),
+                        paddingBottom: isVertical ? Math.round(24 * rowDescPaddingScale) : Math.round(14 * rowDescPaddingScale),
                         paddingLeft: 0,
                         paddingRight: 0,
-                        minHeight: minDescHeight > 0 ? minDescHeight : Math.round(((isVertical ? 38 : 24) * typo.descriptionFontScale * 1.6 * 2) + ((isVertical ? 24 : 14) * descPaddingScale * 2)),
+                        minHeight: rowMinDescHeight > 0 ? rowMinDescHeight : Math.round(((isVertical ? 38 : 24) * typo.descriptionFontScale * 1.6 * 2) + ((isVertical ? 24 : 14) * rowDescPaddingScale * 2)),
                       }}>
                         <div style={{
                           fontSize: (isVertical ? 38 : 24) * typo.descriptionFontScale,
@@ -1135,8 +1180,8 @@ function StatsCardsContent({
                           textAlign: 'center',
                           width: '100%',
                           boxSizing: 'border-box' as const,
-                          ...(descTextBg
-                            ? { background: descTextBg, padding: `${descTextBgPaddingV ?? 4}px ${descTextBgPaddingH ?? 16}px`, borderRadius: 6 }
+                          ...(rowDescTextBg
+                            ? { background: rowDescTextBg, padding: `${rowDescTextBgPaddingV ?? 4}px ${rowDescTextBgPaddingH ?? 16}px`, borderRadius: 6 }
                             : {}),
                         }}>
                           {row.description}
@@ -1202,14 +1247,30 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
     ? baseTiming
     : scaleTimingFrom(baseTiming, targetFrames / naturalFrames, showIntro)
 
+  const { fps, durationInFrames } = useVideoConfig()
+  const musicStartFrame = props.musicStartSec != null ? Math.round(props.musicStartSec * fps) : 0
+  const musicEndFrame = props.musicEndSec != null ? Math.round(props.musicEndSec * fps) : durationInFrames
+  const voStartFrame = props.voiceoverStartSec != null ? Math.round(props.voiceoverStartSec * fps) : 0
+  const voEndFrame = props.voiceoverEndSec != null ? Math.round(props.voiceoverEndSec * fps) : durationInFrames
+
   return (
     <>
       {props.musicUrl && (
-        <Audio
-          src={props.musicUrl.startsWith('/') ? staticFile(props.musicUrl) : props.musicUrl}
-          volume={props.musicVolume ?? 0.5}
-          loop
-        />
+        <Sequence from={musicStartFrame} durationInFrames={Math.max(1, musicEndFrame - musicStartFrame)}>
+          <Audio
+            src={props.musicUrl.startsWith('/') ? staticFile(props.musicUrl) : props.musicUrl}
+            volume={props.musicVolume ?? 0.5}
+            loop
+          />
+        </Sequence>
+      )}
+      {props.voiceoverUrl && (
+        <Sequence from={voStartFrame} durationInFrames={Math.max(1, voEndFrame - voStartFrame)}>
+          <Audio
+            src={props.voiceoverUrl.startsWith('/') ? staticFile(props.voiceoverUrl) : props.voiceoverUrl}
+            volume={props.voiceoverVolume ?? 1.0}
+          />
+        </Sequence>
       )}
       <StatsCardsContent
         rows={props.rows}

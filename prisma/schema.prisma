@@ -73,8 +73,14 @@ model Project {
   sheetData   Json?
   status      ProjectStatus @default(DRAFT)
   videoUrl    String?
-  musicUrl    String?
-  musicVolume Float         @default(0.5)
+  musicUrl        String?
+  musicVolume     Float         @default(0.5)
+  voiceoverUrl      String?
+  voiceoverVolume   Float         @default(1.0)
+  musicStartSec     Float?
+  musicEndSec       Float?
+  voiceoverStartSec Float?
+  voiceoverEndSec   Float?
   cardShape      String        @default("hex")
   cardSize       Float         @default(1.0)
   shapeAreaScale Float         @default(1.0)

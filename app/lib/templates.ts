@@ -9,6 +9,7 @@ export const TEMPLATES = [
     accentColor: '#e74c3c',
     rowCap: 12,
     defaultMusicUrl: '/music/stats-cards.mp3',
+    defaultVoiceoverUrl: '/voiceover/stats-cards.mp3',
     defaultRows: [
       { stat: '99.9%',    sublabel: 'OF PEOPLE',    title: 'Ultra Rare',    description: 'Only a tiny fraction of the population shares this trait.',              imageUrl: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f48e.svg',    imageScale: 0.85 },
       { stat: '1 in 100', sublabel: 'WORLDWIDE',    title: 'Very Rare',     description: 'A rare characteristic found in very few individuals.',                  imageUrl: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f984.svg',    imageScale: 0.85 },

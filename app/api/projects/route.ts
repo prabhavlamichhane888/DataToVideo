@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, cardShape, cardSize, shapeAreaScale, shapeScale, durationSecs, typography, backgroundColor, backgroundImage, animation, cardStatBg, cardInfoBg, shapeShadow, shadowSize, cardPaddingTop, cardPaddingRight, cardPaddingBottom, cardPaddingLeft, imageMode, showStat, showSublabel, showTitle, showDescription, titlePosition, infoPaddingScale, minInfoHeight, titleSectionBg, titleTextBg, descTextBg, titleTextBgPaddingV, titleTextBgPaddingH, shapeXOffset, shapeYOffset } = await req.json()
+  const { templateId, title, theme, aspectRatio, quality, sheetData, musicUrl, musicVolume, voiceoverUrl, voiceoverVolume, musicStartSec, musicEndSec, voiceoverStartSec, voiceoverEndSec, cardShape, cardSize, shapeAreaScale, shapeScale, durationSecs, typography, backgroundColor, backgroundImage, animation, cardStatBg, cardInfoBg, shapeShadow, shadowSize, cardPaddingTop, cardPaddingRight, cardPaddingBottom, cardPaddingLeft, imageMode, showStat, showSublabel, showTitle, showDescription, titlePosition, infoPaddingScale, minInfoHeight, titleSectionBg, titleTextBg, descTextBg, titleTextBgPaddingV, titleTextBgPaddingH, shapeXOffset, shapeYOffset } = await req.json()
 
   console.log('[POST /api/projects] sheetData received:', Array.isArray(sheetData) ? sheetData.length : 'not array', sheetData)
 
@@ -29,6 +29,12 @@ export async function POST(req: NextRequest) {
       sheetData,
       musicUrl: musicUrl ?? null,
       musicVolume: typeof musicVolume === 'number' ? musicVolume : 0.5,
+      voiceoverUrl: voiceoverUrl ?? null,
+      voiceoverVolume: typeof voiceoverVolume === 'number' ? voiceoverVolume : 1.0,
+      musicStartSec: typeof musicStartSec === 'number' ? musicStartSec : null,
+      musicEndSec: typeof musicEndSec === 'number' ? musicEndSec : null,
+      voiceoverStartSec: typeof voiceoverStartSec === 'number' ? voiceoverStartSec : null,
+      voiceoverEndSec: typeof voiceoverEndSec === 'number' ? voiceoverEndSec : null,
       cardShape: typeof cardShape === 'string' ? cardShape : 'hex',
       cardSize: typeof cardSize === 'number' ? cardSize : 1.0,
       shapeAreaScale: typeof shapeAreaScale === 'number' ? shapeAreaScale : 1.0,
