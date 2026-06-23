@@ -18,6 +18,12 @@ export const metadata: Metadata = {
     "Turn spreadsheet data into professionally animated infographic videos. No editing software required.",
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{

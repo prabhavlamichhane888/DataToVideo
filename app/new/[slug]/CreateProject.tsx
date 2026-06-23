@@ -150,6 +150,7 @@ interface FormState {
   titleTextBgPaddingH: number
   descTextBgPaddingV: number
   descTextBgPaddingH: number
+  layoutMode: 'default' | 'vertical-stack' | 'portrait-stack'
 }
 
 type EditableRow = {
@@ -283,6 +284,7 @@ export function CreateProject({ template }: Props) {
     titleTextBgPaddingH: 16,
     descTextBgPaddingV: 4,
     descTextBgPaddingH: 16,
+    layoutMode: 'default' as const,
   })
 
   const defaultRows: EditableRow[] = 'defaultRows' in template
@@ -331,6 +333,7 @@ export function CreateProject({ template }: Props) {
   const [timelineDragging, setTimelineDragging] = useState(false)
   const [panelWidth, setPanelWidth] = useState(340)
   const [panelResizing, setPanelResizing] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const [showVideoInfo, setShowVideoInfo] = useState(true)
   const [canvasH, setCanvasH] = useState<number | null>(null)
   const [canvasResizing, setCanvasResizing] = useState(false)
@@ -428,6 +431,13 @@ export function CreateProject({ template }: Props) {
   }, [handleExcelUpload])
 
   useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+
+  useEffect(() => {
     if (isFirstRowsRenderRef.current) { isFirstRowsRenderRef.current = false; prevRowsRef.current = editableRows; return }
     if (skipHistoryRef.current) { skipHistoryRef.current = false; prevRowsRef.current = editableRows; return }
     setRowsHistory(h => [...h, prevRowsRef.current].slice(-50))
@@ -509,9 +519,9 @@ export function CreateProject({ template }: Props) {
   const numScrolls = Math.max(0, previewRows.length - scrollPageSize)
   const compW = isVertical ? 1080 : 1920
   const compH = isVertical ? 1920 : 1080
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed)
-  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed)
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
+  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
 
   const seekToMouseX = useCallback((clientX: number) => {
     const rect = timelineRef.current?.getBoundingClientRect()
@@ -670,7 +680,7 @@ export function CreateProject({ template }: Props) {
         : null
       const createRes = await fetch('/api/projects', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: resolvedVoiceoverUrl ?? undefined, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec, musicEndSec: form.musicEndSec, voiceoverStartSec: form.voiceoverStartSec, voiceoverEndSec: form.voiceoverEndSec, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage?.startsWith('blob:') ? null : form.backgroundImage, animation: previewAnimation, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH }),
+        body: JSON.stringify({ templateId: template.slug, title: form.title.trim(), theme: form.theme, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, quality: form.quality, sheetData, musicUrl: resolvedMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: resolvedVoiceoverUrl ?? undefined, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec, musicEndSec: form.musicEndSec, voiceoverStartSec: form.voiceoverStartSec, voiceoverEndSec: form.voiceoverEndSec, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage?.startsWith('blob:') ? null : form.backgroundImage, animation: previewAnimation, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH }),
       })
       if (!createRes.ok) {
         const body = await createRes.json().catch(() => ({}))
@@ -839,13 +849,15 @@ export function CreateProject({ template }: Props) {
             <span style={{ fontSize: '11px', color: '#999' }}>{template.name}</span>
           </div>
 
-          <input
-            type="text"
-            className="title-input"
-            placeholder="Untitled video…"
-            value={form.title}
-            onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-          />
+          {!isMobile && (
+            <input
+              type="text"
+              className="title-input"
+              placeholder="Untitled video…"
+              value={form.title}
+              onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+            />
+          )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <button
@@ -898,9 +910,22 @@ export function CreateProject({ template }: Props) {
             ))}
           </div>
 
+          {/* ── MOBILE PANEL BACKDROP ── */}
+          {isMobile && activePanel && (
+            <div onClick={() => setActivePanel(null)} style={{ position: 'fixed', inset: 0, zIndex: 49, background: 'rgba(0,0,0,0.4)' }} />
+          )}
+
           {/* ── SLIDE PANEL ── */}
-          <div style={{ width: activePanel ? `${panelWidth}px` : '0px', flexShrink: 0, overflow: 'hidden', transition: panelResizing ? 'none' : 'width 0.18s cubic-bezier(0.4,0,0.2,1)', position: 'relative' }}>
-            <div className="ps" style={{ width: `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#fff', borderRight: '1px solid #EBEBEB', display: 'flex', flexDirection: 'column' }}>
+          <div style={isMobile ? {
+            position: 'fixed', top: '50px', left: '52px', right: 0, bottom: 0,
+            zIndex: 50, overflow: 'hidden',
+            transform: activePanel ? 'translateX(0)' : 'translateX(100%)',
+            transition: 'transform 0.2s cubic-bezier(0.4,0,0.2,1)',
+          } : {
+            width: activePanel ? `${panelWidth}px` : '0px', flexShrink: 0, overflow: 'hidden',
+            transition: panelResizing ? 'none' : 'width 0.18s cubic-bezier(0.4,0,0.2,1)', position: 'relative',
+          }}>
+            <div className="ps" style={{ width: isMobile ? '100%' : `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#fff', borderRight: '1px solid #EBEBEB', display: 'flex', flexDirection: 'column' }}>
 
               {/* Panel header */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid #EBEBEB', flexShrink: 0, background: '#F7F7F7' }}>
@@ -1575,6 +1600,23 @@ export function CreateProject({ template }: Props) {
                       ))}
                     </div>
                   </div>
+                  {form.aspectRatio === '9:16' && isStatsCards && (
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Card Layout</div>
+                      <div style={{ display: 'flex' }}>
+                        {([
+                          { id: 'default' as const, label: 'Full', sub: 'One per page' },
+                          { id: 'vertical-stack' as const, label: 'Stack', sub: 'Ranking style' },
+                          { id: 'portrait-stack' as const, label: 'Cards', sub: 'Info + image' },
+                        ]).map(m => (
+                          <button key={m.id} onClick={() => setForm(f => ({ ...f, layoutMode: m.id }))} className={`seg-btn${form.layoutMode === m.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 700, color: 'inherit' }}>{m.label}</span>
+                            <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{m.sub}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '9px', color: 'var(--dtv-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '12px' }}>Quality</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' }}>
@@ -1926,7 +1968,7 @@ export function CreateProject({ template }: Props) {
                 </div>
               )}
             </div>
-            {activePanel && (
+            {activePanel && !isMobile && (
               <div
                 onMouseDown={e => { e.preventDefault(); setPanelResizing(true) }}
                 onMouseEnter={e => { if (!panelResizing) e.currentTarget.style.background = `${ac}40` }}
@@ -1957,7 +1999,7 @@ export function CreateProject({ template }: Props) {
                       durationInFrames={Math.max(previewDuration, 1)}
                       fps={30}
                       style={{ width: '100%', height: '100%' }}
-                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH }}
+                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH }}
                       controls={false}
                       autoPlay={false}
                       loop
