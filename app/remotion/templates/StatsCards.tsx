@@ -342,12 +342,12 @@ const V_HEX_SECTION = 1000
 const V_HEX_SIZE = 480
 
 // Vertical-stack layout constants (9:16 ranking cards)
-const VS_CARD_H = 840
+const VS_CARD_H = 720
 const VS_CARD_GAP = 20
-const VS_HEADER_H = 120
+const VS_HEADER_H = 100
 const VS_STAT_W_PCT = 0.38
 const VS_PAGE_SIZE = 2
-const VS_PAD_TOP = 60
+const VS_PAD_TOP = 80
 
 // Portrait-stack layout constants (9:16 stacked info+image cards)
 const PS_CARD_H = 418
@@ -1242,8 +1242,11 @@ function StatsCardsContent({
 
 function vsStatFontSize(stat: string): number {
   const len = stat.replace(/\s/g, '').length
-  return len <= 3 ? 130 : len <= 5 ? 100 : len <= 7 ? 80 : 62
+  return len <= 3 ? 150 : len <= 5 ? 120 : len <= 7 ? 96 : 74
 }
+
+const VS_INNER_PAD = 16
+const VS_CARD_W = 1080 - 2 * 30
 
 function VerticalStackLayout({
   rows,
@@ -1254,9 +1257,14 @@ function VerticalStackLayout({
   backgroundColor,
   cardStatBg,
   cardInfoBg,
+  cardPaddingTop = 0,
+  cardPaddingRight = 0,
+  cardPaddingBottom = 0,
+  cardPaddingLeft = 0,
   showStat,
   showSublabel,
   showTitle,
+  showDescription,
 }: {
   rows: StatsCardRow[]
   accentColor: string
@@ -1266,20 +1274,24 @@ function VerticalStackLayout({
   backgroundColor?: string
   cardStatBg?: string
   cardInfoBg?: string
+  cardPaddingTop?: number
+  cardPaddingRight?: number
+  cardPaddingBottom?: number
+  cardPaddingLeft?: number
   showStat: boolean
   showSublabel: boolean
   showTitle: boolean
+  showDescription: boolean
 }) {
   const frame = useCurrentFrame()
   const fontFamilyStr = resolveFontFamily(typo)
-  const bgColor = backgroundColor ?? '#050505'
+  const bgColor = backgroundColor ?? '#3a3a3a'
   const allRows = rows.slice(0, 12)
   const numCards = allRows.length
   const sequential = anim.sequential ?? true
   const fe = fillEndFn(numCards, VS_PAGE_SIZE, timing, sequential)
   const numScrolls = Math.max(0, numCards - VS_PAGE_SIZE)
 
-  // Vertical scroll: slide strip up by (VS_CARD_H + VS_CARD_GAP) per scroll
   let stripY = VS_PAD_TOP
   for (let s = 0; s < numScrolls; s++) {
     const scrollStart = timing.introFrames + fe + timing.holdAfterFill + s * (timing.scrollDuration + timing.holdBetween)
@@ -1320,7 +1332,7 @@ function VerticalStackLayout({
             extrapolateRight: 'clamp',
             easing: Easing.out(Easing.cubic),
           })
-          const slideOffset = (1 - slideProgress) * -(VS_CARD_H + 100)
+          const slideOffset = (1 - slideProgress) * (VS_CARD_H + 60)
           const cardOpacity = interpolate(frame, [enterFrame, enterFrame + Math.min(6, timing.slideDuration)], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
@@ -1334,15 +1346,14 @@ function VerticalStackLayout({
             ? animateStat(frame, row.stat, enterFrame + timing.slideDuration, timing)
             : row.stat
 
-          const statBg = row.statBg ?? cardStatBg ?? rowAccent
-          const infoBg = row.infoBg ?? cardInfoBg ?? '#1a1a1a'
-          const bodyH = VS_CARD_H - VS_HEADER_H
-          const statW = Math.round(1080 * VS_STAT_W_PCT)
-
-          // Split sublabel into top/bottom words if it contains a space (e.g. "Net Worth")
-          const sublabelParts = (row.sublabel ?? '').trim().split(/\s+/)
-          const sublabelTop = sublabelParts[0] ?? ''
-          const sublabelBottom = sublabelParts.slice(1).join(' ')
+          const rowPadL = row.cardPaddingLeft ?? cardPaddingLeft ?? VS_INNER_PAD
+          const rowPadR = row.cardPaddingRight ?? cardPaddingRight ?? VS_INNER_PAD
+          const rowPadT = row.cardPaddingTop ?? cardPaddingTop ?? VS_INNER_PAD
+          const rowPadB = row.cardPaddingBottom ?? cardPaddingBottom ?? VS_INNER_PAD
+          const innerW = VS_CARD_W - rowPadL - rowPadR
+          const leftW = Math.round(innerW * 0.555)
+          const rightW = innerW - leftW - 14
+          const innerH = VS_CARD_H - rowPadT - rowPadB
 
           return (
             <div
@@ -1351,118 +1362,118 @@ function VerticalStackLayout({
                 position: 'absolute',
                 top: i * (VS_CARD_H + VS_CARD_GAP),
                 left: 30,
-                width: 1020,
+                width: VS_CARD_W,
                 height: VS_CARD_H,
                 transform: `translateY(${slideOffset}px)`,
                 opacity: cardOpacity,
-                borderRadius: 20,
+                borderRadius: 28,
+                background: row.infoBg ?? cardInfoBg ?? '#484848',
                 overflow: 'hidden',
-                boxShadow: '0 8px 40px rgba(0,0,0,0.6)',
+                boxShadow: '0 10px 48px rgba(0,0,0,0.55)',
+                display: 'flex',
+                alignItems: 'center',
+                paddingTop: row.cardPaddingTop ?? cardPaddingTop ?? VS_INNER_PAD,
+                paddingRight: row.cardPaddingRight ?? cardPaddingRight ?? VS_INNER_PAD,
+                paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom ?? VS_INNER_PAD,
+                paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft ?? VS_INNER_PAD,
+                gap: 14,
+                boxSizing: 'border-box' as const,
               }}
             >
-              {/* Name header */}
-              {showTitle && (
-                <div style={{
-                  height: VS_HEADER_H,
-                  background: '#2a2a2a',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderBottom: `3px solid ${rowAccent}`,
-                }}>
+              {/* Left stat/content panel */}
+              <div style={{
+                width: leftW,
+                height: innerH,
+                flexShrink: 0,
+                background: row.statBg ?? cardStatBg ?? '#f2f2f2',
+                borderRadius: 18,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                padding: '0 44px',
+                boxSizing: 'border-box' as const,
+                opacity: infoOpacity,
+                overflow: 'hidden',
+              }}>
+                {showTitle && (
                   <div style={{
-                    fontSize: 50 * typo.titleFontScale,
-                    fontWeight: 800,
+                    fontSize: 76 * typo.titleFontScale,
+                    fontWeight: 900,
                     color: typo.titleColor,
-                    lineHeight: 1.15,
+                    lineHeight: 1.1,
+                    letterSpacing: '-0.02em',
                     fontFamily: fontFamilyStr,
-                    textAlign: 'center',
-                    padding: '0 36px',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    width: '100%',
-                    boxSizing: 'border-box' as const,
                   }}>
                     {row.title}
                   </div>
-                </div>
-              )}
+                )}
+                {showDescription && row.description && (
+                  <div style={{
+                    fontSize: 38 * typo.descriptionFontScale,
+                    fontWeight: 500,
+                    color: typo.descriptionColor,
+                    lineHeight: 1.3,
+                    fontFamily: fontFamilyStr,
+                    marginTop: 8,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}>
+                    {row.description}
+                  </div>
+                )}
+                {showStat && (
+                  <div style={{
+                    fontSize: vsStatFontSize(row.stat) * typo.statFontScale,
+                    fontWeight: 900,
+                    color: typo.statColor !== '#ffffff' ? typo.statColor : rowAccent,
+                    lineHeight: 1.05,
+                    letterSpacing: '-0.03em',
+                    fontFamily: fontFamilyStr,
+                    marginTop: 22,
+                  }}>
+                    {displayStat}
+                  </div>
+                )}
+                {showSublabel && row.sublabel && (
+                  <div style={{
+                    fontSize: 36 * typo.sublabelFontScale,
+                    fontWeight: 600,
+                    color: typo.sublabelColor,
+                    lineHeight: 1.2,
+                    fontFamily: fontFamilyStr,
+                    marginTop: 6,
+                    letterSpacing: '0.01em',
+                  }}>
+                    {row.sublabel}
+                  </div>
+                )}
+              </div>
 
-              {/* Card body */}
-              <div style={{ height: bodyH, display: 'flex', opacity: infoOpacity }}>
-                {/* Stat section (left) */}
-                <div style={{
-                  width: statW,
-                  flexShrink: 0,
-                  background: statBg,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 10,
-                  padding: '20px 12px',
-                  boxSizing: 'border-box' as const,
-                }}>
-                  {showSublabel && sublabelTop && (
-                    <div style={{
-                      fontSize: 38 * typo.sublabelFontScale,
-                      fontWeight: 700,
-                      color: typo.sublabelColor,
-                      textAlign: 'center',
-                      lineHeight: 1.1,
-                      fontFamily: fontFamilyStr,
-                      letterSpacing: '0.02em',
-                    }}>
-                      {sublabelTop}
-                    </div>
-                  )}
-                  {showStat && (
-                    <div style={{
-                      fontSize: vsStatFontSize(row.stat) * typo.statFontScale,
-                      fontWeight: 900,
-                      color: typo.statColor,
-                      textAlign: 'center',
-                      lineHeight: 1.0,
-                      letterSpacing: '-0.02em',
-                      fontFamily: fontFamilyStr,
-                    }}>
-                      {displayStat}
-                    </div>
-                  )}
-                  {showSublabel && sublabelBottom && (
-                    <div style={{
-                      fontSize: 38 * typo.sublabelFontScale,
-                      fontWeight: 700,
-                      color: typo.sublabelColor,
-                      textAlign: 'center',
-                      lineHeight: 1.1,
-                      fontFamily: fontFamilyStr,
-                      letterSpacing: '0.02em',
-                    }}>
-                      {sublabelBottom}
-                    </div>
-                  )}
-                </div>
-
-                {/* Image section (right) */}
-                <div style={{
-                  flex: 1,
-                  background: infoBg,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                  {row.imageUrl ? (
-                    <Img
-                      src={row.imageUrl}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
-                    />
-                  ) : (
-                    <DefaultCardImage accentColor={rowAccent} size={240} />
-                  )}
-                </div>
+              {/* Right image panel */}
+              <div style={{
+                width: rightW,
+                height: innerH,
+                flexShrink: 0,
+                borderRadius: 18,
+                overflow: 'hidden',
+                background: row.infoBg ?? cardInfoBg ?? bgColor,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: infoOpacity,
+              }}>
+                {row.imageUrl ? (
+                  <Img
+                    src={row.imageUrl}
+                    style={{ width: `${(row.imageScale ?? 1.0) * 100}%`, height: `${(row.imageScale ?? 1.0) * 100}%`, objectFit: row.imageScale && row.imageScale < 1 ? 'contain' : 'cover' }}
+                  />
+                ) : (
+                  <DefaultCardImage accentColor={rowAccent} size={Math.min(rightW, innerH) * 0.6} />
+                )}
               </div>
             </div>
           )
@@ -1486,6 +1497,12 @@ function PortraitStackLayout({
   typo,
   anim,
   backgroundColor,
+  cardStatBg,
+  cardInfoBg,
+  cardPaddingTop = 0,
+  cardPaddingRight = 0,
+  cardPaddingBottom = 0,
+  cardPaddingLeft = 0,
   showStat,
   showSublabel,
   showTitle,
@@ -1497,6 +1514,12 @@ function PortraitStackLayout({
   typo: TypographyConfig
   anim: AnimationConfig
   backgroundColor?: string
+  cardStatBg?: string
+  cardInfoBg?: string
+  cardPaddingTop?: number
+  cardPaddingRight?: number
+  cardPaddingBottom?: number
+  cardPaddingLeft?: number
   showStat: boolean
   showSublabel: boolean
   showTitle: boolean
@@ -1533,10 +1556,6 @@ function PortraitStackLayout({
   }
 
   const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
-  const innerW = PS_CARD_W - 2 * PS_INNER_PAD
-  const leftW = Math.round(innerW * 0.555)
-  const rightW = innerW - leftW - 14
-  const innerH = PS_CARD_H - 2 * PS_INNER_PAD
 
   return (
     <AbsoluteFill style={{ background: bgColor, fontFamily: fontFamilyStr, overflow: 'hidden' }}>
@@ -1570,6 +1589,15 @@ function PortraitStackLayout({
             ? animateStat(frame, row.stat, enterFrame + timing.slideDuration, timing)
             : row.stat
 
+          const rowPadL = row.cardPaddingLeft ?? cardPaddingLeft ?? PS_INNER_PAD
+          const rowPadR = row.cardPaddingRight ?? cardPaddingRight ?? PS_INNER_PAD
+          const rowPadT = row.cardPaddingTop ?? cardPaddingTop ?? PS_INNER_PAD
+          const rowPadB = row.cardPaddingBottom ?? cardPaddingBottom ?? PS_INNER_PAD
+          const innerW = PS_CARD_W - rowPadL - rowPadR
+          const leftW = Math.round(innerW * 0.555)
+          const rightW = innerW - leftW - 14
+          const innerH = PS_CARD_H - rowPadT - rowPadB
+
           return (
             <div
               key={i}
@@ -1582,22 +1610,25 @@ function PortraitStackLayout({
                 transform: `translateY(${slideOffset}px)`,
                 opacity: cardOpacity,
                 borderRadius: 28,
-                background: '#484848',
+                background: row.infoBg ?? cardInfoBg ?? '#484848',
                 overflow: 'hidden',
                 boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
                 display: 'flex',
                 alignItems: 'center',
-                padding: PS_INNER_PAD,
+                paddingTop: row.cardPaddingTop ?? cardPaddingTop ?? PS_INNER_PAD,
+                paddingRight: row.cardPaddingRight ?? cardPaddingRight ?? PS_INNER_PAD,
+                paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom ?? PS_INNER_PAD,
+                paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft ?? PS_INNER_PAD,
                 gap: 14,
                 boxSizing: 'border-box' as const,
               }}
             >
-              {/* Left info panel */}
+              {/* Left stat/content panel */}
               <div style={{
                 width: leftW,
                 height: innerH,
                 flexShrink: 0,
-                background: '#f2f2f2',
+                background: row.statBg ?? cardStatBg ?? '#f2f2f2',
                 borderRadius: 18,
                 display: 'flex',
                 flexDirection: 'column',
@@ -1611,7 +1642,7 @@ function PortraitStackLayout({
                   <div style={{
                     fontSize: 60 * typo.titleFontScale,
                     fontWeight: 900,
-                    color: '#111111',
+                    color: typo.titleColor,
                     lineHeight: 1.1,
                     letterSpacing: '-0.02em',
                     fontFamily: fontFamilyStr,
@@ -1626,7 +1657,7 @@ function PortraitStackLayout({
                   <div style={{
                     fontSize: 30 * typo.descriptionFontScale,
                     fontWeight: 500,
-                    color: '#666666',
+                    color: typo.descriptionColor,
                     lineHeight: 1.3,
                     fontFamily: fontFamilyStr,
                     marginTop: 6,
@@ -1641,7 +1672,7 @@ function PortraitStackLayout({
                   <div style={{
                     fontSize: psStatFontSize(row.stat) * typo.statFontScale,
                     fontWeight: 900,
-                    color: rowAccent,
+                    color: typo.statColor !== '#ffffff' ? typo.statColor : rowAccent,
                     lineHeight: 1.05,
                     letterSpacing: '-0.03em',
                     fontFamily: fontFamilyStr,
@@ -1654,7 +1685,7 @@ function PortraitStackLayout({
                   <div style={{
                     fontSize: 28 * typo.sublabelFontScale,
                     fontWeight: 600,
-                    color: '#777777',
+                    color: typo.sublabelColor,
                     lineHeight: 1.2,
                     fontFamily: fontFamilyStr,
                     marginTop: 4,
@@ -1672,7 +1703,7 @@ function PortraitStackLayout({
                 flexShrink: 0,
                 borderRadius: 18,
                 overflow: 'hidden',
-                background: '#333333',
+                background: row.infoBg ?? cardInfoBg ?? bgColor,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1681,7 +1712,7 @@ function PortraitStackLayout({
                 {row.imageUrl ? (
                   <Img
                     src={row.imageUrl}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    style={{ width: `${(row.imageScale ?? 1.0) * 100}%`, height: `${(row.imageScale ?? 1.0) * 100}%`, objectFit: row.imageScale && row.imageScale < 1 ? 'contain' : 'cover' }}
                   />
                 ) : (
                   <DefaultCardImage accentColor={rowAccent} size={Math.min(rightW, innerH) * 0.7} />
@@ -1760,6 +1791,12 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           typo={typo}
           anim={anim}
           backgroundColor={props.backgroundColor}
+          cardStatBg={props.cardStatBg}
+          cardInfoBg={props.cardInfoBg}
+          cardPaddingTop={props.cardPaddingTop}
+          cardPaddingRight={props.cardPaddingRight}
+          cardPaddingBottom={props.cardPaddingBottom}
+          cardPaddingLeft={props.cardPaddingLeft}
           showStat={props.showStat ?? true}
           showSublabel={props.showSublabel ?? true}
           showTitle={props.showTitle ?? true}
@@ -1775,9 +1812,14 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           backgroundColor={props.backgroundColor}
           cardStatBg={props.cardStatBg}
           cardInfoBg={props.cardInfoBg}
+          cardPaddingTop={props.cardPaddingTop}
+          cardPaddingRight={props.cardPaddingRight}
+          cardPaddingBottom={props.cardPaddingBottom}
+          cardPaddingLeft={props.cardPaddingLeft}
           showStat={props.showStat ?? true}
           showSublabel={props.showSublabel ?? true}
           showTitle={props.showTitle ?? true}
+          showDescription={props.showDescription ?? true}
         />
       ) : (
         <StatsCardsContent

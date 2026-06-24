@@ -206,6 +206,17 @@ const THEMES = [
 const PRICE = 5.00
 const emptyRow = (): EditableRow => ({ stat: '', sublabel: '', title: '', description: '' })
 
+const CARD_LAYOUT_PALETTE: Array<{ accentColor: string; statBg: string; infoBg: string }> = [
+  { accentColor: '#8b5cf6', statBg: '#1a1030', infoBg: '#150d28' },
+  { accentColor: '#06b6d4', statBg: '#081e24', infoBg: '#071a20' },
+  { accentColor: '#f59e0b', statBg: '#201a07', infoBg: '#1a1506' },
+  { accentColor: '#10b981', statBg: '#071a12', infoBg: '#06160f' },
+  { accentColor: '#3b82f6', statBg: '#081424', infoBg: '#07101e' },
+  { accentColor: '#ef4444', statBg: '#200a0a', infoBg: '#1a0808' },
+  { accentColor: '#ec4899', statBg: '#200a14', infoBg: '#1a0810' },
+  { accentColor: '#f97316', statBg: '#201308', infoBg: '#1a0f06' },
+]
+
 export function CreateProject({ template }: Props) {
   const isStatsCards = template.slug === 'stats-cards'
   const accentColor = template.accentColor
@@ -288,7 +299,7 @@ export function CreateProject({ template }: Props) {
   })
 
   const defaultRows: EditableRow[] = 'defaultRows' in template
-    ? ([...(template.defaultRows as unknown as { stat: string; sublabel: string; title: string; description: string; imageUrl?: string; imageScale?: number }[])]).map(r => ({ ...emptyRow(), ...r, ...(r.imageUrl ? { imagePreview: r.imageUrl } : {}) }))
+    ? ([...(template.defaultRows as unknown as { stat: string; sublabel: string; title: string; description: string; imageUrl?: string; imageScale?: number; accentColor?: string; statBg?: string; infoBg?: string }[])]).map(r => ({ ...emptyRow(), ...r, ...(r.imageUrl ? { imagePreview: r.imageUrl } : {}) }))
     : [emptyRow()]
   const [editableRows, setEditableRows] = useState<EditableRow[]>(defaultRows)
   const [editableGenericRows, setEditableGenericRows] = useState<Record<string, string>[] | null>(null)
@@ -322,6 +333,7 @@ export function CreateProject({ template }: Props) {
   >(null)
   const [imageModalTab, setImageModalTab] = useState<'library' | 'upload' | 'url'>('library')
   const [imageLibCat, setImageLibCat] = useState<'flags' | 'emojis' | 'shapes'>('flags')
+  const [globalImageScale, setGlobalImageScale] = useState(1.0)
 
   const playerRef = useRef<PlayerRef>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -478,7 +490,12 @@ export function CreateProject({ template }: Props) {
   })
 
   const filledRows = editableRows.filter(r => r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim())
-  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl, imagePreview, imageScale, shadow, shadowSize, shape, accentColor, statBg, infoBg, showStat, showSublabel, showTitle, showDescription, cardSize: rowCardSize, shapeAreaScale: rowShapeAreaScale, cardPaddingTop: rowPadTop, cardPaddingRight: rowPadRight, cardPaddingBottom: rowPadBottom, cardPaddingLeft: rowPadLeft, shapeScale: rowShapeScale, titleSectionBg: rowTitleSectionBg, infoPaddingScale: rowInfoPaddingScale, minInfoHeight: rowMinInfoHeight, descSectionBg: rowDescSectionBg, descPaddingScale: rowDescPaddingScale, minDescHeight: rowMinDescHeight, titleTextBg: rowTitleTextBg, titleTextBgPaddingV: rowTitleTextBgPaddingV, titleTextBgPaddingH: rowTitleTextBgPaddingH, descTextBg: rowDescTextBg, descTextBgPaddingV: rowDescTextBgPaddingV, descTextBgPaddingH: rowDescTextBgPaddingH }) => ({
+  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl, imagePreview, imageScale, shadow, shadowSize, shape, accentColor, statBg, infoBg, showStat, showSublabel, showTitle, showDescription, cardSize: rowCardSize, shapeAreaScale: rowShapeAreaScale, cardPaddingTop: rowPadTop, cardPaddingRight: rowPadRight, cardPaddingBottom: rowPadBottom, cardPaddingLeft: rowPadLeft, shapeScale: rowShapeScale, titleSectionBg: rowTitleSectionBg, infoPaddingScale: rowInfoPaddingScale, minInfoHeight: rowMinInfoHeight, descSectionBg: rowDescSectionBg, descPaddingScale: rowDescPaddingScale, minDescHeight: rowMinDescHeight, titleTextBg: rowTitleTextBg, titleTextBgPaddingV: rowTitleTextBgPaddingV, titleTextBgPaddingH: rowTitleTextBgPaddingH, descTextBg: rowDescTextBg, descTextBgPaddingV: rowDescTextBgPaddingV, descTextBgPaddingH: rowDescTextBgPaddingH }, rowIdx) => {
+    const paletteEntry = form.layoutMode === 'portrait-stack' ? CARD_LAYOUT_PALETTE[rowIdx % CARD_LAYOUT_PALETTE.length] : undefined
+    const effAccentColor = accentColor ?? paletteEntry?.accentColor
+    const effStatBg = statBg ?? paletteEntry?.statBg
+    const effInfoBg = infoBg ?? paletteEntry?.infoBg
+    return ({
     stat, sublabel, title, description,
     // imagePreview is the blob URL (available immediately on file select); imageUrl is the server URL (available after upload)
     ...((imagePreview || imageUrl) ? { imageUrl: imagePreview ?? imageUrl } : {}),
@@ -486,9 +503,9 @@ export function CreateProject({ template }: Props) {
     ...(shadow ? { shadow } : {}),
     ...(shadowSize !== undefined ? { shadowSize } : {}),
     ...(shape ? { shape } : {}),
-    ...(accentColor ? { accentColor } : {}),
-    ...(statBg ? { statBg } : {}),
-    ...(infoBg ? { infoBg } : {}),
+    ...(effAccentColor ? { accentColor: effAccentColor } : {}),
+    ...(effStatBg ? { statBg: effStatBg } : {}),
+    ...(effInfoBg ? { infoBg: effInfoBg } : {}),
     ...(showStat !== undefined ? { showStat } : {}),
     ...(showSublabel !== undefined ? { showSublabel } : {}),
     ...(showTitle !== undefined ? { showTitle } : {}),
@@ -512,7 +529,8 @@ export function CreateProject({ template }: Props) {
     ...(rowDescTextBg !== undefined ? { descTextBg: rowDescTextBg } : {}),
     ...(rowDescTextBgPaddingV !== undefined ? { descTextBgPaddingV: rowDescTextBgPaddingV } : {}),
     ...(rowDescTextBgPaddingH !== undefined ? { descTextBgPaddingH: rowDescTextBgPaddingH } : {}),
-  }))
+  })
+  })
 
   const isVertical = form.aspectRatio === '9:16'
   const scrollPageSize = isVertical ? 1 : 4
@@ -1416,6 +1434,29 @@ export function CreateProject({ template }: Props) {
 
                       <div style={{ height: '1px', background: 'var(--dtv-border)', width: '100%', marginBottom: '14px' }} />
 
+                      {/* Global image size */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '14px' }}>
+                        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Image size (all)</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <input
+                            type="range"
+                            min="0.2"
+                            max="2.0"
+                            step="0.05"
+                            value={globalImageScale}
+                            onChange={e => {
+                              const v = parseFloat(e.target.value)
+                              setGlobalImageScale(v)
+                              setEditableRows(rows => rows.map(r => ({ ...r, imageScale: v })))
+                            }}
+                            style={{ flex: 1, accentColor: ac }}
+                          />
+                          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: ac, minWidth: '28px', textAlign: 'right' }}>{Math.round(globalImageScale * 100)}%</span>
+                        </div>
+                      </div>
+
+                      <div style={{ height: '1px', background: 'var(--dtv-border)', width: '100%', marginBottom: '14px' }} />
+
                       {/* Image layout mode — commented out
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '14px' }}>
                         <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: 'var(--dtv-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Image layout</span>
@@ -1606,7 +1647,7 @@ export function CreateProject({ template }: Props) {
                       <div style={{ display: 'flex' }}>
                         {([
                           { id: 'default' as const, label: 'Full', sub: 'One per page' },
-                          { id: 'vertical-stack' as const, label: 'Stack', sub: 'Ranking style' },
+                          // { id: 'vertical-stack' as const, label: 'Stack', sub: 'Ranking style' },
                           { id: 'portrait-stack' as const, label: 'Cards', sub: 'Info + image' },
                         ]).map(m => (
                           <button key={m.id} onClick={() => setForm(f => ({ ...f, layoutMode: m.id }))} className={`seg-btn${form.layoutMode === m.id ? ' on' : ''}`} style={{ background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', padding: '8px 18px', cursor: 'pointer', fontFamily: 'var(--font-syne), sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginRight: '-1px' }}>
@@ -2388,6 +2429,15 @@ export function CreateProject({ template }: Props) {
                       style={{ flex: 1, accentColor: ac }}
                     />
                     <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', color: ac, minWidth: '28px', textAlign: 'right' }}>{Math.round((row.imageScale ?? 1.0) * 100)}%</span>
+                    <button
+                      onClick={() => {
+                        const v = row.imageScale ?? 1.0
+                        setGlobalImageScale(v)
+                        setEditableRows(rows => rows.map(r => ({ ...r, imageScale: v })))
+                      }}
+                      title="Apply this size to all images"
+                      style={{ background: 'none', border: `1px solid ${ac}50`, borderRadius: '4px', color: ac, cursor: 'pointer', fontFamily: 'var(--font-jetbrains), monospace', fontSize: '8px', letterSpacing: '0.04em', padding: '2px 6px', whiteSpace: 'nowrap' }}
+                    >Apply all</button>
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
