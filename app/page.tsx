@@ -19,7 +19,7 @@ const FAQS = [
   { q: 'How long does rendering take?', a: 'Most videos render in under 5 minutes. We use Remotion Lambda for parallel cloud rendering that scales automatically with video length.' },
   { q: 'Can I use the video commercially?', a: 'Yes. Once you pay and download, the MP4 is yours. YouTube, Instagram, client decks, TV. No restrictions.' },
   { q: 'What happens if the render fails?', a: 'If a render fails you are not charged. Status shows FAILED and you can re-submit after fixing your data.' },
-  { q: 'Is there a subscription?', a: 'No subscriptions. Pay once per video, no monthly fees. You only pay when you export.' },
+  { q: 'Is there a subscription?', a: '$10/month gives you unlimited video exports. Cancel any time from your dashboard — no lock-in, no per-video fees.' },
   { q: 'What aspect ratios are supported?', a: 'Both 16:9 (1920×1080, landscape) and 9:16 (1080×1920, portrait). Choose when you configure your project.' },
   { q: 'Do I need any software installed?', a: 'Nothing. The entire tool is browser-based. Upload your spreadsheet, configure, pay, and download your MP4.' },
 ]
@@ -712,6 +712,7 @@ export default function LandingPage() {
         <ul className="lp-nav-links">
           <li><Link href="#how-it-works" className="lp-nav-link">How it works</Link></li>
           <li><Link href="#template" className="lp-nav-link">Template</Link></li>
+          <li><Link href="#pricing" className="lp-nav-link">Pricing</Link></li>
           <li><Link href="#faq" className="lp-nav-link">FAQ</Link></li>
           <li><Link href="/sign-in" className="lp-nav-signin">Sign in</Link></li>
         </ul>
@@ -737,7 +738,7 @@ export default function LandingPage() {
             Make My Comparison Video →
           </Link>
           <p className="lp-hero-trust">
-            No subscription<span>·</span>No watermark<span>·</span>No editing software<span>·</span>No installs
+            No watermark<span>·</span>No editing software<span>·</span>No installs
           </p>
 
           {/* Product preview mockup */}
@@ -860,17 +861,27 @@ export default function LandingPage() {
 
       <hr className="lp-divider" />
 
-      {/* ── What you get ── */}
-      <div className="lp-section-gray">
+      {/* ── Pricing ── */}
+      <div id="pricing" className="lp-section-gray">
         <div className="lp-wrap">
-          <div className="lp-eyebrow" style={{ textAlign: 'center' }}>What you get</div>
-          <h2 className="lp-h2" style={{ textAlign: 'center' }}>Studio-quality output.<br />Zero friction.</h2>
-          <p className="lp-lead" style={{ textAlign: 'center' }}>No subscriptions. No watermarks. No monthly fees. Preview free — export when you&apos;re ready.</p>
-          <div className="lp-pricing-card" style={{ borderColor: '#FF2020' }}>
-            <ul className="lp-pricing-features" style={{ borderBottom: 'none' }}>
+          <div className="lp-eyebrow" style={{ textAlign: 'center' }}>Pricing</div>
+          <h2 className="lp-h2" style={{ textAlign: 'center' }}>One plan.<br />Unlimited videos.</h2>
+          <p className="lp-lead" style={{ textAlign: 'center' }}>Export as many videos as you want. Cancel any time.</p>
+          <div className="lp-pricing-card" style={{ borderColor: '#FF2020', marginTop: '40px' }}>
+            <div className="lp-pricing-top">
+              <div className="lp-pricing-pill">Monthly</div>
+              <div className="lp-pricing-price">
+                <span className="lp-pricing-currency">$</span>
+                <span className="lp-pricing-amount">10</span>
+                <span className="lp-pricing-per">/ month</span>
+              </div>
+              <p className="lp-pricing-sub">Unlimited video exports. Cancel any time from your dashboard.</p>
+            </div>
+            <ul className="lp-pricing-features">
               {[
+                'Unlimited video exports',
                 '1080p HD MP4 output',
-                '16:9 or 9:16 aspect ratio',
+                '16:9 & 9:16 aspect ratio',
                 'Stats Cards template',
                 'Dark, light, or neon theme',
                 'No watermark on export',
@@ -878,7 +889,6 @@ export default function LandingPage() {
                 'Renders in under 5 minutes',
                 'Commercial use included',
                 'Customizable colors & fonts',
-                'Cloud rendering, no installs',
               ].map((f) => (
                 <li key={f} className="lp-pricing-feat">
                   <span className="lp-pricing-feat-check">✓</span>
@@ -887,8 +897,8 @@ export default function LandingPage() {
               ))}
             </ul>
             <div className="lp-pricing-footer">
-              <Link href="/templates" className="lp-pricing-btn">Make My Comparison Video →</Link>
-              <p className="lp-pricing-note">Preview free · No subscription · No watermark</p>
+              <Link href="/templates" className="lp-pricing-btn">Start Making Videos →</Link>
+              <p className="lp-pricing-note">No watermark · Cancel any time</p>
             </div>
           </div>
         </div>
@@ -939,6 +949,7 @@ export default function LandingPage() {
         <div className="lp-footer-links">
           <Link href="/templates" className="lp-footer-link">Templates</Link>
           <Link href="#how-it-works" className="lp-footer-link">How it works</Link>
+          <Link href="#pricing" className="lp-footer-link">Pricing</Link>
           <Link href="#faq" className="lp-footer-link">FAQ</Link>
           <Link href="/sign-in" className="lp-footer-link">Sign in</Link>
           <Link href="/privacy" className="lp-footer-link">Privacy</Link>
