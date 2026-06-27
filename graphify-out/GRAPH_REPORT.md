@@ -1,16 +1,16 @@
-# Graph Report - DataToVideo  (2026-06-23)
+# Graph Report - DataToVideo  (2026-06-27)
 
 ## Corpus Check
-- 96 files · ~51,990 words
+- 115 files · ~64,485 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 450 nodes · 616 edges · 37 communities (22 shown, 15 thin omitted)
+- 526 nodes · 730 edges · 46 communities (31 shown, 15 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `53d944e4`
+- Built from commit: `64a79a0a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -51,18 +51,25 @@
 - [[_COMMUNITY_Community 34|Community 34]]
 - [[_COMMUNITY_Community 35|Community 35]]
 - [[_COMMUNITY_Community 36|Community 36]]
+- [[_COMMUNITY_Community 37|Community 37]]
+- [[_COMMUNITY_Community 38|Community 38]]
+- [[_COMMUNITY_Community 39|Community 39]]
+- [[_COMMUNITY_Community 40|Community 40]]
+- [[_COMMUNITY_Community 41|Community 41]]
+- [[_COMMUNITY_Community 42|Community 42]]
+- [[_COMMUNITY_Community 43|Community 43]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 50 edges
-2. `compilerOptions` - 16 edges
-3. `Template System` - 14 edges
-4. `auth` - 13 edges
+2. `auth` - 21 edges
+3. `compilerOptions` - 16 edges
+4. `Template System` - 14 edges
 5. `FormState` - 9 edges
 6. `scripts` - 9 edges
 7. `Architecture Rules` - 9 edges
 8. `Remotion Template Compositions` - 9 edges
-9. `fillEndFn()` - 8 edges
-10. `redisConnection` - 8 edges
+9. `authClient` - 8 edges
+10. `fillEndFn()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Next.js Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
@@ -86,7 +93,7 @@
 - **Payment & Queue Flow** — concept_stripe_checkout_api, concept_stripe_webhook_api, concept_bullmq_queue, concept_project_status_enum [EXTRACTED 1.00]
 - **Local Dev Infrastructure** — docker_compose_postgres, docker_compose_redis, concept_prisma_schema, concept_bullmq_queue [INFERRED 0.95]
 
-## Communities (37 total, 15 thin omitted)
+## Communities (46 total, 15 thin omitted)
 
 ### Community 0 - "Theme System"
 Cohesion: 0.22
@@ -97,16 +104,16 @@ Cohesion: 0.07
 Nodes (42): DataToVideo CLAUDE.md, Aspect Ratio (16:9 / 9:16), Better Auth, BullMQ Queue, GET /api/download/[projectId], No AI Generation Constraint, One Render = One Stripe Payment, Prisma DB Schema (+34 more)
 
 ### Community 2 - "Package Dependencies"
-Cohesion: 0.06
-Nodes (35): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-variance-authority, clsx, framer-motion, @heroui/react (+27 more)
+Cohesion: 0.05
+Nodes (37): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-variance-authority, clsx, framer-motion, @heroui/react (+29 more)
 
 ### Community 3 - "API Routes"
-Cohesion: 0.06
-Nodes (16): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), { GET, POST }, STATUS_STYLES, auth (+8 more)
+Cohesion: 0.08
+Nodes (14): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), getStripe(), POST(), globalForPrisma (+6 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.20
-Nodes (8): getTemplate(), TEMPLATES, TemplateSlug, POST(), NewProjectPage(), Props, VIZ_MAP, POST()
+Cohesion: 0.07
+Nodes (19): { GET, POST }, FAQS, FEATURES, PAIN_POINTS, DashboardPage(), greeting(), STATUS_LABEL, STATUS_STYLES (+11 more)
 
 ### Community 5 - "Dev Tooling"
 Cohesion: 0.08
@@ -138,11 +145,15 @@ Nodes (6): DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(),
 
 ### Community 12 - "Render Pipeline"
 Cohesion: 0.06
-Nodes (60): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CreateProject(), EditableRow, emptyRow(), FormState (+52 more)
+Nodes (61): Template, DEFAULT_PROPS, RemotionRoot(), CARD_COLORS, CARD_LAYOUT_PALETTE, CreateProject(), EditableRow, emptyRow() (+53 more)
 
 ### Community 13 - "Cover & Sparkles UI"
 Cohesion: 0.33
 Nodes (5): Beam(), CircleIcon(), Cover(), ParticlesProps, SparklesCore()
+
+### Community 14 - "Auth Client"
+Cohesion: 0.27
+Nodes (6): ForgotPasswordPage(), inputStyle, labelStyle, primaryBtnStyle(), authClient, inputStyle
 
 ### Community 15 - "Community 15"
 Cohesion: 0.33
@@ -161,8 +172,8 @@ Cohesion: 0.29
 Nodes (4): Status, STATUS_LABELS, STEP_ORDER, TERMINAL
 
 ### Community 19 - "Community 19"
-Cohesion: 0.22
-Nodes (7): FAQS, FEATURES, PAIN_POINTS, btnStyle, CARDS, fmt(), HeroPreview()
+Cohesion: 0.50
+Nodes (4): btnStyle, CARDS, fmt(), HeroPreview()
 
 ### Community 20 - "Community 20"
 Cohesion: 0.20
@@ -172,25 +183,49 @@ Nodes (4): LOCAL_STORAGE, uploadFile(), ALLOWED_TYPES, ALLOWED_TYPES
 Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
+### Community 37 - "Community 37"
+Cohesion: 0.17
+Nodes (7): AccountPage(), BaAccount, BaSession, inputStyle, labelStyle, Msg, primaryBtn()
+
+### Community 38 - "Community 38"
+Cohesion: 0.25
+Nodes (5): inputStyle, labelStyle, primaryBtnStyle(), SignInPage(), socialBtnStyle
+
+### Community 39 - "Community 39"
+Cohesion: 0.48
+Nodes (5): AdminLayout(), AuthUser, getSession(), requireAdmin(), requireSession()
+
+### Community 40 - "Community 40"
+Cohesion: 0.29
+Nodes (3): inputStyle, labelStyle, socialBtnStyle
+
+### Community 42 - "Community 42"
+Cohesion: 0.40
+Nodes (4): inputStyle, labelStyle, primaryBtnStyle(), ResetPasswordForm()
+
+### Community 43 - "Community 43"
+Cohesion: 0.40
+Nodes (4): inputStyle, primaryBtn(), Step, TwoFactorSetupPage()
+
 ## Knowledge Gaps
-- **174 isolated node(s):** `plusJakartaSans`, `metadata`, `viewport`, `LIB_FLAGS`, `LIB_EMOJIS` (+169 more)
+- **197 isolated node(s):** `inputStyle`, `labelStyle`, `BaSession`, `BaAccount`, `Msg` (+192 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `auth` connect `API Routes` to `Community 4`, `Community 20`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `auth` connect `Community 4` to `API Routes`, `Community 20`, `Community 39`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Why does `getTheme()` connect `Theme System` to `Render Pipeline`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **What connects `plusJakartaSans`, `metadata`, `viewport` to the rest of the system?**
-  _177 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`, `Community 22`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **What connects `inputStyle`, `labelStyle`, `BaSession` to the rest of the system?**
+  _200 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
   _Cohesion score 0.07308970099667775 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05405405405405406 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.0596078431372549 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07807807807807808 - nodes in this community are weakly interconnected._
