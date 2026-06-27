@@ -1,5 +1,8 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import HeroPreview from '@/app/components/HeroPreview'
+import { auth } from '@/app/lib/auth'
 
 const FEATURES = [
   '1080p HD MP4 output',
@@ -31,7 +34,11 @@ const PAIN_POINTS = [
   { x: '✗', text: 'You find a "free" online tool: 720p cap, watermark on export, you animate every stat by hand' },
 ]
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (session) redirect('/dashboard')
+  const cta = '/sign-in'
+
   return (
     <div className="lp">
       <style>{`
@@ -691,12 +698,52 @@ export default function LandingPage() {
         }
 
         /* ─── Responsive ─── */
-        @media (max-width: 640px) {
-          .lp-nav-links { display: none; }
-          .lp-features-grid { grid-template-columns: 1fr; }
+        @media (max-width: 768px) {
+          .lp-nav { padding: 0 20px; }
+          .lp-section, .lp-section-gray { padding: 56px 0; }
+          .lp-section-red { padding: 56px 0; }
           .lp-pricing-features { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+          .lp-nav { padding: 0 16px; }
+          .lp-nav-links { display: none; }
+          .lp-nav-cta { padding: 7px 14px; font-size: 12.5px; }
+          .lp-hero { padding: 48px 0 36px; }
+          .lp-hero-sub { font-size: 15px; }
+          .lp-hero-trust { font-size: 11px; }
+          .lp-hero-trust span { margin: 0 4px; }
+          .lp-section, .lp-section-gray { padding: 48px 0; }
+          .lp-section-red { padding: 48px 0; }
+          .lp-features-grid { grid-template-columns: 1fr; }
+          .lp-pricing-card { border-radius: 12px; }
+          .lp-pricing-top { padding: 28px 24px 24px; }
+          .lp-pricing-amount { font-size: 56px; }
+          .lp-pricing-features { padding: 20px 24px; grid-template-columns: 1fr; }
+          .lp-pricing-footer { padding: 20px 24px; }
           .lp-preview-body { padding: 24px 16px; gap: 8px; }
           .lp-hex-card { min-width: 100px; padding: 14px 12px; }
+          .lp-hex-stat { font-size: 22px; }
+          .lp-cta-banner { padding: 48px 20px; }
+          .lp-cta-banner-btn { padding: 14px 28px; font-size: 15px; }
+          .lp-footer { padding: 24px 16px; flex-direction: column; align-items: flex-start; gap: 12px; }
+          .lp-footer-links { gap: 14px; }
+          .lp-solution-bridge { padding: 18px; }
+          .lp-solution-bridge p { font-size: 14.5px; }
+          .lp-step { gap: 16px; padding: 22px 0; }
+          .lp-tcard-vis { padding: 24px 16px; gap: 8px; }
+        }
+        @media (max-width: 400px) {
+          .lp-wrap, .lp-wrap-md { padding: 0 14px; }
+          .lp-h1 { font-size: 28px; }
+          .lp-cta-primary { padding: 14px 24px; font-size: 15px; width: 100%; justify-content: center; }
+          .lp-pricing-top { padding: 24px 16px 20px; }
+          .lp-pricing-features { padding: 16px; }
+          .lp-pricing-footer { padding: 16px; }
+          .lp-nav-cta { display: none; }
+        }
+        @media (max-height: 500px) and (orientation: landscape) {
+          .lp-hero { padding: 32px 0 24px; }
+          .lp-section, .lp-section-gray, .lp-section-red { padding: 36px 0; }
         }
       `}</style>
 
@@ -714,9 +761,8 @@ export default function LandingPage() {
           <li><Link href="#template" className="lp-nav-link">Template</Link></li>
           <li><Link href="#pricing" className="lp-nav-link">Pricing</Link></li>
           <li><Link href="#faq" className="lp-nav-link">FAQ</Link></li>
-          <li><Link href="/sign-in" className="lp-nav-signin">Sign in</Link></li>
         </ul>
-        <Link href="/templates" className="lp-nav-cta">
+        <Link href={cta} className="lp-nav-cta">
           Make a video →
         </Link>
       </nav>
@@ -734,7 +780,7 @@ export default function LandingPage() {
             Upload a spreadsheet. Pick a template. Preview your video free.<br />
             Export a 1080p animated comparison video ready to publish on YouTube, Shorts, or Reels.
           </p>
-          <Link href="/templates" className="lp-cta-primary">
+          <Link href={cta} className="lp-cta-primary">
             Make My Comparison Video →
           </Link>
           <p className="lp-hero-trust">
@@ -816,7 +862,7 @@ export default function LandingPage() {
           <div className="lp-eyebrow">Template</div>
           <h2 className="lp-h2">The comparison video<br />template.</h2>
           <p className="lp-lead">Comes with a downloadable .xlsx starter. Fill in your stats, upload, and render.</p>
-          <Link href="/new/stats-cards" className="lp-tcard">
+          <Link href={cta} className="lp-tcard">
             <div className="lp-tcard-vis">
               {[
                 { num: '99.9%', sub: 'OF PEOPLE', lbl: 'Ultra Rare' },
@@ -897,7 +943,7 @@ export default function LandingPage() {
               ))}
             </ul>
             <div className="lp-pricing-footer">
-              <Link href="/templates" className="lp-pricing-btn">Start Making Videos →</Link>
+              <Link href={cta} className="lp-pricing-btn">Start Making Videos →</Link>
               <p className="lp-pricing-note">No watermark · Cancel any time</p>
             </div>
           </div>
@@ -931,7 +977,7 @@ export default function LandingPage() {
         <div className="lp-cta-banner">
           <h2>Ready to make your<br />comparison video?</h2>
           <p>Spreadsheet to 1080p video in under 5 minutes. No design skills required.</p>
-          <Link href="/templates" className="lp-cta-banner-btn">
+          <Link href={cta} className="lp-cta-banner-btn">
             Make My Video Now →
           </Link>
         </div>
@@ -951,7 +997,7 @@ export default function LandingPage() {
           <Link href="#how-it-works" className="lp-footer-link">How it works</Link>
           <Link href="#pricing" className="lp-footer-link">Pricing</Link>
           <Link href="#faq" className="lp-footer-link">FAQ</Link>
-          <Link href="/sign-in" className="lp-footer-link">Sign in</Link>
+          <Link href={cta} className="lp-footer-link">Sign in</Link>
           <Link href="/privacy" className="lp-footer-link">Privacy</Link>
           <Link href="/terms" className="lp-footer-link">Terms</Link>
         </div>

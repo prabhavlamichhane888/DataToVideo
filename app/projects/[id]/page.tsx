@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
 import ProjectActions from './ProjectActions'
+import UserMenu from '@/app/components/UserMenu'
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -25,10 +26,28 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       background: '#fff', minHeight: '100vh',
       fontFamily: 'var(--font-jakarta), sans-serif', color: '#111',
     }}>
-      <nav style={{
+      <style>{`
+        .pd-nav { padding: 0 32px; }
+        .pd-body { max-width: 960px; margin: 0 auto; padding: 56px 32px; }
+        .pd-meta { margin-top: 40px; padding-top: 32px; border-top: 1px solid #EBEBEB; display: flex; gap: 40px; flex-wrap: wrap; }
+        @media (max-width: 768px) {
+          .pd-nav { padding: 0 20px; }
+          .pd-body { padding: 36px 20px; }
+          .pd-meta { gap: 24px; }
+        }
+        @media (max-width: 640px) {
+          .pd-nav { padding: 0 16px; }
+          .pd-body { padding: 24px 16px; }
+          .pd-meta { gap: 16px; margin-top: 28px; padding-top: 24px; }
+        }
+        @media (max-width: 400px) {
+          .pd-body { padding: 20px 14px; }
+        }
+      `}</style>
+      <nav className="pd-nav" style={{
         position: 'sticky', top: 0, zIndex: 100,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 32px', height: '56px',
+        height: '56px',
         background: '#fff', borderBottom: '1px solid #EBEBEB',
       }}>
         <Link href="/" style={{
@@ -42,16 +61,23 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </svg>
           Data<span style={{ color: '#FF2020' }}>To</span>Video
         </Link>
-        <Link href="/dashboard" style={{
-          fontSize: '13.5px', fontWeight: 500, color: '#555',
-          textDecoration: 'none', border: '1px solid #EBEBEB',
-          padding: '7px 16px', borderRadius: '6px',
-        }}>
-          ← Dashboard
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Link href="/dashboard" style={{
+            fontSize: '13.5px', fontWeight: 500, color: '#555',
+            textDecoration: 'none', border: '1px solid #EBEBEB',
+            padding: '7px 16px', borderRadius: '6px',
+          }}>
+            ← Dashboard
+          </Link>
+          <UserMenu
+            name={session.user.name ?? null}
+            email={session.user.email}
+            image={session.user.image ?? null}
+          />
+        </div>
       </nav>
 
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '56px 32px' }}>
+      <div className="pd-body">
         {/* Meta breadcrumb */}
         <div style={{
           fontSize: 12, color: '#999',
@@ -100,10 +126,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
 
         {/* Meta */}
-        <div style={{
-          marginTop: 40, paddingTop: 32, borderTop: '1px solid #EBEBEB',
-          display: 'flex', gap: 40, flexWrap: 'wrap',
-        }}>
+        <div className="pd-meta">
           {[
             ['Created', new Date(project.createdAt).toLocaleDateString()],
             ['Template', project.templateId],

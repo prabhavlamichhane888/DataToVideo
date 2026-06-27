@@ -13,6 +13,8 @@ import {
 } from '@/app/remotion/templates/StatsCards'
 import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
+import { useSession } from '@/app/lib/auth-client'
+import UserMenu from '@/app/components/UserMenu'
 
 // ─── Image library data ───────────────────────────────────────────────────────
 
@@ -220,6 +222,7 @@ const CARD_LAYOUT_PALETTE: Array<{ accentColor: string; statBg: string; infoBg: 
 export function CreateProject({ template }: Props) {
   const isStatsCards = template.slug === 'stats-cards'
   const accentColor = template.accentColor
+  const { data: session } = useSession()
 
   const [activePanel, setActivePanel] = useState<Panel | null>('data')
   const [form, setForm] = useState<FormState>({
@@ -346,7 +349,7 @@ export function CreateProject({ template }: Props) {
   const [panelWidth, setPanelWidth] = useState(340)
   const [panelResizing, setPanelResizing] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
-  const [showVideoInfo, setShowVideoInfo] = useState(true)
+  const [showVideoInfo, setShowVideoInfo] = useState(false)
   const [canvasH, setCanvasH] = useState<number | null>(null)
   const [canvasResizing, setCanvasResizing] = useState(false)
   const canvasResizeStartRef = useRef<{ y: number; h: number } | null>(null)
@@ -900,6 +903,13 @@ export function CreateProject({ template }: Props) {
               <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M6.5 2v6M3.5 5.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M2 10.5h9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
               Export MP4
             </button>
+            {session && (
+              <UserMenu
+                name={session.user.name ?? null}
+                email={session.user.email}
+                image={session.user.image ?? null}
+              />
+            )}
           </div>
         </nav>
 

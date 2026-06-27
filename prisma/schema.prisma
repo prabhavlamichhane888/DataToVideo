@@ -17,10 +17,25 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  role              String    @default("user")
+  banned            Boolean   @default(false)
+  banReason         String?
+  banExpires        DateTime?
+  twoFactorEnabled  Boolean   @default(false)
+  renderCredits    Int       @default(0)
+  stripeCustomerId String?
 
-  sessions Session[]
-  accounts Account[]
-  projects Project[]
+  sessions   Session[]
+  accounts   Account[]
+  projects   Project[]
+  twoFactors TwoFactor[]
+  passkeys   Passkey[]
+}
+
+// Idempotency guard — prevents double-crediting on Stripe webhook retries
+model StripeEvent {
+  id          String   @id // Stripe event.id
+  processedAt DateTime @default(now())
 }
 
 model Session {
@@ -61,6 +76,29 @@ model Verification {
   updatedAt  DateTime?
 }
 
+// Better Auth plugin tables
+model TwoFactor {
+  id          String @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Passkey {
+  id             String    @id
+  name           String?
+  publicKey      String
+  userId         String
+  webauthnUserID String
+  counter        BigInt
+  deviceType     String
+  backedUp       Boolean
+  transports     String?
+  createdAt      DateTime?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 // App models
 model Project {
   projectId   String        @id @default(cuid())
@@ -92,7 +130,7 @@ model Project {
   animation        Json?
   styleConfig      Json?
   userId           String
-  user        User          @relation(fields: [userId], references: [id])
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum ProjectStatus {

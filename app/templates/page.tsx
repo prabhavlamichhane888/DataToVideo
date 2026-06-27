@@ -1,8 +1,10 @@
 import React from 'react'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+import { auth } from '@/app/lib/auth'
 import { TEMPLATES } from '@/app/lib/templates'
-
-// TODO: add Better Auth session check here — redirect to /sign-in if not authenticated
+import UserMenu from '@/app/components/UserMenu'
 
 const VIZ_STYLES = `
   @keyframes hex-pop {
@@ -120,10 +122,31 @@ const VIZ_MAP: Record<string, React.ReactNode> = {
   'stats-cards': <StatsCardsViz />,
 }
 
-export default function TemplatesPage() {
+export default async function TemplatesPage() {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) redirect('/sign-in')
+
   return (
     <>
-      <style>{VIZ_STYLES}</style>
+      <style>{VIZ_STYLES + `
+        .tmpl-nav { padding: 0 32px; }
+        .tmpl-header { padding: 56px 48px 40px; border-bottom: 1px solid #EBEBEB; }
+        .tmpl-grid { padding: 40px 48px 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+        @media (max-width: 768px) {
+          .tmpl-nav { padding: 0 20px; }
+          .tmpl-header { padding: 36px 24px 28px; }
+          .tmpl-grid { padding: 24px 24px 60px; gap: 16px; }
+        }
+        @media (max-width: 640px) {
+          .tmpl-nav { padding: 0 16px; }
+          .tmpl-header { padding: 28px 16px 22px; }
+          .tmpl-grid { padding: 20px 16px 48px; grid-template-columns: 1fr; gap: 14px; }
+        }
+        @media (max-width: 400px) {
+          .tmpl-header { padding: 22px 14px 18px; }
+          .tmpl-grid { padding: 16px 14px 40px; }
+        }
+      `}</style>
 
       <main style={{
         background: '#fff', minHeight: '100vh',
@@ -131,10 +154,10 @@ export default function TemplatesPage() {
         color: '#111',
       }}>
         {/* Nav */}
-        <nav style={{
+        <nav className="tmpl-nav" style={{
           position: 'sticky', top: 0, zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 32px', height: '56px',
+          height: '56px',
           background: '#fff', borderBottom: '1px solid #EBEBEB',
         }}>
           <Link href="/" style={{
@@ -148,18 +171,15 @@ export default function TemplatesPage() {
             </svg>
             Data<span style={{ color: '#FF2020' }}>To</span>Video
           </Link>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <Link href="/dashboard" style={{
-              fontSize: '13.5px', fontWeight: 500,
-              color: '#555', textDecoration: 'none',
-            }}>
-              My Projects
-            </Link>
-          </div>
+          <UserMenu
+            name={session.user.name ?? null}
+            email={session.user.email}
+            image={session.user.image ?? null}
+          />
         </nav>
 
         {/* Header */}
-        <div style={{ padding: '56px 48px 40px', borderBottom: '1px solid #EBEBEB' }}>
+        <div className="tmpl-header">
           <div style={{
             fontSize: '11px', fontWeight: 700, color: '#FF2020',
             letterSpacing: '0.12em', textTransform: 'uppercase',
@@ -183,12 +203,7 @@ export default function TemplatesPage() {
         </div>
 
         {/* Grid */}
-        <div style={{
-          padding: '40px 48px 80px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-          gap: '24px',
-        }}>
+        <div className="tmpl-grid">
           {TEMPLATES.map((t) => (
             <div
               key={t.slug}

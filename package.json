@@ -26,6 +26,8 @@
     "@remotion/cli": "^4.0.311",
     "@remotion/lambda": "4.0.311",
     "@remotion/player": "4.0.311",
+    "@simplewebauthn/browser": "^10.0.0",
+    "@simplewebauthn/server": "^10.0.1",
     "@tabler/icons-react": "^3.34.0",
     "@tsparticles/engine": "^3.8.1",
     "@tsparticles/react": "^3.0.0",

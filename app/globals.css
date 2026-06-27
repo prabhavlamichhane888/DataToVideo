@@ -277,3 +277,28 @@ html {
   40% { width: var(--race-mid, 50%); }
   100% { width: var(--race-end, 80%); }
 }
+
+/* ─── Responsive nav utility ─────────────────────────────────── */
+.dtv-page-nav {
+  padding-left: 32px;
+  padding-right: 32px;
+}
+@media (max-width: 768px) {
+  .dtv-page-nav { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 640px) {
+  .dtv-page-nav { padding-left: 16px; padding-right: 16px; }
+}
+
+/* ─── Responsive body container utility ──────────────────────── */
+.dtv-page-body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+@media (max-width: 768px) {
+  .dtv-page-body { padding: 28px 20px; }
+}
+@media (max-width: 640px) {
+  .dtv-page-body { padding: 20px 16px; }
+}

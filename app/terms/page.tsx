@@ -15,9 +15,8 @@ export default function TermsPage() {
       color: '#333',
     }}>
       {/* Nav */}
-      <nav style={{
+      <nav className="dtv-page-nav" style={{
         borderBottom: '1px solid #EBEBEB',
-        padding: '0 32px',
         height: 56,
         display: 'flex',
         alignItems: 'center',

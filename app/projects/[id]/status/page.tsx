@@ -2,6 +2,8 @@
 
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useSession } from '@/app/lib/auth-client'
+import UserMenu from '@/app/components/UserMenu'
 
 type Status = 'AWAITING_PAYMENT' | 'QUEUED' | 'RENDERING' | 'COMPLETED' | 'FAILED' | 'DRAFT' | 'PAUSED' | 'CANCELLED'
 
@@ -22,6 +24,7 @@ const TERMINAL: Status[] = ['COMPLETED', 'FAILED', 'PAUSED', 'CANCELLED']
 
 export default function StatusPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const { data: session } = useSession()
   const [status, setStatus] = useState<Status | null>(null)
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [renderProgress, setRenderProgress] = useState<number | null>(null)
@@ -85,10 +88,17 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
       fontFamily: 'var(--font-jakarta), sans-serif', color: '#111',
       display: 'flex', flexDirection: 'column',
     }}>
-      <nav style={{
+      <style>{`
+        .st-nav { padding: 0 32px; }
+        .st-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 24px; }
+        @media (max-width: 768px) { .st-nav { padding: 0 20px; } .st-content { padding: 48px 20px; } }
+        @media (max-width: 640px) { .st-nav { padding: 0 16px; } .st-content { padding: 36px 16px; } }
+        @media (max-width: 400px) { .st-content { padding: 28px 14px; } }
+      `}</style>
+      <nav className="st-nav" style={{
         position: 'sticky', top: 0, zIndex: 100,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 32px', height: '56px',
+        height: '56px',
         background: '#fff', borderBottom: '1px solid #EBEBEB',
       }}>
         <Link href="/" style={{
@@ -102,20 +112,26 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
           </svg>
           Data<span style={{ color: '#FF2020' }}>To</span>Video
         </Link>
-        <Link href="/dashboard" style={{
-          fontSize: '13.5px', fontWeight: 500, color: '#555',
-          textDecoration: 'none', border: '1px solid #EBEBEB',
-          padding: '7px 16px', borderRadius: '6px',
-          display: 'flex', alignItems: 'center', gap: 7,
-        }}>
-          ← Dashboard
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Link href="/dashboard" style={{
+            fontSize: '13.5px', fontWeight: 500, color: '#555',
+            textDecoration: 'none', border: '1px solid #EBEBEB',
+            padding: '7px 16px', borderRadius: '6px',
+            display: 'flex', alignItems: 'center', gap: 7,
+          }}>
+            ← Dashboard
+          </Link>
+          {session && (
+            <UserMenu
+              name={session.user.name ?? null}
+              email={session.user.email}
+              image={session.user.image ?? null}
+            />
+          )}
+        </div>
       </nav>
 
-      <div style={{
-        flex: 1, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', padding: '60px 24px',
-      }}>
+      <div className="st-content">
 
         {/* Cancel confirmation overlay */}
         {confirmCancel && (
