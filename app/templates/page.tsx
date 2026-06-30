@@ -1,10 +1,9 @@
 import React from 'react'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { headers } from 'next/headers'
-import { auth } from '@/app/lib/auth'
 import { TEMPLATES } from '@/app/lib/templates'
 import UserMenu from '@/app/components/UserMenu'
+import { requirePaidAccess } from '@/app/lib/session'
+import { prisma } from '@/app/lib/db'
 
 const VIZ_STYLES = `
   @keyframes hex-pop {
@@ -123,8 +122,11 @@ const VIZ_MAP: Record<string, React.ReactNode> = {
 }
 
 export default async function TemplatesPage() {
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session) redirect('/sign-in')
+  const session = await requirePaidAccess()
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { renderCredits: true },
+  })
 
   return (
     <>
@@ -175,6 +177,7 @@ export default async function TemplatesPage() {
             name={session.user.name ?? null}
             email={session.user.email}
             image={session.user.image ?? null}
+            renderCredits={dbUser?.renderCredits ?? 0}
           />
         </nav>
 

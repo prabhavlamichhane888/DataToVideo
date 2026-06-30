@@ -1,9 +1,16 @@
+// MVP: passkeys disabled
 import { NextResponse } from 'next/server'
+
+export async function GET() {
+  return NextResponse.json([], { status: 200 })
+}
+
+/* ── ORIGINAL CODE ────────────────────────────────────────────────────────────
 import { headers } from 'next/headers'
 import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
 
-export async function GET() {
+async function _GET() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -15,3 +22,4 @@ export async function GET() {
 
   return NextResponse.json(passkeys)
 }
+──────────────────────────────────────────────────────────────────────────── */

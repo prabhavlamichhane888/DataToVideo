@@ -1,7 +1,15 @@
+// MVP: passkeys disabled
 import { NextRequest, NextResponse } from 'next/server'
+
+export async function POST(_req: NextRequest) {
+  return NextResponse.json({ error: 'Not available' }, { status: 404 })
+}
+
+/* ── ORIGINAL CODE ────────────────────────────────────────────────────────────
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
 import type { AuthenticationResponseJSON, AuthenticatorTransportFuture } from '@simplewebauthn/types'
 import { prisma } from '@/app/lib/db'
+import { redisConnection } from '@/app/lib/queue'
 
 const RP_ID = process.env.NODE_ENV === 'production'
   ? new URL(process.env.BETTER_AUTH_URL!).hostname
@@ -13,7 +21,23 @@ const ORIGIN = process.env.NODE_ENV === 'production'
 
 const isProd = process.env.NODE_ENV === 'production'
 
-export async function POST(req: NextRequest) {
+async function hashToken(token: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return Buffer.from(buf).toString('hex')
+}
+
+function parseTransports(transports: string | null): AuthenticatorTransportFuture[] {
+  if (!transports) return []
+  try {
+    const parsed = JSON.parse(transports)
+    if (Array.isArray(parsed)) return parsed as AuthenticatorTransportFuture[]
+  } catch {
+    return transports.split(',').filter(Boolean) as AuthenticatorTransportFuture[]
+  }
+  return []
+}
+
+async function _POST(req: NextRequest) {
   const challenge = req.cookies.get('dtv_auth_challenge')?.value
   if (!challenge) return NextResponse.json({ error: 'Challenge expired' }, { status: 400 })
 
@@ -33,7 +57,7 @@ export async function POST(req: NextRequest) {
         credentialID: passkey.id,
         credentialPublicKey: new Uint8Array(Buffer.from(passkey.publicKey, 'base64')),
         counter: Number(passkey.counter),
-        transports: (passkey.transports?.split(',').filter(Boolean) ?? []) as AuthenticatorTransportFuture[],
+        transports: parseTransports(passkey.transports),
       },
     })
   } catch (e) {
@@ -44,19 +68,43 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Verification failed' }, { status: 400 })
   }
 
-  // Prevent replay attacks
+  const user = await prisma.user.findUnique({
+    where: { id: passkey.userId },
+    select: { emailVerified: true, banned: true, twoFactorEnabled: true },
+  })
+
+  if (!user || !user.emailVerified) {
+    return NextResponse.json({ error: 'Email not verified' }, { status: 401 })
+  }
+  if (user.banned) {
+    return NextResponse.json({ error: 'Account suspended' }, { status: 403 })
+  }
+
   await prisma.passkey.update({
     where: { id: passkey.id },
     data: { counter: BigInt(verification.authenticationInfo.newCounter) },
   })
 
-  // Create a better-auth compatible session
+  if (user.twoFactorEnabled) {
+    const pendingToken = crypto.randomUUID()
+    await redisConnection.set(`passkey:pending:${pendingToken}`, passkey.userId, 'EX', 300)
+
+    const response = NextResponse.json({ requiresTwoFactor: true })
+    response.cookies.set('dtv_passkey_2fa_pending', pendingToken, {
+      httpOnly: true, secure: isProd, sameSite: 'strict', path: '/', maxAge: 300,
+    })
+    response.cookies.set('dtv_auth_challenge', '', { maxAge: 0, path: '/' })
+    return response
+  }
+
   const sessionToken = crypto.randomUUID()
+  const tokenHash = await hashToken(sessionToken)
   const now = new Date()
+
   await prisma.session.create({
     data: {
       id: crypto.randomUUID(),
-      token: sessionToken,
+      token: tokenHash,
       userId: passkey.userId,
       expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
       createdAt: now,
@@ -66,17 +114,13 @@ export async function POST(req: NextRequest) {
     },
   })
 
-  // Set the better-auth session cookie (matches cookiePrefix: 'dtv')
   const cookieName = isProd ? '__Secure-dtv.session_token' : 'dtv.session_token'
   const response = NextResponse.json({ verified: true })
   response.cookies.set(cookieName, sessionToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    httpOnly: true, secure: isProd, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7,
   })
   response.cookies.set('dtv_auth_challenge', '', { maxAge: 0, path: '/' })
 
   return response
 }
+──────────────────────────────────────────────────────────────────────────── */

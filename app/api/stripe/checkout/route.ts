@@ -23,7 +23,40 @@ export async function POST(req: NextRequest) {
   }
 
   const { projectId } = body as { projectId?: string }
-  if (!projectId || typeof projectId !== 'string' || projectId.length > 100) {
+  const appUrl = (process.env.BETTER_AUTH_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+
+  // ── No projectId: platform access purchase ────────────────────────────────
+  if (!projectId) {
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { renderCredits: true, stripeCustomerId: true, email: true },
+    })
+    if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+
+    const priceId = process.env.STRIPE_RENDER_PACK_PRICE_ID
+    if (!priceId) return NextResponse.json({ error: 'Stripe price not configured' }, { status: 500 })
+
+    const stripe = getStripe()
+    const params: Stripe.Checkout.SessionCreateParams = {
+      mode: 'payment',
+      line_items: [{ price: priceId, quantity: 1 }],
+      metadata: { userId: session.user.id, credits: String(CREDITS_PER_PACK) },
+      success_url: `${appUrl}/dashboard?payment=success`,
+      cancel_url: `${appUrl}/subscribe`,
+      payment_intent_data: { metadata: { userId: session.user.id } },
+    }
+    if (user.stripeCustomerId) {
+      params.customer = user.stripeCustomerId
+    } else {
+      params.customer_email = user.email
+      params.customer_creation = 'always'
+    }
+    const checkoutSession = await stripe.checkout.sessions.create(params)
+    return NextResponse.json({ url: checkoutSession.url })
+  }
+
+  // ── projectId: render an existing project ─────────────────────────────────
+  if (typeof projectId !== 'string' || projectId.length > 100) {
     return NextResponse.json({ error: 'Valid projectId required' }, { status: 400 })
   }
 
@@ -44,9 +77,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Project already paid or rendering' }, { status: 409 })
   }
 
-  const appUrl = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
-
-  // ── Has credits: skip Stripe, render immediately ──────────────────────────
+  // Has credits: skip Stripe, render immediately
   if (user.renderCredits > 0) {
     await prisma.$transaction([
       prisma.user.update({
@@ -62,36 +93,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: `${appUrl}/projects/${projectId}/status` })
   }
 
-  // ── No credits: create Stripe checkout for render pack ────────────────────
+  // No credits: send to buy more (Stripe checkout, auto-queues project on success)
   const priceId = process.env.STRIPE_RENDER_PACK_PRICE_ID
-  if (!priceId) {
-    return NextResponse.json({ error: 'Stripe price not configured' }, { status: 500 })
-  }
+  if (!priceId) return NextResponse.json({ error: 'Stripe price not configured' }, { status: 500 })
 
   const stripe = getStripe()
-
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: 'payment',
     line_items: [{ price: priceId, quantity: 1 }],
-    metadata: {
-      userId: session.user.id,
-      projectId,
-      credits: String(CREDITS_PER_PACK),
-    },
+    metadata: { userId: session.user.id, projectId, credits: String(CREDITS_PER_PACK) },
     success_url: `${appUrl}/projects/${projectId}/status`,
     cancel_url: `${appUrl}/new/${project.templateId}`,
-    payment_intent_data: {
-      metadata: { userId: session.user.id, projectId },
-    },
+    payment_intent_data: { metadata: { userId: session.user.id, projectId } },
   }
-
   if (user.stripeCustomerId) {
     params.customer = user.stripeCustomerId
   } else {
     params.customer_email = user.email
     params.customer_creation = 'always'
   }
-
   const checkoutSession = await stripe.checkout.sessions.create(params)
   return NextResponse.json({ url: checkoutSession.url })
 }

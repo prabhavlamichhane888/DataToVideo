@@ -30,11 +30,7 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
     return (
       <span
         title="Cancel render before deleting"
-        style={{
-          fontSize: 12, color: '#BBB',
-          border: '1px solid #EBEBEB', padding: '6px 14px',
-          borderRadius: '6px', cursor: 'not-allowed',
-        }}
+        className="text-xs text-neutral-300 border border-neutral-200 px-3.5 py-1.5 rounded-md cursor-not-allowed"
       >
         Delete
       </span>
@@ -43,28 +39,18 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
 
   if (confirm) {
     return (
-      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        {error && <span style={{ color: '#DC2626', fontSize: 11 }}>{error}</span>}
+      <div className="flex items-center gap-1.5">
+        {error && <span className="text-[11px] text-red-600">{error}</span>}
         <button
           onClick={doDelete}
           disabled={deleting}
-          style={{
-            background: '#DC2626', color: '#fff', border: 'none', borderRadius: '6px',
-            padding: '6px 14px', fontWeight: 700,
-            fontSize: 12,
-            cursor: deleting ? 'not-allowed' : 'pointer',
-            opacity: deleting ? 0.6 : 1,
-          }}
+          className="text-xs font-bold bg-red-600 text-white rounded-md px-3.5 py-1.5 cursor-pointer hover:bg-red-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed border-0"
         >
           {deleting ? '…' : 'Confirm'}
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); setConfirm(false) }}
-          style={{
-            background: 'none', border: '1px solid #EBEBEB', borderRadius: '6px',
-            color: '#555', padding: '6px 10px',
-            fontSize: 12, cursor: 'pointer',
-          }}
+          className="text-xs text-neutral-600 border border-neutral-200 bg-transparent rounded-md px-2.5 py-1.5 cursor-pointer hover:bg-neutral-50 transition-colors"
         >
           ✕
         </button>
@@ -75,11 +61,7 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
   return (
     <button
       onClick={(e) => { e.stopPropagation(); setConfirm(true) }}
-      style={{
-        background: 'none', border: '1px solid #FECACA', borderRadius: '6px',
-        color: '#DC2626', padding: '6px 14px',
-        fontSize: 12, cursor: 'pointer',
-      }}
+      className="text-xs font-medium text-red-600 border border-red-200 bg-transparent rounded-md px-3.5 py-1.5 cursor-pointer hover:bg-red-50 transition-colors"
     >
       Delete
     </button>

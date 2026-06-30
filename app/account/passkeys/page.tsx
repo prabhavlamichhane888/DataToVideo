@@ -1,3 +1,11 @@
+// MVP: passkeys disabled — redirect to account settings
+import { redirect } from 'next/navigation'
+
+export default function PasskeysPage() {
+  redirect('/account')
+}
+
+/* ── ORIGINAL CODE (re-enable when passkeys are ready) ──────────────────────
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
@@ -5,6 +13,8 @@ import Link from 'next/link'
 import { startRegistration } from '@simplewebauthn/browser'
 import { useSession } from '@/app/lib/auth-client'
 import UserMenu from '@/app/components/UserMenu'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 type Passkey = {
   id: string
@@ -42,7 +52,6 @@ export default function PasskeysPage() {
     setAdding(true)
 
     try {
-      // 1. Get registration options from server
       const optionsRes = await fetch('/api/passkeys/register-options')
       if (!optionsRes.ok) {
         const { error: err } = await optionsRes.json()
@@ -50,10 +59,8 @@ export default function PasskeysPage() {
       }
       const options = await optionsRes.json()
 
-      // 2. Trigger browser WebAuthn dialog
       const registrationResponse = await startRegistration(options)
 
-      // 3. Verify and store credential on server
       const verifyRes = await fetch('/api/passkeys/register-verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -101,29 +108,20 @@ export default function PasskeysPage() {
   }
 
   return (
-    <main style={{
-      background: '#fff', minHeight: '100vh',
-      display: 'flex', flexDirection: 'column',
-      fontFamily: 'var(--font-jakarta), sans-serif',
-    }}>
-      <nav className="dtv-page-nav" style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        height: '56px',
-        borderBottom: '1px solid #EBEBEB',
-      }}>
-        <Link href="/" style={{
-          display: 'flex', alignItems: 'center', gap: 9,
-          fontWeight: 800, fontSize: 16, color: '#111',
-          letterSpacing: '-0.03em', textDecoration: 'none',
-        }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}>
+    <main className="min-h-screen flex flex-col bg-white">
+      <nav className="dtv-page-nav flex items-center justify-between h-14 border-b border-neutral-200">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-extrabold text-base text-neutral-900 tracking-tight no-underline"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" className="shrink-0">
             <rect width="32" height="32" rx="7" fill="#FF2020"/>
             <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
           </svg>
-          Data<span style={{ color: '#FF2020' }}>To</span>Video
+          Data<span className="text-brand">To</span>Video
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Link href="/account" style={{ color: '#555', fontSize: 14, textDecoration: 'none' }}>
+        <div className="flex items-center gap-2.5">
+          <Link href="/account" className="text-neutral-500 text-sm no-underline">
             ← Account
           </Link>
           {session && (
@@ -136,129 +134,88 @@ export default function PasskeysPage() {
         </div>
       </nav>
 
-      <div style={{ flex: 1, maxWidth: 560, margin: '0 auto', padding: '48px 24px', width: '100%' }}>
-        <h1 style={{ color: '#111', fontSize: 28, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.03em' }}>
+      <div className="flex-1 w-full max-w-[560px] mx-auto px-6 py-12">
+        <h1 className="text-[28px] font-extrabold tracking-tight text-neutral-900 mb-2">
           Passkeys
         </h1>
-        <p style={{ color: '#555', fontSize: 14, margin: '0 0 40px', lineHeight: 1.6 }}>
+        <p className="text-sm text-neutral-500 mb-10 leading-relaxed">
           Sign in using Face ID, Touch ID, or a hardware security key — no password needed.
         </p>
 
-        {/* Add new passkey */}
-        <div style={{ border: '1px solid #EBEBEB', borderRadius: 12, padding: 28, marginBottom: 24 }}>
-          <h2 style={{ color: '#111', fontSize: 16, fontWeight: 700, margin: '0 0 16px', letterSpacing: '-0.02em' }}>
+        <div className="border border-neutral-200 rounded-xl p-7 mb-6">
+          <h2 className="text-base font-bold tracking-tight text-neutral-900 mb-4">
             Register new passkey
           </h2>
-          <form onSubmit={handleAdd} style={{ display: 'flex', gap: 10 }}>
-            <input
+          <form onSubmit={handleAdd} className="flex gap-2.5">
+            <Input
               type="text"
               value={newName}
               onChange={e => setNewName(e.target.value)}
               placeholder="Passkey name (e.g. MacBook Touch ID)"
-              style={{
-                flex: 1, border: '1px solid #EBEBEB', borderRadius: 8,
-                padding: '11px 14px', fontSize: 14, color: '#111',
-                outline: 'none', background: '#fff',
-                transition: 'border-color 0.15s',
-              }}
-              onFocus={e => (e.target.style.borderColor = '#FF2020')}
-              onBlur={e => (e.target.style.borderColor = '#EBEBEB')}
+              className="flex-1 h-11"
             />
-            <button
+            <Button
               type="submit"
               disabled={adding}
-              style={{
-                background: adding ? '#F7A0A0' : '#FF2020',
-                color: '#fff', border: 'none', borderRadius: 8,
-                padding: '11px 20px', fontSize: 14, fontWeight: 700,
-                cursor: adding ? 'not-allowed' : 'pointer',
-                whiteSpace: 'nowrap',
-                boxShadow: adding ? 'none' : '0 4px 16px rgba(255,32,32,0.24)',
-              }}
+              className="bg-brand hover:bg-[#D91A1A] text-white font-bold whitespace-nowrap shadow-[0_4px_16px_rgba(255,32,32,0.24)] disabled:bg-brand/40 disabled:shadow-none h-11 px-5"
             >
               {adding ? 'Registering…' : 'Add passkey'}
-            </button>
+            </Button>
           </form>
           {error && (
-            <div style={{
-              color: '#DC2626', fontSize: 13, background: '#FEF2F2',
-              border: '1px solid #FECACA', borderRadius: 6,
-              padding: '10px 12px', marginTop: 12,
-            }}>
+            <div className="bg-red-50 border border-red-200 rounded-md px-3 py-2.5 text-red-600 text-sm mt-3">
               {error}
             </div>
           )}
           {success && (
-            <div style={{
-              color: '#15803D', fontSize: 13, background: '#F0FDF4',
-              border: '1px solid #BBF7D0', borderRadius: 6,
-              padding: '10px 12px', marginTop: 12,
-            }}>
+            <div className="bg-green-50 border border-green-200 rounded-md px-3 py-2.5 text-green-700 text-sm mt-3">
               {success}
             </div>
           )}
         </div>
 
-        {/* Passkey list */}
-        <div style={{ border: '1px solid #EBEBEB', borderRadius: 12, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #EBEBEB' }}>
-            <h2 style={{ color: '#111', fontSize: 16, fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>
+        <div className="border border-neutral-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-neutral-200">
+            <h2 className="text-base font-bold tracking-tight text-neutral-900">
               Registered passkeys
             </h2>
           </div>
 
           {loading ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#999', fontSize: 14 }}>
-              Loading…
-            </div>
+            <div className="p-8 text-center text-neutral-400 text-sm">Loading…</div>
           ) : passkeys.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#999', fontSize: 14 }}>
-              No passkeys registered yet.
-            </div>
+            <div className="p-8 text-center text-neutral-400 text-sm">No passkeys registered yet.</div>
           ) : (
             passkeys.map((pk, i) => (
               <div
                 key={pk.id}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '16px 20px',
-                  borderBottom: i < passkeys.length - 1 ? '1px solid #EBEBEB' : 'none',
-                }}
+                className={`flex items-center justify-between px-5 py-4 ${i < passkeys.length - 1 ? 'border-b border-neutral-200' : ''}`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{
-                    width: 36, height: 36, borderRadius: '50%',
-                    background: '#F5F5F5', display: 'flex',
-                    alignItems: 'center', justifyContent: 'center', fontSize: 16,
-                  }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center text-base">
                     🔑
                   </div>
                   <div>
-                    <p style={{ margin: 0, color: '#111', fontSize: 14, fontWeight: 600 }}>
+                    <p className="text-sm font-semibold text-neutral-900">
                       {pk.name ?? 'Unnamed passkey'}
                     </p>
                     {pk.createdAt && (
-                      <p style={{ margin: 0, color: '#999', fontSize: 12, marginTop: 2 }}>
+                      <p className="text-xs text-neutral-400 mt-0.5">
                         Added {new Date(pk.createdAt).toLocaleDateString()}
                         {pk.deviceType && ` · ${pk.deviceType}`}
                       </p>
                     )}
                   </div>
                 </div>
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => handleDelete(pk.id)}
                   disabled={deletingId === pk.id}
-                  style={{
-                    background: 'none', border: '1px solid #EBEBEB', borderRadius: 6,
-                    padding: '6px 14px', fontSize: 13, color: '#DC2626',
-                    cursor: deletingId === pk.id ? 'not-allowed' : 'pointer',
-                    fontWeight: 600, transition: 'border-color 0.15s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = '#DC2626')}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = '#EBEBEB')}
+                  className="text-red-600 border-neutral-200 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
                 >
                   {deletingId === pk.id ? 'Removing…' : 'Remove'}
-                </button>
+                </Button>
               </div>
             ))
           )}
@@ -267,3 +224,4 @@ export default function PasskeysPage() {
     </main>
   )
 }
+──────────────────────────────────────────────────────────────────────────── */

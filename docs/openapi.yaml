@@ -1,0 +1,1674 @@
+openapi: 3.1.0
+
+info:
+  title: DataToVideo API
+  version: 1.0.0
+  description: |
+    Spreadsheet → animated infographic video SaaS.
+
+    ## Authentication
+    All protected endpoints use **session cookies** issued by Better Auth.
+
+    **Flow to test protected endpoints in Swagger UI:**
+    1. Call `POST /api/auth/sign-up/email` to create an account (first time)
+    2. Call `POST /api/auth/sign-in/email` — the response sets `dtv.session_token` cookie automatically
+    3. All subsequent requests in the same browser session are authenticated
+
+    Cookie name: `dtv.session_token` (dev) · `__Secure-dtv.session_token` (prod)
+
+    ## Status lifecycle
+    ```
+    DRAFT → QUEUED → RENDERING → COMPLETED
+                              ↘ FAILED
+           → PAUSED
+           → CANCELLED
+           → AWAITING_PAYMENT  (legacy — skipped when user has credits)
+    ```
+
+servers:
+  - url: http://localhost:3000
+    description: Local dev
+  - url: https://datatovideo.com
+    description: Production
+
+tags:
+  - name: Auth
+    description: Registration, login, logout, password reset, magic link, 2FA, Google OAuth
+  - name: Passkeys
+    description: WebAuthn passkey registration and authentication (custom SimpleWebAuthn implementation)
+  - name: Projects
+    description: Create, update, and delete projects
+  - name: Render
+    description: Control the render lifecycle (queue, pause, resume, cancel)
+  - name: Status
+    description: Poll render progress and video availability
+  - name: Uploads
+    description: Upload assets (images, audio)
+  - name: Stripe
+    description: Payment — checkout session creation and Stripe webhook
+  - name: Dev
+    description: Local-dev only endpoints (not available in production)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Reusable components
+# ─────────────────────────────────────────────────────────────────────────────
+components:
+  schemas:
+
+    ProjectStatus:
+      type: string
+      enum: [DRAFT, AWAITING_PAYMENT, QUEUED, RENDERING, COMPLETED, FAILED, PAUSED, CANCELLED]
+
+    TemplateId:
+      type: string
+      enum: [ranking, leaderboard, comparison, bar-chart-race, timeline]
+
+    AspectRatio:
+      type: string
+      enum: ["16:9", "9:16"]
+
+    Theme:
+      type: string
+      enum: [default, light, neon]
+
+    Quality:
+      type: string
+      enum: [720p, 1080p, 4k]
+
+    CardShape:
+      type: string
+      enum: [hex, circle, square, rounded]
+
+    TypographyConfig:
+      type: object
+      properties:
+        fontFamily: { type: string }
+        titleSize: { type: number }
+        bodySize: { type: number }
+        weight: { type: string }
+
+    AnimationConfig:
+      type: object
+      properties:
+        type: { type: string }
+        duration: { type: number }
+        easing: { type: string }
+
+    StyleConfig:
+      type: object
+      properties:
+        cardStatBg: { type: string, nullable: true }
+        cardInfoBg: { type: string, nullable: true }
+        shapeShadow: { type: string, nullable: true }
+        shadowSize: { type: number, nullable: true }
+        cardPaddingTop: { type: number, nullable: true }
+        cardPaddingRight: { type: number, nullable: true }
+        cardPaddingBottom: { type: number, nullable: true }
+        cardPaddingLeft: { type: number, nullable: true }
+        layoutMode: { type: string, nullable: true }
+        imageMode: { type: string, nullable: true }
+        showStat: { type: boolean, nullable: true }
+        showSublabel: { type: boolean, nullable: true }
+        showTitle: { type: boolean, nullable: true }
+        showDescription: { type: boolean, nullable: true }
+        titlePosition: { type: string, nullable: true }
+        infoPaddingScale: { type: number, nullable: true }
+        minInfoHeight: { type: number, nullable: true }
+        titleSectionBg: { type: string, nullable: true }
+        titleTextBg: { type: string, nullable: true }
+        descTextBg: { type: string, nullable: true }
+        titleTextBgPaddingV: { type: number, nullable: true }
+        titleTextBgPaddingH: { type: number, nullable: true }
+        shapeXOffset: { type: number, nullable: true }
+        shapeYOffset: { type: number, nullable: true }
+
+    ProjectCreateRequest:
+      type: object
+      required: [templateId, title, sheetData]
+      properties:
+        templateId:
+          $ref: '#/components/schemas/TemplateId'
+        title:
+          type: string
+          example: "Top 10 Countries by GDP 2024"
+        theme:
+          $ref: '#/components/schemas/Theme'
+          default: default
+        aspectRatio:
+          $ref: '#/components/schemas/AspectRatio'
+          default: "16:9"
+        quality:
+          $ref: '#/components/schemas/Quality'
+          default: 1080p
+        sheetData:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Parsed rows from the uploaded .xlsx file
+        musicUrl:
+          type: string
+          format: uri
+          nullable: true
+        musicVolume:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.5
+        musicStartSec:
+          type: number
+          nullable: true
+        musicEndSec:
+          type: number
+          nullable: true
+        voiceoverUrl:
+          type: string
+          format: uri
+          nullable: true
+        voiceoverVolume:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 1.0
+        voiceoverStartSec:
+          type: number
+          nullable: true
+        voiceoverEndSec:
+          type: number
+          nullable: true
+        cardShape:
+          $ref: '#/components/schemas/CardShape'
+          default: hex
+        cardSize:
+          type: number
+          default: 1.0
+        shapeAreaScale:
+          type: number
+          default: 1.0
+        shapeScale:
+          type: number
+          default: 1.0
+        durationSecs:
+          type: number
+          nullable: true
+          description: Override total video duration in seconds
+        typography:
+          $ref: '#/components/schemas/TypographyConfig'
+          nullable: true
+        backgroundColor:
+          type: string
+          nullable: true
+          example: "#1a1a2e"
+        backgroundImage:
+          type: string
+          format: uri
+          nullable: true
+        animation:
+          $ref: '#/components/schemas/AnimationConfig'
+          nullable: true
+        # StyleConfig fields (flattened on request)
+        cardStatBg: { type: string, nullable: true }
+        cardInfoBg: { type: string, nullable: true }
+        shapeShadow: { type: string, nullable: true }
+        shadowSize: { type: number, nullable: true }
+        cardPaddingTop: { type: number, nullable: true }
+        cardPaddingRight: { type: number, nullable: true }
+        cardPaddingBottom: { type: number, nullable: true }
+        cardPaddingLeft: { type: number, nullable: true }
+        layoutMode: { type: string, nullable: true }
+        imageMode: { type: string, nullable: true }
+        showStat: { type: boolean, nullable: true }
+        showSublabel: { type: boolean, nullable: true }
+        showTitle: { type: boolean, nullable: true }
+        showDescription: { type: boolean, nullable: true }
+        titlePosition: { type: string, nullable: true }
+        infoPaddingScale: { type: number, nullable: true }
+        minInfoHeight: { type: number, nullable: true }
+        titleSectionBg: { type: string, nullable: true }
+        titleTextBg: { type: string, nullable: true }
+        descTextBg: { type: string, nullable: true }
+        titleTextBgPaddingV: { type: number, nullable: true }
+        titleTextBgPaddingH: { type: number, nullable: true }
+        shapeXOffset: { type: number, nullable: true }
+        shapeYOffset: { type: number, nullable: true }
+
+    ActiveRenderItem:
+      type: object
+      properties:
+        projectId: { type: string }
+        title: { type: string }
+        templateId: { $ref: '#/components/schemas/TemplateId' }
+        status: { $ref: '#/components/schemas/ProjectStatus' }
+        renderProgress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: "Unauthorized"
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid session
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "Unauthorized" }
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "Not found" }
+
+    BadRequest:
+      description: Invalid request body or parameters
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    Conflict:
+      description: State transition not allowed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: dtv.session_token
+      description: |
+        Issued by Better Auth on sign-in. Cookie prefix is `dtv` (set via `cookiePrefix` in auth config).
+        - Dev: `dtv.session_token`
+        - Prod: `__Secure-dtv.session_token`
+        Sign in via `POST /api/auth/sign-in/email` to obtain this cookie.
+
+security:
+  - sessionCookie: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Paths
+# ─────────────────────────────────────────────────────────────────────────────
+paths:
+
+  # ── Auth (Better Auth — handled by /api/auth/[...all]) ──────────────────────
+
+  /api/auth/sign-up/email:
+    post:
+      tags: [Auth]
+      summary: Register with email & password
+      description: |
+        Creates a new account. `autoSignIn: true` is set, so the response also sets
+        the session cookie — no separate sign-in call needed after registration.
+
+        Rate limited: 5 requests / 60 seconds.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  example: "securepassword123"
+                name:
+                  type: string
+                  example: "Jane Doe"
+      responses:
+        '200':
+          description: Account created. Session cookie set.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: dtv.session_token cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      email: { type: string }
+                      name: { type: string }
+        '422':
+          description: Email already in use or validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/auth/sign-in/email:
+    post:
+      tags: [Auth]
+      summary: Sign in with email & password
+      description: |
+        Authenticates the user and sets the session cookie.
+        Use this in Swagger UI first before calling any protected endpoint.
+
+        Rate limited: 5 requests / 60 seconds.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  example: "securepassword123"
+                rememberMe:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Authenticated. Session cookie set.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: dtv.session_token cookie (httpOnly)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      email: { type: string }
+                      name: { type: string, nullable: true }
+                      image: { type: string, nullable: true }
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/auth/sign-out:
+    post:
+      tags: [Auth]
+      summary: Sign out
+      description: Invalidates the current session and clears the cookie.
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+
+  /api/auth/get-session:
+    get:
+      tags: [Auth]
+      summary: Get current session
+      description: Returns the current user and session data. Returns `null` if unauthenticated.
+      responses:
+        '200':
+          description: Session data or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      session:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          expiresAt: { type: string, format: date-time }
+                          token: { type: string }
+                      user:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          email: { type: string }
+                          name: { type: string, nullable: true }
+                          image: { type: string, nullable: true }
+                          role: { type: string }
+                          renderCredits: { type: integer }
+                  - type: 'null'
+
+  /api/auth/request-password-reset:
+    post:
+      tags: [Auth]
+      summary: Request password reset email
+      description: |
+        Sends a password reset link to the email address.
+        Token expires in 1 hour.
+
+        Rate limited: 3 requests / 60 seconds.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, redirectTo]
+              properties:
+                email:
+                  type: string
+                  format: email
+                redirectTo:
+                  type: string
+                  format: uri
+                  example: "http://localhost:3000/reset-password"
+      responses:
+        '200':
+          description: Email sent (always 200 to prevent email enumeration)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+
+  /api/auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset password with token
+      description: Consumes the token from the reset email and sets a new password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  description: Token from the reset email URL
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/auth/change-email:
+    post:
+      tags: [Auth]
+      summary: Request email change
+      description: |
+        Sends a verification email to the new address.
+        User must click the link to confirm — email is not changed immediately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newEmail]
+              properties:
+                newEmail:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Verification email sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change password
+      description: Changes password for the authenticated user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                revokeOtherSessions:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+        '400':
+          description: Wrong current password
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/delete-user:
+    post:
+      tags: [Auth]
+      summary: Delete account
+      description: Permanently deletes the authenticated user's account and all associated data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  description: Required for email/password accounts to confirm intent
+      responses:
+        '200':
+          description: Account deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/sign-in/social:
+    get:
+      tags: [Auth]
+      summary: Sign in with Google (OAuth redirect)
+      description: |
+        Redirects the browser to Google's OAuth consent screen.
+        After approval, Google redirects back to the app and Better Auth sets the session cookie.
+
+        **Not testable via Swagger UI** — must be triggered from a browser.
+      security: []
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [google]
+        - name: callbackURL
+          in: query
+          schema:
+            type: string
+            format: uri
+            example: "http://localhost:3000/dashboard"
+      responses:
+        '302':
+          description: Redirect to OAuth provider
+
+  /api/auth/magic-link/send:
+    post:
+      tags: [Auth]
+      summary: Send magic link
+      description: |
+        Sends a one-time sign-in link to the email address.
+        Link expires in 15 minutes.
+
+        Rate limited: 3 requests / 60 seconds.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                callbackURL:
+                  type: string
+                  format: uri
+                  example: "http://localhost:3000/dashboard"
+      responses:
+        '200':
+          description: Magic link sent (always 200 to prevent email enumeration)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+
+  /api/auth/two-factor/enable:
+    post:
+      tags: [Auth]
+      summary: Enable two-factor authentication (TOTP)
+      description: Returns a TOTP URI and QR code data to configure an authenticator app.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        '200':
+          description: TOTP setup data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totpURI: { type: string }
+                  backupCodes:
+                    type: array
+                    items: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/two-factor/disable:
+    post:
+      tags: [Auth]
+      summary: Disable two-factor authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        '200':
+          description: 2FA disabled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/two-factor/verify-totp:
+    post:
+      tags: [Auth]
+      summary: Verify TOTP code during sign-in
+      description: |
+        Called after `sign-in/email` when 2FA is enabled.
+        A pending session exists but is not fully authenticated until this passes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+                  example: "123456"
+      responses:
+        '200':
+          description: 2FA verified. Full session cookie set.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+        '400':
+          description: Invalid or expired code
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ── Passkeys (custom SimpleWebAuthn — /api/passkeys/*) ───────────────────────
+
+  /api/passkeys/register-options:
+    get:
+      tags: [Passkeys]
+      summary: Get passkey registration options
+      description: |
+        Step 1 of passkey registration. Returns WebAuthn `PublicKeyCredentialCreationOptions`.
+        Stores the challenge in `dtv_reg_challenge` cookie (httpOnly, 5 min TTL).
+        Excludes already-registered credentials to prevent duplicates.
+      responses:
+        '200':
+          description: WebAuthn registration options
+          content:
+            application/json:
+              schema:
+                type: object
+                description: PublicKeyCredentialCreationOptionsJSON from @simplewebauthn/types
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/passkeys/register-verify:
+    post:
+      tags: [Passkeys]
+      summary: Verify passkey registration
+      description: |
+        Step 2 of passkey registration. Verifies the authenticator response against
+        the challenge from `dtv_reg_challenge` cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: RegistrationResponseJSON from @simplewebauthn/types plus optional name
+              properties:
+                name:
+                  type: string
+                  description: Human-readable label for this passkey (e.g. "MacBook Touch ID")
+                  example: "MacBook Touch ID"
+      responses:
+        '200':
+          description: Passkey registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verified: { type: boolean, example: true }
+        '400':
+          description: Challenge expired or verification failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/passkeys/auth-options:
+    post:
+      tags: [Passkeys]
+      summary: Get passkey authentication options
+      description: |
+        Step 1 of passkey sign-in. Returns WebAuthn `PublicKeyCredentialRequestOptions`.
+        Optionally scoped to a specific user's passkeys when `email` is provided.
+        Stores challenge in `dtv_auth_challenge` cookie (5 min TTL).
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Optional — scopes allowed credentials to this user's passkeys
+      responses:
+        '200':
+          description: WebAuthn authentication options
+          content:
+            application/json:
+              schema:
+                type: object
+                description: PublicKeyCredentialRequestOptionsJSON from @simplewebauthn/types
+
+  /api/passkeys/auth-verify:
+    post:
+      tags: [Passkeys]
+      summary: Verify passkey authentication
+      description: |
+        Step 2 of passkey sign-in. Verifies the authenticator assertion, increments
+        the passkey counter (replay-attack prevention), creates a Better Auth session,
+        and sets the `dtv.session_token` cookie.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: AuthenticationResponseJSON from @simplewebauthn/types
+      responses:
+        '200':
+          description: Authenticated. Session cookie set.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: dtv.session_token cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verified: { type: boolean, example: true }
+        '400':
+          description: Challenge expired, passkey not found, or verification failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Passkey credential ID not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/passkeys/list:
+    get:
+      tags: [Passkeys]
+      summary: List registered passkeys
+      responses:
+        '200':
+          description: Passkeys for current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string, nullable: true }
+                    createdAt: { type: string, format: date-time }
+                    deviceType: { type: string, enum: [singleDevice, multiDevice] }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/passkeys/delete:
+    delete:
+      tags: [Passkeys]
+      summary: Delete a passkey
+      description: Removes a passkey. Validates ownership before deletion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                  description: Passkey credential ID
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: boolean, example: true }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Profile ─────────────────────────────────────────────────────────────────
+
+  /api/profile:
+    get:
+      tags: [Profile]
+      summary: Get current user profile
+      description: Returns the authenticated user's profile information including render credit balance.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+                      image:
+                        type: string
+                        nullable: true
+                      createdAt:
+                        type: string
+                        format: date-time
+                      renderCredits:
+                        type: integer
+                      twoFactorEnabled:
+                        type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Profile]
+      summary: Update current user profile
+      description: Updates mutable profile fields for the authenticated user. Currently supports `name`.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  example: Jane Smith
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+                      image:
+                        type: string
+                        nullable: true
+                      createdAt:
+                        type: string
+                        format: date-time
+                      renderCredits:
+                        type: integer
+                      twoFactorEnabled:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Projects ────────────────────────────────────────────────────────────────
+
+  /api/projects:
+    get:
+      tags: [Projects]
+      summary: List projects with dashboard stats
+      description: Returns the authenticated user's projects, per-status counts, and render credit balance — everything needed to render the dashboard.
+      responses:
+        '200':
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projects, stats, renderCredits]
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      type: object
+                      required: [projectId, title, templateId, theme, aspectRatio, status, createdAt]
+                      properties:
+                        projectId: { type: string, example: "cm3x..." }
+                        title: { type: string }
+                        templateId: { type: string }
+                        theme: { type: string }
+                        aspectRatio: { type: string }
+                        status:
+                          type: string
+                          enum: [DRAFT, AWAITING_PAYMENT, QUEUED, RENDERING, COMPLETED, FAILED, PAUSED, CANCELLED]
+                        createdAt: { type: string, format: date-time }
+                  stats:
+                    type: object
+                    required: [total, completed, processing, drafts]
+                    properties:
+                      total: { type: integer }
+                      completed: { type: integer }
+                      processing: { type: integer, description: "QUEUED + RENDERING count" }
+                      drafts: { type: integer }
+                  renderCredits: { type: integer }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Projects]
+      summary: Create project
+      description: |
+        Creates a new project in `DRAFT` status with full configuration.
+        Upload the `.xlsx` file to `/api/validate-sheet` first to get `sheetData`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateRequest'
+            example:
+              templateId: ranking
+              title: "Top 10 Countries by GDP"
+              theme: default
+              aspectRatio: "16:9"
+              sheetData:
+                - { rank: "1", name: "USA", value: "25462700", unit: "USD M" }
+                - { rank: "2", name: "China", value: "17963170", unit: "USD M" }
+      responses:
+        '200':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projectId]
+                properties:
+                  projectId: { type: string, example: "cm3x..." }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/projects/{projectId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: { type: string }
+
+    patch:
+      tags: [Projects]
+      summary: Rename project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, example: "GDP Rankings 2024" }
+      responses:
+        '200':
+          description: Updated title
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Projects]
+      summary: Delete project
+      description: Blocked if project is `QUEUED` or `RENDERING` — cancel first.
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        '400':
+          description: Cannot delete active render
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Cannot delete an active render. Cancel first." }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Sheet validation ─────────────────────────────────────────────────────────
+
+  /api/validate-sheet:
+    post:
+      tags: [Projects]
+      summary: Validate & parse .xlsx file
+      description: |
+        Parses the uploaded spreadsheet and validates it against the template schema.
+        Returns `rows` on success — pass these as `sheetData` to `POST /api/projects`.
+
+        **Template column requirements:**
+        | Template | Required columns | Row cap |
+        |---|---|---|
+        | ranking | rank, name, value, unit | 20 |
+        | leaderboard | rank, name, score, category | 20 |
+        | comparison | name, metric_1, metric_2, metric_3 | 10 |
+        | bar-chart-race | name, value, year | 15 names × 20 years |
+        | timeline | year, event, description | 30 |
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, slug]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: .xlsx file
+                slug:
+                  $ref: '#/components/schemas/TemplateId'
+      responses:
+        '200':
+          description: Validation result (check `valid` field — always 200)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, errors]
+                properties:
+                  valid: { type: boolean }
+                  errors:
+                    type: array
+                    items: { type: string }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                    description: Present only when valid=true
+              examples:
+                success:
+                  value: { valid: true, errors: [], rows: [{ rank: "1", name: "USA", value: "25462700", unit: "USD M" }] }
+                failure:
+                  value: { valid: false, errors: ["Missing columns: unit", "Row 3: \"value\" must be numeric, got \"N/A\""] }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Render control ───────────────────────────────────────────────────────────
+
+  /api/render/{projectId}/cancel:
+    post:
+      tags: [Render]
+      summary: Cancel render
+      description: |
+        Transitions project to `CANCELLED`.
+        Only allowed from `QUEUED` or `RENDERING`.
+        Credits are **not** refunded.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        '400':
+          description: Invalid state transition
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Cannot cancel from DRAFT" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/render/{projectId}/pause:
+    post:
+      tags: [Render]
+      summary: Pause render
+      description: |
+        Transitions project to `PAUSED`.
+        Only allowed from `QUEUED` or `RENDERING`.
+        Use `resume` to re-queue.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paused
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/render/{projectId}/resume:
+    post:
+      tags: [Render]
+      summary: Resume / retry render
+      description: |
+        Re-queues project. Allowed from `PAUSED`, `FAILED`, or `CANCELLED`.
+        Clears the abort flag and progress counter in Redis before queuing.
+        **Does not consume an additional credit.**
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Re-queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        '400':
+          description: Invalid state transition
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Cannot resume/retry from COMPLETED" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── Status & polling ─────────────────────────────────────────────────────────
+
+  /api/video-status/{projectId}:
+    get:
+      tags: [Status]
+      summary: Poll render status
+      description: |
+        Lightweight polling endpoint. Poll every **3 seconds**.
+        Stop polling when `status` is `COMPLETED` or `FAILED`.
+        `renderProgress` is 0–100 and sourced from Redis; `null` if not yet started.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Current status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { $ref: '#/components/schemas/ProjectStatus' }
+                  videoUrl:
+                    type: string
+                    format: uri
+                    nullable: true
+                    description: S3/CDN URL — present only when status=COMPLETED
+                  renderProgress:
+                    type: integer
+                    minimum: 0
+                    maximum: 100
+                    nullable: true
+              examples:
+                rendering:
+                  value: { status: "RENDERING", videoUrl: null, renderProgress: 42 }
+                completed:
+                  value: { status: "COMPLETED", videoUrl: "https://cdn.example.com/videos/abc.mp4", renderProgress: 100 }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/active-renders:
+    get:
+      tags: [Status]
+      summary: List active renders
+      description: |
+        Returns all projects in `QUEUED`, `RENDERING`, or `PAUSED` state
+        for the authenticated user, with live progress values from Redis.
+        Returns `{ projects: [] }` (not 401) when unauthenticated.
+      responses:
+        '200':
+          description: Active renders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projects]
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: '#/components/schemas/ActiveRenderItem' }
+
+  # ── Downloads ────────────────────────────────────────────────────────────────
+
+  /api/download/{projectId}:
+    get:
+      tags: [Status]
+      summary: Download completed video
+      description: |
+        Streams the MP4 from S3/storage as a file download.
+        Returns `404` if the project has no `videoUrl` yet.
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: MP4 binary stream
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: 'attachment; filename="top-10-countries-by-gdp.mp4"'
+            Content-Type:
+              schema: { type: string, example: "video/mp4" }
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Video not available yet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Video not available" }
+        '502':
+          description: Upstream storage fetch failed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ── Uploads ─────────────────────────────────────────────────────────────────
+
+  /api/upload-card-image:
+    post:
+      tags: [Uploads]
+      summary: Upload card image
+      description: |
+        Uploads an image to S3/storage and returns its public URL.
+        Use this URL as a card image in project configuration.
+
+        **Allowed types:** PNG, JPG, GIF, WebP, SVG
+        **Max size:** 5 MB
+
+        > No auth required — validate ownership client-side.
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Uploaded URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        '400':
+          description: Missing file, wrong type, or oversized
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/upload-audio:
+    post:
+      tags: [Uploads]
+      summary: Upload audio (music or voiceover)
+      description: |
+        Uploads audio to S3/storage and returns its public URL.
+        Use as `musicUrl` or `voiceoverUrl` in project configuration.
+
+        **Allowed types:** MP3, WAV, OGG, AAC, M4A
+        **Max size:** 20 MB
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Uploaded URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        '400':
+          description: Missing file, wrong type, or oversized
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Stripe ───────────────────────────────────────────────────────────────────
+
+  /api/stripe/checkout:
+    post:
+      tags: [Stripe]
+      summary: Create Stripe Checkout session
+      description: |
+        Two modes depending on whether `projectId` is provided:
+
+        **Buy credits (no projectId):**
+        Creates a checkout session for a 10-render credit pack ($10).
+        On success, redirects to `/dashboard?payment=success`.
+
+        **Render with credits (projectId provided):**
+        - If user has ≥1 credit: deducts 1 credit, queues the render immediately, returns
+          redirect URL to `/projects/{projectId}/status`. No Stripe redirect.
+        - If user has 0 credits: creates a checkout session. On payment success,
+          Stripe webhook credits the user AND auto-queues the project.
+
+        > `status` must be `DRAFT` — cannot re-pay for an already-paid project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  nullable: true
+                  description: Omit to buy credits without rendering a specific project
+            examples:
+              buy_credits:
+                summary: Buy credit pack only
+                value: {}
+              render_with_credits:
+                summary: Use existing credit to render
+                value: { projectId: "cm3xabc123" }
+              buy_and_render:
+                summary: No credits — buy pack and auto-render
+                value: { projectId: "cm3xabc123" }
+      responses:
+        '200':
+          description: |
+            When user has credits for the project: returns status redirect URL.
+            Otherwise: returns Stripe Checkout URL to redirect the user to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
+                    format: uri
+                    description: Redirect the user here
+              examples:
+                stripe_checkout:
+                  value: { url: "https://checkout.stripe.com/pay/cs_live_..." }
+                status_page:
+                  value: { url: "http://localhost:3000/projects/cm3xabc123/status" }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Project already paid or rendering
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Project already paid or rendering" }
+        '500':
+          description: Stripe price not configured
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/stripe/webhook:
+    post:
+      tags: [Stripe]
+      summary: Stripe webhook receiver
+      description: |
+        Receives `checkout.session.completed` events from Stripe.
+
+        **Do not call this manually.** Stripe calls it automatically after payment.
+
+        Behaviour:
+        1. Verifies `Stripe-Signature` header — rejects tampered payloads.
+        2. Idempotent — duplicate events are silently ignored via `StripeEvent` table.
+        3. Credits the user with `metadata.credits` render credits.
+        4. If `metadata.projectId` is set and project is still `DRAFT`:
+           decrements 1 credit and enqueues the render job.
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema: { type: string }
+          description: HMAC signature provided by Stripe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Raw Stripe event payload
+      responses:
+        '200':
+          description: Accepted (or duplicate — both return 200)
+          content:
+            text/plain:
+              schema: { type: string, example: "OK" }
+        '400':
+          description: Missing signature, bad secret config, or invalid metadata
+          content:
+            text/plain:
+              schema: { type: string, example: "Webhook signature invalid" }
+
+  # ── Dev only ─────────────────────────────────────────────────────────────────
+
+  /api/local-file/{path}:
+    get:
+      tags: [Dev]
+      summary: Serve local storage files
+      description: |
+        **Development only.** Serves files from `./local-storage/` on disk.
+        In production, files are served directly from S3/MinIO — this route
+        is not needed and should not be deployed.
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Path relative to `./local-storage/` (wildcard)
+          example: "card-images/abc123.png"
+      responses:
+        '200':
+          description: File contents with appropriate Content-Type
+          content:
+            video/mp4:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '404':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "File not found" }

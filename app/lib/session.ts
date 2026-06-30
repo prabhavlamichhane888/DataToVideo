@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { auth } from './auth'
+import { prisma } from './db'
 
 type AuthUser = typeof auth.$Infer.Session.user & { role?: string }
 
@@ -30,5 +31,19 @@ export async function requireAdmin() {
   const session = await requireSession()
   const user = session.user as AuthUser
   if (user.role !== 'admin') redirect('/')
+  return session
+}
+
+/**
+ * Redirects to /subscribe when the user has no render credits.
+ * Use in any route that requires a paid platform subscription.
+ */
+export async function requirePaidAccess() {
+  const session = await requireSession()
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { renderCredits: true },
+  })
+  if (!user || user.renderCredits <= 0) redirect('/subscribe')
   return session
 }

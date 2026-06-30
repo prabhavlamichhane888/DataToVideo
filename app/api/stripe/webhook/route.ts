@@ -4,6 +4,8 @@ import Stripe from 'stripe'
 
 export const dynamic = 'force-dynamic'
 
+const CREDITS_PER_PACK = 10
+
 function getStripe() {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error('STRIPE_SECRET_KEY not set')
   return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-05-28.basil' })
@@ -38,12 +40,13 @@ export async function POST(req: Request) {
 
   const userId = session.metadata?.userId
   const projectId = session.metadata?.projectId
-  const credits = parseInt(session.metadata?.credits ?? '0', 10)
 
-  if (!userId || credits <= 0) {
-    console.error('[webhook] Missing userId or invalid credits in metadata:', session.metadata)
+  if (!userId) {
+    console.error('[webhook] Missing userId in metadata:', session.metadata)
     return new Response('Bad metadata', { status: 400 })
   }
+
+  const credits = CREDITS_PER_PACK
 
   // ── Idempotency: reject replays ───────────────────────────────────────────
   try {

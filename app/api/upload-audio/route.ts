@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'mp3'
-  const key = `audio/${randomUUID()}.${ext}`
+  const key = `audio/${session.user.id}/${randomUUID()}.${ext}`
   const url = await uploadFile(key, Buffer.from(bytes), file.type)
 
   return NextResponse.json({ url })

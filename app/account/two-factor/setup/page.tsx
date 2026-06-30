@@ -1,3 +1,11 @@
+// MVP: 2FA disabled — redirect to account settings
+import { redirect } from 'next/navigation'
+
+export default function TwoFactorSetupPage() {
+  redirect('/account')
+}
+
+/* ── ORIGINAL CODE (re-enable when 2FA is ready) ────────────────────────────
 'use client'
 
 import { useState } from 'react'
@@ -5,26 +13,20 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { authClient, useSession } from '@/app/lib/auth-client'
 import UserMenu from '@/app/components/UserMenu'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 type Step = 'password' | 'scan' | 'backup-codes'
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', background: '#fff',
-  border: '1px solid #EBEBEB', borderRadius: '8px',
-  color: '#111', padding: '12px 14px', fontSize: 14,
-  outline: 'none', boxSizing: 'border-box',
-  transition: 'border-color 0.15s',
-  fontFamily: 'var(--font-jakarta), sans-serif',
-}
+const STEPS: Step[] = ['password', 'scan', 'backup-codes']
 
-const primaryBtn = (disabled: boolean): React.CSSProperties => ({
-  width: '100%', background: disabled ? '#F7A0A0' : '#FF2020',
-  color: '#fff', border: 'none', borderRadius: '8px',
-  padding: '14px', fontSize: 15, fontWeight: 700,
-  cursor: disabled ? 'not-allowed' : 'pointer',
-  transition: 'background 0.15s',
-  boxShadow: disabled ? 'none' : '0 4px 16px rgba(255,32,32,0.24)',
-})
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <div className="bg-red-50 border border-red-200 rounded-md px-3 py-2.5 text-red-600 text-sm">
+      {message}
+    </div>
+  )
+}
 
 export default function TwoFactorSetupPage() {
   const router = useRouter()
@@ -39,7 +41,6 @@ export default function TwoFactorSetupPage() {
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  // Step 1: initiate 2FA setup with current password
   const handleEnable = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -54,7 +55,6 @@ export default function TwoFactorSetupPage() {
     }
 
     setTotpUri(data.totpURI)
-    // Extract secret from TOTP URI: otpauth://totp/...?secret=BASE32&...
     const url = new URL(data.totpURI)
     setSecret(url.searchParams.get('secret') ?? '')
     setBackupCodes(data.backupCodes ?? [])
@@ -62,7 +62,6 @@ export default function TwoFactorSetupPage() {
     setLoading(false)
   }
 
-  // Step 2: verify the TOTP code to confirm setup
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -87,29 +86,20 @@ export default function TwoFactorSetupPage() {
   }
 
   return (
-    <main style={{
-      background: '#fff', minHeight: '100vh',
-      display: 'flex', flexDirection: 'column',
-      fontFamily: 'var(--font-jakarta), sans-serif',
-    }}>
-      <nav className="dtv-page-nav" style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        height: '56px',
-        borderBottom: '1px solid #EBEBEB',
-      }}>
-        <Link href="/" style={{
-          display: 'flex', alignItems: 'center', gap: 9,
-          fontWeight: 800, fontSize: 16, color: '#111',
-          letterSpacing: '-0.03em', textDecoration: 'none',
-        }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}>
+    <main className="min-h-screen flex flex-col bg-white">
+      <nav className="dtv-page-nav flex items-center justify-between h-14 border-b border-neutral-200">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-extrabold text-base text-neutral-900 tracking-tight no-underline"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" className="shrink-0">
             <rect width="32" height="32" rx="7" fill="#FF2020"/>
             <path d="M5 6 L5 26 L10 26 L10 21 L25 16 L10 11 L10 6 Z" fill="white"/>
           </svg>
-          Data<span style={{ color: '#FF2020' }}>To</span>Video
+          Data<span className="text-brand">To</span>Video
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Link href="/account" style={{ color: '#555', fontSize: 14, textDecoration: 'none' }}>
+        <div className="flex items-center gap-2.5">
+          <Link href="/account" className="text-neutral-500 text-sm no-underline">
             ← Account
           </Link>
           {session && (
@@ -122,200 +112,104 @@ export default function TwoFactorSetupPage() {
         </div>
       </nav>
 
-      <div style={{
-        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '40px 24px',
-      }}>
-        <div style={{ width: '100%', maxWidth: 440 }}>
+      <div className="flex-1 flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-[440px]">
 
-          {/* Step indicator */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 32 }}>
-            {(['password', 'scan', 'backup-codes'] as Step[]).map((s, i) => (
-              <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
-                  width: 24, height: 24, borderRadius: '50%',
-                  background: step === s ? '#FF2020' : (
-                    ['password', 'scan', 'backup-codes'].indexOf(step) > i ? '#111' : '#EBEBEB'
-                  ),
-                  color: '#fff', fontSize: 11, fontWeight: 700,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {i + 1}
+          <div className="flex gap-2 mb-8">
+            {STEPS.map((s, i) => {
+              const currentIdx = STEPS.indexOf(step)
+              const isDone = currentIdx > i
+              const isActive = step === s
+              return (
+                <div key={s} className="flex items-center gap-2">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-[11px] font-bold ${
+                    isActive ? 'bg-brand' : isDone ? 'bg-neutral-900' : 'bg-neutral-200'
+                  }`}>
+                    {i + 1}
+                  </div>
+                  {i < 2 && <div className="w-6 h-px bg-neutral-200" />}
                 </div>
-                {i < 2 && <div style={{ width: 24, height: 1, background: '#EBEBEB' }} />}
-              </div>
-            ))}
+              )
+            })}
           </div>
 
-          {/* Step 1: Enter password */}
           {step === 'password' && (
             <>
-              <h1 style={{ color: '#111', fontSize: 24, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.03em' }}>
-                Enable two-factor auth
-              </h1>
-              <p style={{ color: '#555', fontSize: 14, margin: '0 0 24px', lineHeight: 1.6 }}>
-                Confirm your password to begin 2FA setup.
-              </p>
-              <div style={{ border: '1px solid #EBEBEB', borderRadius: 12, padding: 32 }}>
-                <form onSubmit={handleEnable} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div>
-                    <label style={{
-                      display: 'block', color: '#555', fontSize: 12,
-                      fontWeight: 600, letterSpacing: '0.04em',
-                      textTransform: 'uppercase', marginBottom: 8,
-                    }}>
-                      Current password
-                    </label>
-                    <input
-                      type="password" value={password} required
-                      onChange={e => setPassword(e.target.value)}
-                      style={inputStyle}
-                      onFocus={e => (e.target.style.borderColor = '#FF2020')}
-                      onBlur={e => (e.target.style.borderColor = '#EBEBEB')}
-                    />
+              <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 mb-2">Enable two-factor auth</h1>
+              <p className="text-sm text-neutral-500 mb-6 leading-relaxed">Confirm your password to begin 2FA setup.</p>
+              <div className="border border-neutral-200 rounded-xl p-8">
+                <form onSubmit={handleEnable} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-semibold text-neutral-500 tracking-widest uppercase">Current password</label>
+                    <Input type="password" value={password} required onChange={e => setPassword(e.target.value)} className="h-11" />
                   </div>
                   {error && <ErrorBox message={error} />}
-                  <button type="submit" disabled={loading} style={primaryBtn(loading)}>
+                  <Button type="submit" disabled={loading} className="w-full h-11 bg-brand hover:bg-[#D91A1A] text-white font-bold shadow-[0_4px_16px_rgba(255,32,32,0.24)] disabled:bg-brand/40 disabled:shadow-none">
                     {loading ? 'Verifying…' : 'Continue →'}
-                  </button>
+                  </Button>
                 </form>
               </div>
             </>
           )}
 
-          {/* Step 2: Scan QR / enter secret */}
           {step === 'scan' && (
             <>
-              <h1 style={{ color: '#111', fontSize: 24, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.03em' }}>
-                Add to authenticator
-              </h1>
-              <p style={{ color: '#555', fontSize: 14, margin: '0 0 24px', lineHeight: 1.6 }}>
+              <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 mb-2">Add to authenticator</h1>
+              <p className="text-sm text-neutral-500 mb-6 leading-relaxed">
                 Open your authenticator app (Google Authenticator, Authy, 1Password) and add this account manually.
               </p>
-              <div style={{ border: '1px solid #EBEBEB', borderRadius: 12, padding: 32 }}>
-                {/* Secret key box */}
-                <div style={{ marginBottom: 24 }}>
-                  <p style={{
-                    color: '#555', fontSize: 12, fontWeight: 600,
-                    letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 8,
-                  }}>
-                    Secret key
-                  </p>
-                  <div style={{
-                    background: '#F5F5F5', borderRadius: 8, padding: '14px 16px',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                  }}>
-                    <code style={{ fontSize: 13, letterSpacing: '0.1em', wordBreak: 'break-all', color: '#111' }}>
-                      {secret}
-                    </code>
-                    <button
-                      onClick={copySecret}
-                      style={{
-                        flexShrink: 0, background: copied ? '#111' : '#fff',
-                        color: copied ? '#fff' : '#111',
-                        border: '1px solid #EBEBEB', borderRadius: 6,
-                        padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                        transition: 'all 0.15s', whiteSpace: 'nowrap',
-                      }}
-                    >
+              <div className="border border-neutral-200 rounded-xl p-8">
+                <div className="mb-6">
+                  <p className="text-xs font-semibold text-neutral-500 tracking-widest uppercase mb-2">Secret key</p>
+                  <div className="bg-neutral-100 rounded-lg px-4 py-3.5 flex items-center justify-between gap-3">
+                    <code className="text-[13px] tracking-[0.1em] break-all text-neutral-900">{secret}</code>
+                    <Button type="button" variant="outline" size="sm" onClick={copySecret} className={`shrink-0 ${copied ? 'bg-neutral-900 text-white border-neutral-900' : ''}`}>
                       {copied ? 'Copied!' : 'Copy'}
-                    </button>
+                    </Button>
                   </div>
-                  <p style={{ color: '#999', fontSize: 12, marginTop: 8 }}>
-                    Issuer: <strong>DataToVideo</strong> · Algorithm: SHA1 · Digits: 6 · Period: 30s
-                  </p>
+                  <p className="text-neutral-400 text-xs mt-2">Issuer: <strong>DataToVideo</strong> · Algorithm: SHA1 · Digits: 6 · Period: 30s</p>
                 </div>
-
-                {/* Open in app link (works on mobile) */}
-                <a
-                  href={totpUri}
-                  style={{
-                    display: 'block', textAlign: 'center', marginBottom: 24,
-                    color: '#FF2020', fontSize: 13, fontWeight: 600, textDecoration: 'none',
-                  }}
-                >
+                <a href={totpUri} className="block text-center mb-6 text-brand text-[13px] font-semibold no-underline">
                   Open in authenticator app →
                 </a>
-
-                {/* Verify code */}
-                <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div>
-                    <label style={{
-                      display: 'block', color: '#555', fontSize: 12,
-                      fontWeight: 600, letterSpacing: '0.04em',
-                      textTransform: 'uppercase', marginBottom: 8,
-                    }}>
-                      Verify — enter 6-digit code
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      placeholder="000000"
-                      value={verifyCode}
-                      onChange={e => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      required
-                      style={{ ...inputStyle, textAlign: 'center', letterSpacing: '0.3em', fontSize: 20, fontWeight: 700 }}
-                      onFocus={e => (e.target.style.borderColor = '#FF2020')}
-                      onBlur={e => (e.target.style.borderColor = '#EBEBEB')}
+                <form onSubmit={handleVerify} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-semibold text-neutral-500 tracking-widest uppercase">Verify — enter 6-digit code</label>
+                    <Input
+                      type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="000000"
+                      value={verifyCode} onChange={e => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      required className="text-center tracking-[0.3em] text-xl font-bold h-14 font-mono"
                     />
                   </div>
                   {error && <ErrorBox message={error} />}
-                  <button
-                    type="submit"
-                    disabled={loading || verifyCode.length !== 6}
-                    style={primaryBtn(loading || verifyCode.length !== 6)}
-                  >
+                  <Button type="submit" disabled={loading || verifyCode.length !== 6} className="w-full h-11 bg-brand hover:bg-[#D91A1A] text-white font-bold shadow-[0_4px_16px_rgba(255,32,32,0.24)] disabled:bg-brand/40 disabled:shadow-none">
                     {loading ? 'Verifying…' : 'Enable 2FA →'}
-                  </button>
+                  </Button>
                 </form>
               </div>
             </>
           )}
 
-          {/* Step 3: Save backup codes */}
           {step === 'backup-codes' && (
             <>
-              <h1 style={{ color: '#111', fontSize: 24, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.03em' }}>
-                Save your backup codes
-              </h1>
-              <p style={{ color: '#555', fontSize: 14, margin: '0 0 24px', lineHeight: 1.6 }}>
+              <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 mb-2">Save your backup codes</h1>
+              <p className="text-sm text-neutral-500 mb-6 leading-relaxed">
                 2FA is enabled. Store these backup codes somewhere safe — each can only be used once if you lose access to your authenticator.
               </p>
-              <div style={{ border: '1px solid #EBEBEB', borderRadius: 12, padding: 32 }}>
-                <div style={{
-                  display: 'grid', gridTemplateColumns: '1fr 1fr',
-                  gap: 8, marginBottom: 24,
-                }}>
+              <div className="border border-neutral-200 rounded-xl p-8">
+                <div className="grid grid-cols-2 gap-2 mb-6">
                   {backupCodes.map(code => (
-                    <code key={code} style={{
-                      background: '#F5F5F5', borderRadius: 6, padding: '10px 12px',
-                      fontSize: 13, letterSpacing: '0.08em', color: '#111', textAlign: 'center',
-                    }}>
+                    <code key={code} className="bg-neutral-100 rounded-md px-3 py-2.5 text-[13px] tracking-[0.08em] text-neutral-900 text-center">
                       {code}
                     </code>
                   ))}
                 </div>
-                <button
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(backupCodes.join('\n'))
-                  }}
-                  style={{
-                    width: '100%', background: '#F5F5F5', color: '#111',
-                    border: '1px solid #EBEBEB', borderRadius: 8,
-                    padding: '12px', fontSize: 14, fontWeight: 600,
-                    cursor: 'pointer', marginBottom: 12,
-                  }}
-                >
+                <Button type="button" variant="outline" className="w-full h-11 mb-3" onClick={async () => { await navigator.clipboard.writeText(backupCodes.join('\n')) }}>
                   Copy all codes
-                </button>
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  style={primaryBtn(false)}
-                >
+                </Button>
+                <Button type="button" onClick={() => router.push('/dashboard')} className="w-full h-11 bg-brand hover:bg-[#D91A1A] text-white font-bold shadow-[0_4px_16px_rgba(255,32,32,0.24)]">
                   Done — go to dashboard →
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -324,15 +218,4 @@ export default function TwoFactorSetupPage() {
     </main>
   )
 }
-
-function ErrorBox({ message }: { message: string }) {
-  return (
-    <div style={{
-      color: '#DC2626', fontSize: 13,
-      background: '#FEF2F2', border: '1px solid #FECACA',
-      borderRadius: 6, padding: '10px 12px',
-    }}>
-      {message}
-    </div>
-  )
-}
+──────────────────────────────────────────────────────────────────────────── */

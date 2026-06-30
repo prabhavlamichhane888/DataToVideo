@@ -1,4 +1,11 @@
+// MVP: passkeys disabled
 import { NextRequest, NextResponse } from 'next/server'
+
+export async function POST(_req: NextRequest) {
+  return NextResponse.json({ error: 'Not available' }, { status: 404 })
+}
+
+/* ── ORIGINAL CODE ────────────────────────────────────────────────────────────
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
 import type { RegistrationResponseJSON } from '@simplewebauthn/types'
 import { headers } from 'next/headers'
@@ -13,7 +20,7 @@ const ORIGIN = process.env.NODE_ENV === 'production'
   ? process.env.BETTER_AUTH_URL!
   : 'http://localhost:3000'
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -47,6 +54,8 @@ export async function POST(req: NextRequest) {
     credentialBackedUp,
   } = verification.registrationInfo
 
+  const transports = registrationResponse.response.transports ?? []
+
   await prisma.passkey.create({
     data: {
       id: credentialID,
@@ -56,7 +65,7 @@ export async function POST(req: NextRequest) {
       counter: BigInt(counter),
       deviceType: credentialDeviceType,
       backedUp: credentialBackedUp,
-      transports: registrationResponse.response.transports?.join(',') ?? '',
+      transports: JSON.stringify(transports),
       name: name?.trim() || null,
       createdAt: new Date(),
     },
@@ -66,3 +75,4 @@ export async function POST(req: NextRequest) {
   response.cookies.set('dtv_reg_challenge', '', { maxAge: 0, path: '/' })
   return response
 }
+──────────────────────────────────────────────────────────────────────────── */

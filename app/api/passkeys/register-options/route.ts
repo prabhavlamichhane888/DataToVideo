@@ -1,4 +1,11 @@
+// MVP: passkeys disabled
 import { NextResponse } from 'next/server'
+
+export async function GET() {
+  return NextResponse.json({ error: 'Not available' }, { status: 404 })
+}
+
+/* ── ORIGINAL CODE ────────────────────────────────────────────────────────────
 import { generateRegistrationOptions } from '@simplewebauthn/server'
 import { headers } from 'next/headers'
 import { auth } from '@/app/lib/auth'
@@ -9,7 +16,7 @@ const RP_ID = process.env.NODE_ENV === 'production'
   ? new URL(process.env.BETTER_AUTH_URL!).hostname
   : 'localhost'
 
-export async function GET() {
+async function _GET() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -26,7 +33,7 @@ export async function GET() {
     attestationType: 'none',
     excludeCredentials: existingPasskeys.map(pk => ({
       id: pk.id,
-      transports: (pk.transports?.split(',') ?? []) as AuthenticatorTransport[],
+      transports: parseTransports(pk.transports),
     })),
     authenticatorSelection: {
       residentKey: 'preferred',
@@ -35,14 +42,25 @@ export async function GET() {
   })
 
   const response = NextResponse.json(options)
-  // Store challenge in a short-lived httpOnly cookie
   response.cookies.set('dtv_reg_challenge', options.challenge, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
-    maxAge: 60 * 5, // 5 min
+    maxAge: 60 * 5,
   })
 
   return response
 }
+
+function parseTransports(transports: string | null): AuthenticatorTransport[] {
+  if (!transports) return []
+  try {
+    const parsed = JSON.parse(transports)
+    if (Array.isArray(parsed)) return parsed as AuthenticatorTransport[]
+  } catch {
+    return transports.split(',').filter(Boolean) as AuthenticatorTransport[]
+  }
+  return []
+}
+──────────────────────────────────────────────────────────────────────────── */

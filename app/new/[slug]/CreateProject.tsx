@@ -75,7 +75,7 @@ const LIB_SHAPES = [
   { label: 'Pentagon',  url: _svgUri('<polygon points="50,6 94,34 77,88 23,88 6,34" fill="#fff"/>') },
 ]
 
-interface Props { template: Template }
+interface Props { template: Template; renderCredits?: number }
 type Quality = '720p' | '1080p' | '1440p' | '4K'
 type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation'
 
@@ -219,7 +219,7 @@ const CARD_LAYOUT_PALETTE: Array<{ accentColor: string; statBg: string; infoBg: 
   { accentColor: '#f97316', statBg: '#201308', infoBg: '#1a0f06' },
 ]
 
-export function CreateProject({ template }: Props) {
+export function CreateProject({ template, renderCredits }: Props) {
   const isStatsCards = template.slug === 'stats-cards'
   const accentColor = template.accentColor
   const { data: session } = useSession()
@@ -895,19 +895,20 @@ export function CreateProject({ template }: Props) {
               {isPreviewPlaying ? 'Pause' : 'Preview'}
             </button>
             <button
-              onClick={() => setShowPayModal(true)}
-              disabled={!canRender}
+              onClick={handlePay}
+              disabled={!canRender || isPaying}
               className="rnd-btn"
-              style={{ background: canRender ? ac : '#F0F0F0', color: canRender ? '#fff' : '#BBB', border: `1px solid ${canRender ? ac : '#EBEBEB'}`, cursor: canRender ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '13px', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: '7px', borderRadius: '6px' }}
+              style={{ background: canRender && !isPaying ? ac : '#F0F0F0', color: canRender && !isPaying ? '#fff' : '#BBB', border: `1px solid ${canRender && !isPaying ? ac : '#EBEBEB'}`, cursor: canRender && !isPaying ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '13px', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: '7px', borderRadius: '6px' }}
             >
               <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M6.5 2v6M3.5 5.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M2 10.5h9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-              Export MP4
+              {isPaying ? 'Rendering…' : 'Render Video'}
             </button>
             {session && (
               <UserMenu
                 name={session.user.name ?? null}
                 email={session.user.email}
                 image={session.user.image ?? null}
+                renderCredits={renderCredits}
               />
             )}
           </div>
@@ -2264,66 +2265,10 @@ export function CreateProject({ template }: Props) {
       {canvasResizing && <div style={{ position: 'fixed', inset: 0, cursor: 'row-resize', zIndex: 9999 }} />}
 
       {/* ── PAY MODAL ── */}
-      {showPayModal && (
-        <div onClick={e => { if (e.target === e.currentTarget) { setShowPayModal(false); setPayError(null) } }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(8px)' }}>
-          <div style={{ background: '#fff', border: '1px solid #EBEBEB', borderRadius: '12px', width: '460px', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,0.12)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid #EBEBEB', flexShrink: 0 }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#FF2020', letterSpacing: '0.12em', textTransform: 'uppercase' }}>Export MP4</span>
-              <button onClick={() => { setShowPayModal(false); setPayError(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#999', fontSize: '16px', lineHeight: 1, padding: 0 }}>✕</button>
-            </div>
-            <div>
-              {[
-                { label: 'Template', value: template.name },
-                { label: 'Title', value: form.title || 'Untitled' },
-                { label: 'Color', value: isStatsCards ? form.theme : (THEMES.find(t => t.id === form.theme)?.label ?? form.theme) },
-                { label: 'Aspect ratio', value: form.aspectRatio === '16:9' ? '16:9 (YouTube)' : '9:16 (Shorts)' },
-                { label: 'Quality', value: form.quality },
-                ...(isStatsCards ? [
-                  { label: 'Cards', value: `${filledRows.length} stats` },
-                  { label: 'Shape', value: form.cardShape.charAt(0).toUpperCase() + form.cardShape.slice(1) },
-                  { label: 'Shape size', value: `${Math.round(form.cardSize * 100)}%` },
-                  { label: 'Duration', value: form.durationSecs ? `${form.durationSecs}s` : `${naturalDurationSecs}s (auto)` },
-                  { label: 'Font', value: form.typoFontFamily.charAt(0).toUpperCase() + form.typoFontFamily.slice(1) },
-                ] : []),
-                ...(isStatsCards ? [
-                  { label: 'Slide', value: ({ right: '→ Right', left: '← Left', bottom: '↑ Bottom', fade: '✦ Fade' } as Record<string, string>)[form.slideDirection] },
-                  { label: 'Bounce', value: form.bouncePreset.charAt(0).toUpperCase() + form.bouncePreset.slice(1) },
-                  { label: 'Card Delay', value: form.staggerFrames === 15 ? 'Quick' : form.staggerFrames === 45 ? 'Normal' : form.staggerFrames === 90 ? 'Slow' : `${(form.staggerFrames / 30).toFixed(1)}s` },
-                  { label: 'Anim Speed', value: form.animSpeed === 0.5 ? 'Fast' : form.animSpeed === 1.0 ? 'Normal' : form.animSpeed === 2.0 ? 'Slow' : `${form.animSpeed}×` },
-                  { label: 'Count-up', value: form.countUp ? (form.countUpDurationSecs === 0.7 ? 'On · Quick' : form.countUpDurationSecs === 2.5 ? 'On · Slow' : 'On') : 'Off' },
-                  { label: 'Intro card', value: form.showIntro ? 'On' : 'Off' },
-                ] : []),
-                { label: 'Music', value: form.musicEnabled ? (musicFileName ? `Custom: ${musicFileName}` : 'Default track') : 'None' },
-                { label: 'Voiceover', value: form.voiceoverEnabled ? (voiceoverFileName ? `Custom: ${voiceoverFileName}` : 'Default voiceover') : 'None' },
-                { label: 'Format', value: 'MP4 · H.264' },
-              ].map(({ label, value }) => (
-                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 20px', borderBottom: '1px solid #EBEBEB' }}>
-                  <span style={{ fontSize: '11px', color: '#999', letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#111' }}>{value}</span>
-                </div>
-              ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '13px 20px', background: `${ac}08`, borderBottom: `1px solid ${ac}20` }}>
-                <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: ac, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Total</span>
-                <span style={{ fontFamily: 'var(--font-syne), sans-serif', fontSize: '20px', fontWeight: 800, color: ac }}>${PRICE.toFixed(2)}</span>
-              </div>
-            </div>
-            <div style={{ padding: '20px', flexShrink: 0 }}>
-              <button onClick={handlePay} disabled={isPaying} className="pay-btn" style={{ background: isPaying ? `${ac}80` : ac, color: '#fff', border: 'none', cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '15px', padding: '14px 32px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', borderRadius: '8px', boxShadow: '0 4px 16px rgba(255,32,32,0.24)' }}>
-                {isPaying
-                  ? <><svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ animation: 'spin 0.8s linear infinite' }}><circle cx="8" cy="8" r="6" stroke="rgba(255,255,255,0.3)" strokeWidth="2"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#fff" strokeWidth="2" strokeLinecap="round"/></svg>Queuing render…</>
-                  : <><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="1.5" y="4.5" width="15" height="10" rx="1" stroke="currentColor" strokeWidth="1.5"/><path d="M1.5 7.5h15" stroke="currentColor" strokeWidth="1.5"/></svg>Pay ${PRICE.toFixed(2)} & Render</>
-                }
-              </button>
-              {payError && (
-                <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: '10px', color: '#ef4444', textAlign: 'center', marginTop: '10px', padding: '8px 12px', border: '1px solid #ef444430', background: '#ef444408', letterSpacing: '0.04em' }}>
-                  {payError}
-                </div>
-              )}
-              <div style={{ fontSize: '12px', color: '#999', textAlign: 'center', marginTop: '12px' }}>
-                Secured by Stripe · One-time payment · No subscription
-              </div>
-            </div>
-          </div>
+      {payError && (
+        <div style={{ position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: '#fff', border: '1px solid #ef444430', borderRadius: '8px', padding: '12px 20px', boxShadow: '0 4px 16px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ fontSize: '13px', color: '#ef4444' }}>{payError}</span>
+          <button onClick={() => setPayError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#999', fontSize: '16px', padding: 0 }}>✕</button>
         </div>
       )}
       {expandCell && expandCell.kind === 'image' && (() => {

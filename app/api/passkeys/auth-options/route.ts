@@ -1,4 +1,11 @@
+// MVP: passkeys disabled
 import { NextRequest, NextResponse } from 'next/server'
+
+export async function POST(_req: NextRequest) {
+  return NextResponse.json({ error: 'Not available' }, { status: 404 })
+}
+
+/* ── ORIGINAL CODE ────────────────────────────────────────────────────────────
 import { generateAuthenticationOptions } from '@simplewebauthn/server'
 import { prisma } from '@/app/lib/db'
 
@@ -6,8 +13,7 @@ const RP_ID = process.env.NODE_ENV === 'production'
   ? new URL(process.env.BETTER_AUTH_URL!).hostname
   : 'localhost'
 
-export async function POST(req: NextRequest) {
-  // Optional: scope to a specific user's passkeys when email is provided
+async function _POST(req: NextRequest) {
   const { email } = await req.json().catch(() => ({ email: undefined })) as { email?: string }
 
   let allowCredentials: { id: string; transports?: AuthenticatorTransport[] }[] | undefined
@@ -21,8 +27,12 @@ export async function POST(req: NextRequest) {
       })
       allowCredentials = passkeys.map(pk => ({
         id: pk.id,
-        transports: (pk.transports?.split(',').filter(Boolean) ?? []) as AuthenticatorTransport[],
+        transports: parseTransports(pk.transports),
       }))
+    }
+    // Always return same shape regardless of whether email exists (prevent user enumeration)
+    if (!allowCredentials || allowCredentials.length === 0) {
+      allowCredentials = undefined
     }
   }
 
@@ -43,3 +53,15 @@ export async function POST(req: NextRequest) {
 
   return response
 }
+
+function parseTransports(transports: string | null): AuthenticatorTransport[] {
+  if (!transports) return []
+  try {
+    const parsed = JSON.parse(transports)
+    if (Array.isArray(parsed)) return parsed as AuthenticatorTransport[]
+  } catch {
+    return transports.split(',').filter(Boolean) as AuthenticatorTransport[]
+  }
+  return []
+}
+──────────────────────────────────────────────────────────────────────────── */
