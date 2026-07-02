@@ -713,7 +713,8 @@ export function CreateProject({ template, renderCredits }: Props) {
         return
       }
       const { projectId } = await createRes.json()
-      const checkoutRes = await fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId }) })
+      // const checkoutRes = await fetch('/api/stripe/checkout', { ... }) — disabled, replaced by Dodo Payments
+      const checkoutRes = await fetch('/api/dodo/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId }) })
       if (!checkoutRes.ok) {
         const body = await checkoutRes.json().catch(() => ({}))
         setPayError(body.error ?? `Checkout error ${checkoutRes.status}. Please try again.`)

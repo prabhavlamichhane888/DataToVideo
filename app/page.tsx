@@ -19,11 +19,11 @@ const NAV_LINKS = [
 
 // ── Hero ──────────────────────────────────────────────────────────────────────
 const HERO = {
-	badge: "⚡ Online Comparison Video Maker",
-	headingLine1: "Turn Your Stats Into a",
+	badge: "⚡ Data Comparison Video Maker",
+	headingLine1: "Turn Your Data Into a",
 	headingHighlight: "Viral Comparison Video",
 	headingLine2: "in Minutes",
-	subtext1: "Upload a spreadsheet. Pick a template. Preview your video free.",
+	subtext1: "Upload a spreadsheet. Pick a template. Export your data comparison video.",
 	subtext2:
 		"Export a 1080p animated comparison video ready to publish on YouTube, Shorts, or Reels.",
 	cta: "Make My Comparison Video →",
@@ -166,6 +166,18 @@ const FAQ_SECTION = {
 
 const FAQS = [
 	{
+		q: "How do I make a data comparison video?",
+		a: "Download the .xlsx template, fill in your stats, upload it, pick a theme and aspect ratio, then export. DataToVideo renders the animated comparison video in the cloud — no editing software needed.",
+	},
+	{
+		q: "What's the best software for making a data comparison video?",
+		a: "General editors like After Effects or CapCut require manual animation work for every stat. DataToVideo is built specifically for spreadsheet-to-video: upload your data and get a rendered comparison video without touching a timeline.",
+	},
+	{
+		q: "How much does a data comparison video cost?",
+		a: "$10/month for unlimited exports — no per-video fee, no watermark. Cancel any time from your dashboard.",
+	},
+	{
 		q: "What file format do I need?",
 		a: "We use .xlsx (Excel) files only. Each template comes with a downloadable starter spreadsheet. Fill in your data and upload.",
 	},
@@ -261,6 +273,56 @@ const Lead = ({
 	</p>
 );
 
+// ── Stats Cards template preview (hexagon stat cards, brand red) ──────────────
+const StatsCardsPreview = ({
+	cards,
+}: {
+	cards: { num: string; sub: string; lbl: string }[];
+}) => (
+	<div className="bg-black">
+		<div className="grid grid-cols-3 divide-x divide-white/10">
+			{cards.map((c) => (
+				<div
+					key={c.lbl}
+					className="relative flex flex-col items-center justify-center py-12 px-3 max-sm:py-8"
+				>
+					<div
+						className="absolute w-20 h-20 rounded-full bg-brand/40 blur-2xl"
+						aria-hidden
+					/>
+					<div
+						className="relative w-[104px] h-[120px] flex flex-col items-center justify-center text-center shadow-[0_8px_24px_rgba(255,32,32,0.45)] max-sm:w-20 max-sm:h-[92px]"
+						style={{
+							clipPath:
+								"polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
+							background:
+								"linear-gradient(160deg, #FF7A7A 0%, #FF2020 45%, #8A0000 100%)",
+						}}
+					>
+						<div className="text-[19px] font-extrabold text-white tracking-[-0.02em] max-sm:text-[15px]">
+							{c.num}
+						</div>
+						<div className="mt-1 text-[9px] font-bold text-white/75 tracking-[0.08em] uppercase max-sm:text-[7px]">
+							{c.sub}
+						</div>
+					</div>
+				</div>
+			))}
+		</div>
+		<div className="grid grid-cols-3 divide-x divide-[#222] border-t border-white/10 bg-white">
+			{cards.map((c) => (
+				<div
+					key={c.lbl}
+					className="py-4 text-center text-lg font-extrabold text-[#0A0A0A] tracking-[-0.02em] max-sm:text-sm max-sm:py-3"
+				>
+					{c.lbl}
+				</div>
+			))}
+		</div>
+		<div className="h-1.5 bg-black" />
+	</div>
+);
+
 export default async function LandingPage() {
 	const session = await auth.api.getSession({ headers: await headers() });
 	if (session) redirect("/dashboard");
@@ -276,8 +338,22 @@ export default async function LandingPage() {
 		{ label: "Terms", href: "/terms" },
 	];
 
+	const faqJsonLd = {
+		"@context": "https://schema.org",
+		"@type": "FAQPage",
+		mainEntity: FAQS.map(({ q, a }) => ({
+			"@type": "Question",
+			name: q,
+			acceptedAnswer: { "@type": "Answer", text: a },
+		})),
+	};
+
 	return (
 		<div className="bg-white text-[#111] min-h-screen overflow-x-hidden antialiased">
+			<script
+				type="application/ld+json"
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+			/>
 			{/* ── Nav ── */}
 			<nav className="sticky top-0 z-[100] bg-white border-b border-[#EBEBEB] px-8 h-14 flex items-center justify-between max-sm:px-4">
 				<Link
@@ -386,7 +462,10 @@ export default async function LandingPage() {
 			<hr className="border-0 border-t border-[#EBEBEB]" />
 
 			{/* ── How it works ── */}
-			<div id="how-it-works" className="py-[72px] max-md:py-14 max-sm:py-12">
+			<div
+				id="how-it-works"
+				className="py-[72px] max-md:py-14 max-sm:py-12"
+			>
 				<div className="max-w-[700px] mx-auto px-6">
 					<Eyebrow>{HOW_IT_WORKS_SECTION.eyebrow}</Eyebrow>
 					<SectionHeading>
@@ -437,22 +516,7 @@ export default async function LandingPage() {
 						href={cta}
 						className="mt-10 border border-[#EBEBEB] rounded-xl overflow-hidden block transition-all duration-200 hover:shadow-[0_8px_32px_rgba(0,0,0,0.1)] hover:-translate-y-0.5 no-underline"
 					>
-						<div className="bg-[#111] p-8 flex justify-center gap-3 flex-wrap max-sm:p-6 max-sm:gap-2">
-							{TEMPLATE_DEMO.cards.map(({ num, sub, lbl }) => (
-								<div
-									key={num}
-									className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-6 py-5 text-center min-w-[140px] flex-1 max-w-[180px] max-sm:min-w-[100px] max-sm:px-3 max-sm:py-3.5"
-								>
-									<div className="text-[28px] font-extrabold text-brand tracking-[-0.02em] leading-none mb-1 max-sm:text-[22px]">
-										{num}
-									</div>
-									<div className="text-[9px] font-semibold text-[#666] tracking-[0.1em] uppercase mb-2">
-										{sub}
-									</div>
-									<div className="text-xs font-semibold text-[#CCC]">{lbl}</div>
-								</div>
-							))}
-						</div>
+						<StatsCardsPreview cards={TEMPLATE_DEMO.cards} />
 						<div className="p-6 border-t border-[#EBEBEB]">
 							<div className="inline-block px-2.5 py-[3px] bg-brand-muted border border-brand-border text-brand text-[11px] font-bold tracking-[0.06em] uppercase rounded mb-2.5">
 								{TEMPLATE_DEMO.badge}
@@ -565,7 +629,10 @@ export default async function LandingPage() {
 			<hr className="border-0 border-t border-[#EBEBEB]" />
 
 			{/* ── FAQ ── */}
-			<div id="faq" className="py-[72px] max-md:py-14 max-sm:py-12">
+			<div
+				id="faq"
+				className="py-[72px] max-md:py-14 max-sm:py-12"
+			>
 				<div className="max-w-[700px] mx-auto px-6">
 					<Eyebrow>{FAQ_SECTION.eyebrow}</Eyebrow>
 					<SectionHeading>{FAQ_SECTION.heading}</SectionHeading>

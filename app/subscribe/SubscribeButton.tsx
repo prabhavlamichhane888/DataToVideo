@@ -10,7 +10,8 @@ export function SubscribeButton() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/stripe/checkout', {
+      // const res = await fetch('/api/stripe/checkout', { ... }) — disabled, replaced by Dodo Payments
+      const res = await fetch('/api/dodo/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
@@ -53,7 +54,7 @@ export function SubscribeButton() {
         <p style={{ color: '#DC2626', marginTop: '14px', fontSize: '14px' }}>{error}</p>
       )}
       <p style={{ color: '#999', fontSize: '13px', marginTop: '14px' }}>
-        One-time payment · No subscription · Secured by Stripe
+        One-time payment · No subscription · Secured by Dodo Payments
       </p>
     </div>
   )

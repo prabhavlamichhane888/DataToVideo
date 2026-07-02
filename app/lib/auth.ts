@@ -1,9 +1,12 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { magicLink, twoFactor, admin } from "better-auth/plugins";
+import { dodopayments, checkout, portal, webhooks } from "@dodopayments/better-auth";
+import DodoPayments from "dodopayments";
 import { Resend } from "resend";
 import { prisma } from "./db";
 import { redisConnection } from "./queue";
+import { fulfillDodoPayment } from "./dodo-fulfillment";
 import {
   verificationEmailHtml,
   resetPasswordEmailHtml,
@@ -14,12 +17,28 @@ import {
 if (!process.env.BETTER_AUTH_SECRET) {
 	throw new Error("BETTER_AUTH_SECRET env var is required");
 }
+if (!process.env.DODO_PAYMENTS_API_KEY) {
+	throw new Error("DODO_PAYMENTS_API_KEY env var is required");
+}
+if (!process.env.DODO_PAYMENTS_WEBHOOK_SECRET) {
+	throw new Error("DODO_PAYMENTS_WEBHOOK_SECRET env var is required");
+}
+if (!process.env.DODO_RENDER_PACK_PRODUCT_ID) {
+	throw new Error("DODO_RENDER_PACK_PRODUCT_ID env var is required");
+}
 
 const isProd = process.env.NODE_ENV === "production";
 const sendEmails = isProd || process.env.SEND_EMAILS === "true";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = process.env.RESEND_FROM ?? "DataToVideo <onboarding@resend.dev>";
+
+const CREDITS_PER_PACK = 10;
+
+const dodoClient = new DodoPayments({
+	bearerToken: process.env.DODO_PAYMENTS_API_KEY!,
+	environment: isProd ? "live_mode" : "test_mode",
+});
 
 export const auth = betterAuth({
 	database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -30,6 +49,9 @@ export const auth = betterAuth({
 	trustedOrigins: [
 		process.env.BETTER_AUTH_URL!,
 		...(isProd ? [] : ["http://localhost:3000"]),
+		// Set to your current ngrok forwarding URL when testing the Dodo
+		// webhook locally and browsing the app through the tunnel.
+		...(process.env.NGROK_URL ? [process.env.NGROK_URL] : []),
 	].filter(Boolean),
 
 	secondaryStorage: {
@@ -172,6 +194,56 @@ export const auth = betterAuth({
 
 		admin({
 			defaultRole: "user",
+		}),
+
+		dodopayments({
+			client: dodoClient,
+			createCustomerOnSignUp: true,
+			use: [
+				checkout({
+					authenticatedUsersOnly: true,
+					// The plugin always overwrites `return_url` with this static value
+					// (or drops it entirely if unset) — the per-request `return_url` we
+					// send from app/api/dodo/checkout is silently ignored either way.
+					successUrl: "/dashboard?payment=success",
+				}),
+				portal(),
+				webhooks({
+					webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_SECRET!,
+					onPaymentSucceeded: async (payload) => {
+						const { metadata, payment_id: paymentId } = payload.data;
+						const userId = metadata?.userId;
+						const projectId = metadata?.projectId;
+						const credits = Number(metadata?.credits ?? CREDITS_PER_PACK);
+
+						if (!userId) {
+							console.error("[dodo-webhook] Missing userId in metadata:", metadata);
+							return;
+						}
+
+						await fulfillDodoPayment({ paymentId, userId, projectId, credits });
+					},
+
+					// Observability only — project stays DRAFT, user can just retry.
+					onPaymentFailed: async (payload) => {
+						console.warn("[dodo-webhook] Payment failed:", payload.data.payment_id, payload.data.metadata);
+					},
+					onPaymentCancelled: async (payload) => {
+						console.warn("[dodo-webhook] Payment cancelled:", payload.data.payment_id, payload.data.metadata);
+					},
+
+					// Business is no-refunds (see app/terms/page.tsx) — credits are
+					// intentionally NOT clawed back automatically. A forced chargeback
+					// is rare enough to adjust `renderCredits` by hand; these handlers
+					// exist so it's visible in logs rather than silent.
+					onRefundSucceeded: async (payload) => {
+						console.warn("[dodo-webhook] Refund succeeded (credits not auto-clawed-back):", payload.data.payment_id);
+					},
+					onDisputeOpened: async (payload) => {
+						console.warn("[dodo-webhook] Dispute opened (credits not auto-clawed-back):", payload.data.payment_id);
+					},
+				}),
+			],
 		}),
 	],
 

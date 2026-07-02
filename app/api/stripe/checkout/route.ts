@@ -1,3 +1,7 @@
+// Disabled — replaced by Dodo Payments (see app/api/dodo/checkout/route.ts).
+// Kept for future reactivation; do not delete.
+export {}
+/*
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { auth } from '@/app/lib/auth'
@@ -115,3 +119,4 @@ export async function POST(req: NextRequest) {
   const checkoutSession = await stripe.checkout.sessions.create(params)
   return NextResponse.json({ url: checkoutSession.url })
 }
+*/

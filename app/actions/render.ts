@@ -1,7 +1,9 @@
 import { prisma } from '../lib/db'
 import { redisConnection } from '../lib/queue'
+import { uploadFile } from '../lib/storage'
 import path from 'path'
-import { mkdirSync } from 'fs'
+import os from 'os'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
 
 const LOCAL_RENDER = process.env.LOCAL_RENDER === 'true'
 
@@ -45,9 +47,8 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     const project = await prisma.project.findUnique({ where: { projectId } })
     if (!project) throw new Error('Project not found')
 
-    const outDir = path.join(process.cwd(), 'local-storage', 'renders', projectId)
+    const outDir = mkdtempSync(path.join(os.tmpdir(), `render-${projectId}-`))
     const outFile = path.join(outDir, 'output.mp4')
-    mkdirSync(outDir, { recursive: true })
 
     const [width, height] = getDimensions(project.quality ?? '1080p', project.aspectRatio)
     const serveUrl = await getBundle()
@@ -122,8 +123,9 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       clearInterval(abortPoller)
     }
 
-    const appUrl = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
-    return `${appUrl}/api/local-file/renders/${projectId}/output.mp4`
+    const buffer = readFileSync(outFile)
+    rmSync(outDir, { recursive: true, force: true })
+    return uploadFile(`renders/${projectId}/output.mp4`, buffer, 'video/mp4')
   }
 
   const project = await prisma.project.findUnique({ where: { projectId } })

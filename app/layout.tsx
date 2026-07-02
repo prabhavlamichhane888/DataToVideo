@@ -12,10 +12,40 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "DataToVideo: Spreadsheet to Animated Video",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Data Comparison Video Maker | Spreadsheet to Video – DataToVideo",
+    template: "%s | DataToVideo",
+  },
   description:
-    "Turn spreadsheet data into professionally animated infographic videos. No editing software required.",
+    "Make a data comparison video online in minutes. Upload a spreadsheet, pick a template, export a 1080p animated comparison video. No editing software, no watermark.",
+  keywords: [
+    "data comparison video",
+    "data comparison video maker",
+    "data comparison video template",
+    "how to make a data comparison video",
+    "comparison video maker",
+    "spreadsheet to video",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "DataToVideo",
+    title: "Data Comparison Video Maker | Spreadsheet to Video",
+    description:
+      "Make a data comparison video online in minutes. Upload a spreadsheet, pick a template, export a 1080p animated comparison video.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Data Comparison Video Maker | Spreadsheet to Video",
+    description:
+      "Make a data comparison video online in minutes. Upload a spreadsheet, pick a template, export a 1080p animated comparison video.",
+  },
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export const viewport = {

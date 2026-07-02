@@ -1,3 +1,7 @@
+// Disabled — replaced by Dodo Payments (see onPaymentSucceeded in app/lib/auth.ts).
+// Kept for future reactivation; do not delete.
+export {}
+/*
 import { prisma } from '@/app/lib/db'
 import { renderQueue } from '@/app/lib/queue'
 import Stripe from 'stripe'
@@ -93,3 +97,4 @@ export async function POST(req: Request) {
 
   return new Response('OK', { status: 200 })
 }
+*/

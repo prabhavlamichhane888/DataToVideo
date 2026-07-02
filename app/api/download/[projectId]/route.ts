@@ -3,12 +3,7 @@ import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
 
 const ALLOWED_VIDEO_ORIGINS = new Set(
-  [
-    process.env.BETTER_AUTH_URL,
-    process.env.S3_BUCKET_NAME && process.env.AWS_REGION
-      ? `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com`
-      : undefined,
-  ].filter(Boolean) as string[]
+  [process.env.S3_PUBLIC_URL_BASE].filter(Boolean).map((url) => new URL(url!).origin)
 )
 
 function isAllowedVideoUrl(url: string): boolean {

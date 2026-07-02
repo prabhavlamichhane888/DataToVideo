@@ -209,6 +209,7 @@ export default function SignInPage() {
               >
                 <GoogleIcon /> {COPY.googleBtn}
               </Button>
+              {/* Magic link disabled for now
               <Button
                 variant="outline"
                 className="w-full gap-2.5 font-semibold border-[#EBEBEB] text-[#111] hover:border-[#999]"
@@ -216,9 +217,10 @@ export default function SignInPage() {
               >
                 <MagicLinkIcon /> {COPY.magicLinkBtn}
               </Button>
+              */}
             </div>
 
-            {/* Magic link flow */}
+            {/* Magic link flow — disabled for now
             {magicMode && (
               magicSent ? (
                 <div className="text-[#166534] text-[13px] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg px-4 py-3.5 mb-6 text-center">
@@ -250,6 +252,7 @@ export default function SignInPage() {
                 </form>
               )
             )}
+            */}
 
             {/* Divider */}
             <div className="flex items-center gap-3 mb-6">

@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="3. Payments">
-          <p>Payments are processed by <strong>Stripe</strong>. We do not store credit card numbers. Stripe's privacy policy applies to payment data.</p>
+          <p>Payments are processed by <strong>Dodo Payments</strong>. We do not store credit card numbers. Dodo Payments' privacy policy applies to payment data.</p>
         </Section>
 
         <Section title="4. File storage">
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
         <Section title="6. Third-party services">
           <p>We use the following third-party services, each with their own privacy policies:</p>
           <ul>
-            <li>Stripe — payment processing</li>
+            <li>Dodo Payments — payment processing</li>
             <li>AWS S3 — file storage</li>
             <li>Remotion Lambda — cloud video rendering</li>
             <li>Upstash Redis — job queue</li>
