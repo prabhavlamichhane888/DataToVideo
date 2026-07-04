@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
-type RenderStatus = 'QUEUED' | 'RENDERING' | 'COMPLETED' | 'FAILED' | 'PAUSED' | 'CANCELLED'
+type RenderStatus = 'QUEUED' | 'GENERATING' | 'FINALIZING' | 'RETRYING' | 'COMPLETED' | 'FAILED' | 'PAUSED' | 'CANCELLED'
+const BUSY_STATUSES: RenderStatus[] = ['GENERATING', 'FINALIZING', 'RETRYING']
 
 interface ActiveRender {
   projectId: string
@@ -21,65 +22,72 @@ export default function RenderProgressFloater() {
   const [renders, setRenders] = useState<ActiveRender[]>([])
   const [expanded, setExpanded] = useState(true)
   const prevIdsRef = useRef<Set<string>>(new Set())
+  // Ids dismissed via the header ✕ — PAUSED rows sit in ACTIVE_STATUSES forever, so
+  // without this the next poll would just bring them right back.
+  const dismissedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     let cancelled = false
+    const es = new EventSource('/api/active-renders/stream')
 
-    const poll = async () => {
+    es.onmessage = async (e) => {
       if (cancelled) return
-      try {
-        const res = await fetch('/api/active-renders')
-        if (!res.ok) return
-        const { projects } = await res.json() as { projects: ActiveRender[] }
+      const { projects: allProjects } = JSON.parse(e.data) as { projects: ActiveRender[] }
+      const projects = allProjects.filter((p) => !dismissedRef.current.has(p.projectId))
 
-        const activeIds = new Set(projects.map((p: ActiveRender) => p.projectId))
+      const activeIds = new Set(projects.map((p: ActiveRender) => p.projectId))
 
-        // Detect disappeared renders (transitioned to a terminal state)
-        const vanished = [...prevIdsRef.current].filter((id) => !activeIds.has(id))
-        for (const id of vanished) {
-          const statusRes = await fetch(`/api/video-status/${id}`)
-          if (!statusRes.ok) continue
-          const { status } = await statusRes.json()
-          if (status === 'COMPLETED' || status === 'FAILED') {
-            setRenders((prev) =>
-              prev.map((r) =>
-                r.projectId === id
-                  ? { ...r, status, finalStatus: status, dismissAt: Date.now() + DISMISS_DELAY }
-                  : r
-              )
+      // Detect disappeared renders (transitioned to a terminal state)
+      const vanished = [...prevIdsRef.current].filter((id) => !activeIds.has(id))
+      for (const id of vanished) {
+        const statusRes = await fetch(`/api/video-status/${id}`)
+        if (!statusRes.ok) continue
+        const { status } = await statusRes.json()
+        if (cancelled) return
+        if (status === 'COMPLETED' || status === 'FAILED') {
+          setRenders((prev) =>
+            prev.map((r) =>
+              r.projectId === id
+                ? { ...r, status, finalStatus: status, dismissAt: Date.now() + DISMISS_DELAY }
+                : r
             )
-            setTimeout(() => {
-              setRenders((prev) => prev.filter((r) => r.projectId !== id))
-            }, DISMISS_DELAY)
-          } else if (status === 'CANCELLED') {
+          )
+          setTimeout(() => {
             setRenders((prev) => prev.filter((r) => r.projectId !== id))
-          }
+          }, DISMISS_DELAY)
+        } else if (status === 'CANCELLED') {
+          setRenders((prev) => prev.filter((r) => r.projectId !== id))
         }
+      }
 
-        prevIdsRef.current = activeIds
+      prevIdsRef.current = activeIds
 
-        setRenders((prev) => {
-          const existingIds = new Set(prev.map((r) => r.projectId))
-          const incoming = projects.filter((p: ActiveRender) => !existingIds.has(p.projectId))
-          const updated = prev.map((r) => {
-            const fresh = projects.find((p: ActiveRender) => p.projectId === r.projectId)
-            return fresh ? { ...r, status: fresh.status, renderProgress: fresh.renderProgress } : r
-          })
-          return [...updated, ...incoming]
+      setRenders((prev) => {
+        const existingIds = new Set(prev.map((r) => r.projectId))
+        const incoming = projects.filter((p: ActiveRender) => !existingIds.has(p.projectId))
+        const updated = prev.map((r) => {
+          const fresh = projects.find((p: ActiveRender) => p.projectId === r.projectId)
+          return fresh ? { ...r, status: fresh.status, renderProgress: fresh.renderProgress } : r
         })
-      } catch {}
+        return [...updated, ...incoming]
+      })
     }
 
-    poll()
-    const interval = setInterval(poll, 3000)
+    es.onerror = () => {}
+
     return () => {
       cancelled = true
-      clearInterval(interval)
+      es.close()
     }
   }, [])
 
   const removeRender = (projectId: string) =>
     setRenders((prev) => prev.filter((r) => r.projectId !== projectId))
+
+  const dismissAll = () => {
+    renders.forEach((r) => dismissedRef.current.add(r.projectId))
+    setRenders([])
+  }
 
   const activeCount = renders.filter((r) => !r.finalStatus && r.status !== 'PAUSED').length
 
@@ -138,9 +146,17 @@ export default function RenderProgressFloater() {
             {activeCount > 0 ? `${activeCount} rendering` : 'Render complete'}
           </span>
         </div>
-        <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 14, color: 'var(--dtv-muted)', lineHeight: 1 }}>
-          {expanded ? '▾' : '▴'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 14, color: 'var(--dtv-muted)', lineHeight: 1 }}>
+            {expanded ? '▾' : '▴'}
+          </span>
+          <span
+            onClick={(e) => { e.stopPropagation(); dismissAll() }}
+            style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 13, color: 'var(--dtv-muted)', lineHeight: 1, cursor: 'pointer' }}
+          >
+            ✕
+          </span>
+        </div>
       </div>
 
       {/* Render list */}
@@ -172,13 +188,14 @@ function RenderItem({
 
   const isDone = render.finalStatus === 'COMPLETED'
   const isFailed = render.finalStatus === 'FAILED'
-  const isRendering = render.status === 'RENDERING' && !render.finalStatus
+  const isRendering = BUSY_STATUSES.includes(render.status) && !render.finalStatus
   const isQueued = render.status === 'QUEUED' && !render.finalStatus
   const isPaused = render.status === 'PAUSED' && !render.finalStatus
   const isActive = (isRendering || isQueued) && !actionPending
 
   const barColor = isFailed ? '#f87171' : isDone ? '#4ade80' : 'var(--dtv-cyan)'
   const hasProgress = isRendering && render.renderProgress !== null && render.renderProgress !== undefined
+  const statusWord = render.status === 'FINALIZING' ? 'finalizing' : render.status === 'RETRYING' ? 'retrying' : 'rendering'
 
   const doAction = async (action: 'cancel' | 'pause' | 'resume', e: React.MouseEvent) => {
     e.preventDefault()
@@ -215,7 +232,7 @@ function RenderItem({
               letterSpacing: '0.08em', textTransform: 'uppercase', flexShrink: 0,
               color: isFailed ? '#f87171' : isDone ? '#4ade80' : isPaused ? '#facc15' : isRendering ? 'var(--dtv-cyan)' : 'var(--dtv-muted)',
             }}>
-              {isFailed ? 'failed' : isDone ? 'done' : isPaused ? 'paused' : hasProgress ? `${render.renderProgress}%` : isRendering ? 'rendering' : 'queued'}
+              {isFailed ? 'failed' : isDone ? 'done' : isPaused ? 'paused' : hasProgress ? `${render.renderProgress}%` : isRendering ? statusWord : 'queued'}
             </span>
           </div>
 

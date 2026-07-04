@@ -11,7 +11,9 @@ const STATUS_BADGE: Record<string, string> = {
   DRAFT:            'bg-neutral-100 text-neutral-500',
   AWAITING_PAYMENT: 'bg-orange-50 text-orange-600',
   QUEUED:           'bg-blue-50 text-blue-600',
-  RENDERING:        'bg-green-50 text-green-600',
+  GENERATING:       'bg-green-50 text-green-600',
+  FINALIZING:       'bg-green-50 text-green-600',
+  RETRYING:         'bg-yellow-50 text-yellow-600',
   COMPLETED:        'bg-green-50 text-green-700',
   FAILED:           'bg-red-50 text-red-600',
   PAUSED:           'bg-yellow-50 text-yellow-600',
@@ -22,12 +24,16 @@ const STATUS_LABEL: Record<string, string> = {
   DRAFT:            'Draft',
   AWAITING_PAYMENT: 'Awaiting payment',
   QUEUED:           'Queued',
-  RENDERING:        'Rendering',
+  GENERATING:       'Rendering',
+  FINALIZING:       'Finalizing',
+  RETRYING:         'Retrying',
   COMPLETED:        'Completed',
   FAILED:           'Failed',
   PAUSED:           'Paused',
   CANCELLED:        'Cancelled',
 }
+
+const ACTIVE_STATUSES = ['QUEUED', 'GENERATING', 'FINALIZING', 'RETRYING']
 
 function greeting(name: string | null) {
   const hour = new Date().getHours()
@@ -68,7 +74,7 @@ export default async function DashboardPage() {
   const countMap = Object.fromEntries(counts.map(c => [c.status, c._count.status]))
   const total = projects.length
   const completed = countMap['COMPLETED'] ?? 0
-  const rendering = (countMap['RENDERING'] ?? 0) + (countMap['QUEUED'] ?? 0)
+  const rendering = ACTIVE_STATUSES.reduce((sum, s) => sum + (countMap[s] ?? 0), 0)
   const drafts = countMap['DRAFT'] ?? 0
 
   const credits = dbUser?.renderCredits ?? 0
@@ -251,7 +257,7 @@ export default async function DashboardPage() {
                         View
                       </Link>
                     )}
-                    {(project.status === 'QUEUED' || project.status === 'RENDERING') && (
+                    {ACTIVE_STATUSES.includes(project.status) && (
                       <Link
                         href={`/projects/${project.projectId}/status`}
                         className="text-xs font-semibold text-blue-600 border border-blue-200 px-3.5 py-1.5 rounded-md no-underline hover:bg-blue-50 transition-colors"
@@ -269,7 +275,7 @@ export default async function DashboardPage() {
                     )}
                     {project.status === 'DRAFT' && (
                       <Link
-                        href={`/new/${project.templateId}`}
+                        href={`/new/${project.templateId}?draft=${project.projectId}`}
                         className="text-xs font-medium text-neutral-600 border border-neutral-200 px-3.5 py-1.5 rounded-md no-underline hover:bg-neutral-50 transition-colors"
                       >
                         Continue

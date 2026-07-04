@@ -9,7 +9,7 @@ export default function DeleteProjectButton({ projectId, status }: { projectId: 
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const isActive = status === 'QUEUED' || status === 'RENDERING'
+  const isActive = ['QUEUED', 'GENERATING', 'FINALIZING', 'RETRYING'].includes(status)
 
   const doDelete = async (e: React.MouseEvent) => {
     e.stopPropagation()

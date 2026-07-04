@@ -1,15 +1,14 @@
 import { Queue } from 'bullmq'
-import { Redis } from 'ioredis'
+import { redisConnection } from '@/app/lib/redis'
 
-export const redisConnection = new Redis(
-  process.env.UPSTASH_REDIS_URL ?? 'redis://localhost:6379',
-  { maxRetriesPerRequest: null, enableReadyCheck: false }
-)
+export { redisConnection }
 
 export const renderQueue = new Queue('render-processing', {
   connection: redisConnection,
   defaultJobOptions: {
-    removeOnComplete: 10,
-    removeOnFail: 5,
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 5000 },
+    removeOnComplete: { age: 86400, count: 1000 },
+    removeOnFail: { age: 604800, count: 5000 },
   },
 })

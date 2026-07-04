@@ -5,15 +5,17 @@ import Link from 'next/link'
 import { useSession } from '@/app/lib/auth-client'
 import UserMenu from '@/app/components/UserMenu'
 
-type Status = 'AWAITING_PAYMENT' | 'QUEUED' | 'RENDERING' | 'COMPLETED' | 'FAILED' | 'DRAFT' | 'PAUSED' | 'CANCELLED'
+type Status = 'AWAITING_PAYMENT' | 'QUEUED' | 'GENERATING' | 'FINALIZING' | 'RETRYING' | 'COMPLETED' | 'FAILED' | 'DRAFT' | 'PAUSED' | 'CANCELLED'
 
-const STEP_ORDER: Status[] = ['AWAITING_PAYMENT', 'QUEUED', 'RENDERING', 'COMPLETED']
+const STEP_ORDER: Status[] = ['AWAITING_PAYMENT', 'QUEUED', 'GENERATING', 'FINALIZING', 'COMPLETED']
 
 const STATUS_LABELS: Record<Status, string> = {
   DRAFT: 'Draft',
   AWAITING_PAYMENT: 'Awaiting payment',
   QUEUED: 'Queued',
-  RENDERING: 'Rendering…',
+  GENERATING: 'Rendering…',
+  FINALIZING: 'Finalizing…',
+  RETRYING: 'Retrying…',
   COMPLETED: 'Completed',
   FAILED: 'Failed',
   PAUSED: 'Paused',
@@ -28,6 +30,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   const [status, setStatus] = useState<Status | null>(null)
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [renderProgress, setRenderProgress] = useState<number | null>(null)
+  const [failureReason, setFailureReason] = useState<string | null>(null)
   const [actionPending, setActionPending] = useState(false)
   const [actionLabel, setActionLabel] = useState<string | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -36,18 +39,16 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   useEffect(() => {
     if (status && TERMINAL.includes(status)) return
 
-    const poll = async () => {
-      const res = await fetch(`/api/video-status/${id}`)
-      if (!res.ok) return
-      const data = await res.json()
+    const es = new EventSource(`/api/render/${id}/stream`)
+    es.onmessage = (e) => {
+      const data = JSON.parse(e.data)
       setStatus(data.status)
       setVideoUrl(data.videoUrl)
       setRenderProgress(data.renderProgress ?? null)
+      setFailureReason(data.failureReason ?? null)
     }
-
-    poll()
-    const interval = setInterval(poll, 3000)
-    return () => clearInterval(interval)
+    es.onerror = () => es.close()
+    return () => es.close()
   }, [id, status])
 
   const doAction = async (action: 'cancel' | 'pause' | 'resume') => {
@@ -78,8 +79,10 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   }
 
   const isDone = status ? TERMINAL.includes(status) : false
-  const currentStep = status ? STEP_ORDER.indexOf(status) : -1
-  const isActive = status === 'QUEUED' || status === 'RENDERING'
+  // RETRYING has no step of its own in the stepper — it's a transient state between
+  // BullMQ attempts, shown at the same position as GENERATING.
+  const currentStep = status ? STEP_ORDER.indexOf(status === 'RETRYING' ? 'GENERATING' : status) : -1
+  const isActive = status === 'QUEUED' || status === 'GENERATING' || status === 'FINALIZING' || status === 'RETRYING'
   const canControl = isActive && !actionPending
 
   return (
@@ -222,7 +225,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
           <TerminalState
             icon="✗" color="#DC2626" bg="#FEF2F2" borderColor="#FECACA"
             title="Render failed"
-            message="Something went wrong during rendering."
+            message={failureReason ?? 'Something went wrong during rendering.'}
             actionLabel={actionPending ? actionLabel ?? 'Working…' : 'Retry render'}
             onAction={() => doAction('resume')}
             actionPending={actionPending}
@@ -309,7 +312,7 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
             </div>
 
             {/* Render progress bar */}
-            {status === 'RENDERING' && renderProgress !== null && (
+            {(status === 'GENERATING' || status === 'FINALIZING') && renderProgress !== null && (
               <div style={{ marginBottom: 32 }}>
                 <div style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8,

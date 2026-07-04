@@ -105,6 +105,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       }).catch(() => {})
     }, 1000)
 
+    let lastPct = -1
     try {
       await renderMedia({
         composition,
@@ -115,13 +116,21 @@ export const renderVideo = async (projectId: string): Promise<string> => {
         cancelSignal,
         onProgress: ({ progress }) => {
           const pct = Math.floor(progress * 100)
-          redisConnection.set(`render:progress:${projectId}`, pct, 'EX', 3600).catch(() => {})
+          if (pct === lastPct) return
+          lastPct = pct
+          prisma.project.updateMany({ where: { projectId, status: 'GENERATING' }, data: { progress: pct } }).catch(() => {})
           console.log(`Render ${projectId}: ${pct}%`)
         },
       })
     } finally {
       clearInterval(abortPoller)
     }
+
+    // Render is done — upload is the last irreversible step before COMPLETED.
+    await prisma.project.updateMany({
+      where: { projectId, status: 'GENERATING' },
+      data: { status: 'FINALIZING', stage: 'Finalizing', progress: 90 },
+    })
 
     const buffer = readFileSync(outFile)
     rmSync(outDir, { recursive: true, force: true })
@@ -176,6 +185,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     framesPerLambda: 400,
   })
 
+  let lastPct = -1
   while (true) {
     const abortFlag = await redisConnection.get(`render:abort:${projectId}`)
     if (abortFlag) {
@@ -190,6 +200,12 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     }
 
     if (progress.done) {
+      // Lambda has already uploaded the file — FINALIZING just covers persisting
+      // the result URL below, but keep the status transition for UI consistency.
+      await prisma.project.updateMany({
+        where: { projectId, status: 'GENERATING' },
+        data: { status: 'FINALIZING', stage: 'Finalizing', progress: 95 },
+      })
       return (
         progress.outputFile ??
         `https://${bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${renderId}/out.mp4`
@@ -197,8 +213,11 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     }
 
     const pct = Math.floor(progress.overallProgress * 100)
-    await redisConnection.set(`render:progress:${projectId}`, pct, 'EX', 3600)
-    console.log(`Render ${projectId}: ${pct}%`)
+    if (pct !== lastPct) {
+      lastPct = pct
+      await prisma.project.updateMany({ where: { projectId, status: 'GENERATING' }, data: { progress: pct } })
+      console.log(`Render ${projectId}: ${pct}%`)
+    }
     await new Promise((r) => setTimeout(r, 2000))
   }
 }

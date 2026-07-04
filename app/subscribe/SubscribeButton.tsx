@@ -10,7 +10,6 @@ export function SubscribeButton() {
     setLoading(true)
     setError(null)
     try {
-      // const res = await fetch('/api/stripe/checkout', { ... }) — disabled, replaced by Dodo Payments
       const res = await fetch('/api/dodo/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

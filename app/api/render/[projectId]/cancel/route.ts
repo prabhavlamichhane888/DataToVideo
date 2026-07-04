@@ -17,7 +17,8 @@ export async function POST(
   })
   if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  if (project.status !== 'QUEUED' && project.status !== 'RENDERING') {
+  const ACTIVE = ['QUEUED', 'GENERATING', 'FINALIZING', 'RETRYING']
+  if (!ACTIVE.includes(project.status)) {
     return NextResponse.json({ error: `Cannot cancel from ${project.status}` }, { status: 400 })
   }
 

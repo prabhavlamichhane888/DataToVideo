@@ -30,17 +30,17 @@ export async function POST(
     return NextResponse.json({ error: 'No render credits remaining', code: 'INSUFFICIENT_CREDITS' }, { status: 402 })
   }
 
-  await Promise.all([
-    redisConnection.del(`render:abort:${projectId}`),
-    redisConnection.del(`render:progress:${projectId}`),
-  ])
+  await redisConnection.del(`render:abort:${projectId}`)
 
   await prisma.$transaction([
     prisma.user.update({ where: { id: session.user.id }, data: { renderCredits: { decrement: 1 } } }),
-    prisma.project.update({ where: { projectId }, data: { status: 'QUEUED' } }),
+    prisma.project.update({
+      where: { projectId },
+      data: { status: 'QUEUED', progress: 0, stage: 'Queued', retryCount: 0, failureReason: null },
+    }),
   ])
   // Unique jobId avoids BullMQ dedup collision with the previous job
-  await renderQueue.add('render', { projectId }, { jobId: `${projectId}-${Date.now()}` })
+  await renderQueue.add('render', { projectId, userId: session.user.id }, { jobId: `${projectId}-${Date.now()}` })
 
   return NextResponse.json({ ok: true })
 }

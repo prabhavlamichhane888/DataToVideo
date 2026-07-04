@@ -137,6 +137,12 @@ model Project {
   backgroundImage  String?
   animation        Json?
   styleConfig      Json?
+  // Render job state — merged onto Project rather than a separate table since it's
+  // always a 1:1 relationship here (one project, one active render attempt at a time).
+  progress      Int      @default(0)
+  stage         String   @default("Queued")
+  retryCount    Int      @default(0)
+  failureReason String?
   userId           String
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -145,7 +151,9 @@ enum ProjectStatus {
   DRAFT
   AWAITING_PAYMENT
   QUEUED
-  RENDERING
+  GENERATING
+  FINALIZING
+  RETRYING
   COMPLETED
   FAILED
   PAUSED
