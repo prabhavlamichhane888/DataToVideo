@@ -15,6 +15,7 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
   const typo = asRecord(project.typography)
   const anim = asRecord(project.animation)
   const style = asRecord(project.styleConfig)
+  const introOutro = asRecord(project.introOutro)
   // typography only stores the derived `customFontFamily: "'Name', sans-serif"` string —
   // pull the original name back out so the "custom font" input shows what was typed.
   const customFontName = typeof typo.customFontFamily === 'string'
@@ -92,6 +93,37 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
     descTextBgPaddingV: numOr(style.descTextBgPaddingV, defaults.descTextBgPaddingV),
     descTextBgPaddingH: numOr(style.descTextBgPaddingH, defaults.descTextBgPaddingH),
     layoutMode: strOr(style.layoutMode, defaults.layoutMode) as FormState['layoutMode'],
+    // introEnabled/outroEnabled are persisted as real booleans here (unlike musicEnabled
+    // above, which is derived from musicUrl !== null) — a user can disable intro while
+    // keeping their typed title text as a draft, so presence-of-value can't stand in.
+    introEnabled: boolOr(introOutro.introEnabled, defaults.introEnabled),
+    introMode: strOr(introOutro.introMode, defaults.introMode) as FormState['introMode'],
+    introTemplate: strOr(introOutro.introTemplate, defaults.introTemplate) as FormState['introTemplate'],
+    introTitleText: strOr(introOutro.introTitleText, defaults.introTitleText),
+    introSubtitleText: strOr(introOutro.introSubtitleText, defaults.introSubtitleText),
+    introBackgroundColor: strOr(introOutro.introBackgroundColor, defaults.introBackgroundColor),
+    introDurationSecs: numOr(introOutro.introDurationSecs, defaults.introDurationSecs),
+    introMediaUrl: typeof introOutro.introMediaUrl === 'string' ? introOutro.introMediaUrl : null,
+    introLogoUrl: typeof introOutro.introLogoUrl === 'string' ? introOutro.introLogoUrl : null,
+    introAnimation: strOr(introOutro.introAnimation, defaults.introAnimation) as FormState['introAnimation'],
+    introTitleColor: strOr(introOutro.introTitleColor, defaults.introTitleColor),
+    introSubtitleColor: strOr(introOutro.introSubtitleColor, defaults.introSubtitleColor),
+    introTitleSize: numOr(introOutro.introTitleSize, defaults.introTitleSize),
+    introSubtitleSize: numOr(introOutro.introSubtitleSize, defaults.introSubtitleSize),
+    outroEnabled: boolOr(introOutro.outroEnabled, defaults.outroEnabled),
+    outroMode: strOr(introOutro.outroMode, defaults.outroMode) as FormState['outroMode'],
+    outroTemplate: strOr(introOutro.outroTemplate, defaults.outroTemplate) as FormState['outroTemplate'],
+    outroTitleText: strOr(introOutro.outroTitleText, defaults.outroTitleText),
+    outroSubtitleText: strOr(introOutro.outroSubtitleText, defaults.outroSubtitleText),
+    outroBackgroundColor: strOr(introOutro.outroBackgroundColor, defaults.outroBackgroundColor),
+    outroDurationSecs: numOr(introOutro.outroDurationSecs, defaults.outroDurationSecs),
+    outroMediaUrl: typeof introOutro.outroMediaUrl === 'string' ? introOutro.outroMediaUrl : null,
+    outroLogoUrl: typeof introOutro.outroLogoUrl === 'string' ? introOutro.outroLogoUrl : null,
+    outroAnimation: strOr(introOutro.outroAnimation, defaults.outroAnimation) as FormState['outroAnimation'],
+    outroTitleColor: strOr(introOutro.outroTitleColor, defaults.outroTitleColor),
+    outroSubtitleColor: strOr(introOutro.outroSubtitleColor, defaults.outroSubtitleColor),
+    outroTitleSize: numOr(introOutro.outroTitleSize, defaults.outroTitleSize),
+    outroSubtitleSize: numOr(introOutro.outroSubtitleSize, defaults.outroSubtitleSize),
   }
 }
 

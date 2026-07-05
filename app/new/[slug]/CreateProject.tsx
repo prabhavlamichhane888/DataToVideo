@@ -12,12 +12,13 @@ import {
   DEFAULT_TYPOGRAPHY,
   DEFAULT_ANIMATION,
 } from '@/app/remotion/templates/StatsCards'
-import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition } from '@/app/remotion/templates/StatsCards'
+import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition, IntroOutroConfig, IntroOutroMode, IntroOutroTemplate, IntroOutroAnimation } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
 import type { Project as ProjectRecord } from '@prisma/client'
 import { useSession } from '@/app/lib/auth-client'
 import UserMenu from '@/app/components/UserMenu'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useJobQueue } from '@/app/context/JobQueueContext'
 // Autosave dropped in favor of create-on-render (see handleRender below). Kept for
 // reference in case draft persistence comes back.
 // import { useAutosave } from './useAutosave'
@@ -84,7 +85,7 @@ const LIB_SHAPES = [
 
 interface Props { template: Template; renderCredits?: number; initialProject?: ProjectRecord }
 export type Quality = '720p' | '1080p' | '1440p' | '4K'
-type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation'
+type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation' | 'introOutro'
 
 export interface FormState {
   title: string
@@ -160,6 +161,34 @@ export interface FormState {
   descTextBgPaddingV: number
   descTextBgPaddingH: number
   layoutMode: 'default' | 'vertical-stack' | 'portrait-stack'
+  introEnabled: boolean
+  introMode: IntroOutroMode
+  introTemplate: IntroOutroTemplate
+  introTitleText: string
+  introSubtitleText: string
+  introBackgroundColor: string
+  introDurationSecs: number
+  introMediaUrl: string | null
+  introLogoUrl: string | null
+  introAnimation: IntroOutroAnimation
+  introTitleColor: string
+  introSubtitleColor: string
+  introTitleSize: number
+  introSubtitleSize: number
+  outroEnabled: boolean
+  outroMode: IntroOutroMode
+  outroTemplate: IntroOutroTemplate
+  outroTitleText: string
+  outroSubtitleText: string
+  outroBackgroundColor: string
+  outroDurationSecs: number
+  outroMediaUrl: string | null
+  outroLogoUrl: string | null
+  outroAnimation: IntroOutroAnimation
+  outroTitleColor: string
+  outroSubtitleColor: string
+  outroTitleSize: number
+  outroSubtitleSize: number
 }
  
 export type EditableRow = {
@@ -210,6 +239,20 @@ const THEMES = [
   { id: 'default' as const, label: 'Default', bg: 'var(--dtv-bg)', accent: 'var(--dtv-cyan)' },
   { id: 'light' as const, label: 'Light', bg: '#f4f6fa', accent: '#0066cc' },
   { id: 'neon' as const, label: 'Neon', bg: '#030508', accent: '#00ff88' },
+]
+
+const INTRO_OUTRO_TEMPLATE_OPTIONS: { id: IntroOutroTemplate; label: string }[] = [
+  { id: 'minimal', label: 'Minimal' },
+  { id: 'logo', label: 'Logo Badge' },
+  { id: 'split', label: 'Split Panel' },
+  { id: 'gradient', label: 'Gradient Glow' },
+]
+
+const INTRO_OUTRO_ANIMATION_OPTIONS: { id: IntroOutroAnimation; label: string }[] = [
+  { id: 'zoom', label: 'Zoom' },
+  { id: 'slide-up', label: 'Slide Up' },
+  { id: 'bounce', label: 'Bounce' },
+  { id: 'fade', label: 'Fade' },
 ]
 
 const PRICE = 5.00
@@ -279,6 +322,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const accentColor = template.accentColor
   const { data: session } = useSession()
   const router = useRouter()
+  const { addJob } = useJobQueue()
 
   const [activePanel, setActivePanel] = useState<Panel | null>('data')
   // Lazy initializer so a resumed draft (initialProject) only overlays these defaults once,
@@ -358,6 +402,34 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       descTextBgPaddingV: 4,
       descTextBgPaddingH: 16,
       layoutMode: 'default' as const,
+      introEnabled: false,
+      introMode: 'text' as IntroOutroMode,
+      introTemplate: 'minimal' as IntroOutroTemplate,
+      introTitleText: '',
+      introSubtitleText: '',
+      introBackgroundColor: '#0a0a0a',
+      introDurationSecs: 3,
+      introMediaUrl: null,
+      introLogoUrl: null,
+      introAnimation: 'zoom' as IntroOutroAnimation,
+      introTitleColor: '',
+      introSubtitleColor: '',
+      introTitleSize: 1,
+      introSubtitleSize: 1,
+      outroEnabled: false,
+      outroMode: 'text' as IntroOutroMode,
+      outroTemplate: 'minimal' as IntroOutroTemplate,
+      outroTitleText: 'Thanks for Watching!',
+      outroSubtitleText: '',
+      outroBackgroundColor: '#0a0a0a',
+      outroDurationSecs: 3,
+      outroMediaUrl: null,
+      outroLogoUrl: null,
+      outroAnimation: 'zoom' as IntroOutroAnimation,
+      outroTitleColor: '',
+      outroSubtitleColor: '',
+      outroTitleSize: 1,
+      outroSubtitleSize: 1,
     }
     return initialProject ? applyProjectToForm(defaults, initialProject) : defaults
   })
@@ -391,6 +463,12 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const [voiceoverFileName, setVoiceoverFileName] = useState<string | null>(null)
   const [bgImageUploading, setBgImageUploading] = useState(false)
   const [bgImageFileName, setBgImageFileName] = useState<string | null>(null)
+  const [introMediaUploading, setIntroMediaUploading] = useState(false)
+  const [introMediaFileName, setIntroMediaFileName] = useState<string | null>(null)
+  const [outroMediaUploading, setOutroMediaUploading] = useState(false)
+  const [outroMediaFileName, setOutroMediaFileName] = useState<string | null>(null)
+  const [introLogoUploading, setIntroLogoUploading] = useState(false)
+  const [outroLogoUploading, setOutroLogoUploading] = useState(false)
   const [currentFrame, setCurrentFrame] = useState(0)
   const [selectedRow, setSelectedRow] = useState<number | null>(null)
   const [dataView, setDataView] = useState<'list' | 'table'>('list')
@@ -409,6 +487,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const musicFileInputRef = useRef<HTMLInputElement>(null)
   const voiceoverFileInputRef = useRef<HTMLInputElement>(null)
   const bgImageInputRef = useRef<HTMLInputElement>(null)
+  const introMediaInputRef = useRef<HTMLInputElement>(null)
+  const outroMediaInputRef = useRef<HTMLInputElement>(null)
+  const introLogoInputRef = useRef<HTMLInputElement>(null)
+  const outroLogoInputRef = useRef<HTMLInputElement>(null)
   const cardImageInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
   const timelineRef = useRef<HTMLDivElement>(null)
   const [timelineDragging, setTimelineDragging] = useState(false)
@@ -504,6 +586,42 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     const res = await fetch('/api/upload-card-image', { method: 'POST', body: fd })
     const data = await res.json()
     setForm(f => ({ ...f, backgroundImage: data.url ?? f.backgroundImage })); setBgImageUploading(false)
+  }, [])
+
+  const handleIntroMediaFile = useCallback(async (file: File) => {
+    const blobUrl = URL.createObjectURL(file)
+    setIntroMediaUploading(true); setIntroMediaFileName(file.name); setForm(f => ({ ...f, introMediaUrl: blobUrl }))
+    const fd = new FormData(); fd.append('file', file)
+    const res = await fetch('/api/upload-intro-outro-media', { method: 'POST', body: fd })
+    const data = await res.json()
+    setForm(f => ({ ...f, introMediaUrl: data.url ?? f.introMediaUrl })); setIntroMediaUploading(false)
+  }, [])
+
+  const handleOutroMediaFile = useCallback(async (file: File) => {
+    const blobUrl = URL.createObjectURL(file)
+    setOutroMediaUploading(true); setOutroMediaFileName(file.name); setForm(f => ({ ...f, outroMediaUrl: blobUrl }))
+    const fd = new FormData(); fd.append('file', file)
+    const res = await fetch('/api/upload-intro-outro-media', { method: 'POST', body: fd })
+    const data = await res.json()
+    setForm(f => ({ ...f, outroMediaUrl: data.url ?? f.outroMediaUrl })); setOutroMediaUploading(false)
+  }, [])
+
+  const handleIntroLogoFile = useCallback(async (file: File) => {
+    const blobUrl = URL.createObjectURL(file)
+    setIntroLogoUploading(true); setForm(f => ({ ...f, introLogoUrl: blobUrl }))
+    const fd = new FormData(); fd.append('file', file)
+    const res = await fetch('/api/upload-intro-outro-media', { method: 'POST', body: fd })
+    const data = await res.json()
+    setForm(f => ({ ...f, introLogoUrl: data.url ?? f.introLogoUrl })); setIntroLogoUploading(false)
+  }, [])
+
+  const handleOutroLogoFile = useCallback(async (file: File) => {
+    const blobUrl = URL.createObjectURL(file)
+    setOutroLogoUploading(true); setForm(f => ({ ...f, outroLogoUrl: blobUrl }))
+    const fd = new FormData(); fd.append('file', file)
+    const res = await fetch('/api/upload-intro-outro-media', { method: 'POST', body: fd })
+    const data = await res.json()
+    setForm(f => ({ ...f, outroLogoUrl: data.url ?? f.outroLogoUrl })); setOutroLogoUploading(false)
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -606,9 +724,14 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const numScrolls = Math.max(0, previewRows.length - scrollPageSize)
   const compW = isVertical ? 1080 : 1920
   const compH = isVertical ? 1920 : 1080
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
-  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode)
+  // Only text-mode intro/outro affects the Remotion composition's own frame count —
+  // media-mode is stitched on after render (ffmpeg), so it isn't reflected in the
+  // editor's live duration/preview here (see the note in the Intro/Outro panel).
+  const previewCustomIntroFrames = form.introEnabled && form.introMode === 'text' ? Math.max(1, Math.round(form.introDurationSecs * 30)) : 0
+  const previewOutroFrames = form.outroEnabled && form.outroMode === 'text' ? Math.max(1, Math.round(form.outroDurationSecs * 30)) : 0
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames)
+  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames)
 
   const seekToMouseX = useCallback((clientX: number) => {
     const rect = timelineRef.current?.getBoundingClientRect()
@@ -699,6 +822,21 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     pageTransition: form.pageTransition,
   }
 
+  const previewIntroOutro: Partial<IntroOutroConfig> = {
+    introEnabled: form.introEnabled, introMode: form.introMode, introTemplate: form.introTemplate,
+    introTitleText: form.introTitleText, introSubtitleText: form.introSubtitleText,
+    introBackgroundColor: form.introBackgroundColor, introDurationSecs: form.introDurationSecs,
+    introLogoUrl: form.introLogoUrl,
+    introAnimation: form.introAnimation, introTitleColor: form.introTitleColor, introSubtitleColor: form.introSubtitleColor,
+    introTitleSize: form.introTitleSize, introSubtitleSize: form.introSubtitleSize,
+    outroEnabled: form.outroEnabled, outroMode: form.outroMode, outroTemplate: form.outroTemplate,
+    outroTitleText: form.outroTitleText, outroSubtitleText: form.outroSubtitleText,
+    outroBackgroundColor: form.outroBackgroundColor, outroDurationSecs: form.outroDurationSecs,
+    outroLogoUrl: form.outroLogoUrl,
+    outroAnimation: form.outroAnimation, outroTitleColor: form.outroTitleColor, outroSubtitleColor: form.outroSubtitleColor,
+    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize,
+  }
+
   const previewMusicUrl = form.musicEnabled
     ? (form.musicUrl ?? ('defaultMusicUrl' in template ? (template as Record<string, unknown>).defaultMusicUrl as string : undefined))
     : undefined
@@ -732,6 +870,21 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     titleTextBg: form.titleTextBg || null, descTextBg: form.descTextBg || null,
     titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH,
     descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH,
+    introEnabled: form.introEnabled, introMode: form.introMode, introTemplate: form.introTemplate,
+    introTitleText: form.introTitleText, introSubtitleText: form.introSubtitleText,
+    introBackgroundColor: form.introBackgroundColor, introDurationSecs: form.introDurationSecs,
+    // blob: is a local object-URL preview — only send it once it's been uploaded to S3.
+    introMediaUrl: form.introMediaUrl?.startsWith('blob:') ? null : form.introMediaUrl,
+    introLogoUrl: form.introLogoUrl?.startsWith('blob:') ? null : form.introLogoUrl,
+    introAnimation: form.introAnimation, introTitleColor: form.introTitleColor || null, introSubtitleColor: form.introSubtitleColor || null,
+    introTitleSize: form.introTitleSize, introSubtitleSize: form.introSubtitleSize,
+    outroEnabled: form.outroEnabled, outroMode: form.outroMode, outroTemplate: form.outroTemplate,
+    outroTitleText: form.outroTitleText, outroSubtitleText: form.outroSubtitleText,
+    outroBackgroundColor: form.outroBackgroundColor, outroDurationSecs: form.outroDurationSecs,
+    outroMediaUrl: form.outroMediaUrl?.startsWith('blob:') ? null : form.outroMediaUrl,
+    outroLogoUrl: form.outroLogoUrl?.startsWith('blob:') ? null : form.outroLogoUrl,
+    outroAnimation: form.outroAnimation, outroTitleColor: form.outroTitleColor || null, outroSubtitleColor: form.outroSubtitleColor || null,
+    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize,
   }
   // Nothing worth persisting until there's a title — avoids creating empty DRAFT rows
   // for every visitor who opens the editor and leaves.
@@ -797,9 +950,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       const projectId: string | undefined = startBody?.data?.projectId
       if (!projectId) throw new Error('No project ID returned')
 
-      // No redirect, no client-side job store — RenderProgressFloater (mounted globally
-      // in layout.tsx) polls /api/active-renders/stream against the DB, so the QUEUED
-      // project just picks up there on its own within one poll tick.
+      // No redirect — hand the new project off to the global job queue (mirrors the
+      // reference app's addJob(jobId, ...) call). JobQueueProvider (layout.tsx) opens
+      // a per-project SSE stream and the floater renders whatever it's tracking.
+      addJob(projectId, form.title.trim(), template.slug)
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : 'Network error. Please check your connection and try again.')
     } finally {
@@ -831,6 +985,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     {
       id: 'animation', label: 'Anim', hide: !isStatsCards,
       icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8c0-2.76 2.24-5 5-5s5 2.24 5 5-2.24 5-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M8 5.5v2.5l1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M11.5 11.5l2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
+    },
+    {
+      id: 'introOutro', label: 'Intro/Outro',
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="10" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><path d="M7.5 8h1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
     },
   ]
 
@@ -1048,7 +1206,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
               {/* Panel header */}
               <div className="flex shrink-0 items-center justify-between border-b border-[#EBEBEB] bg-[#F7F7F7] px-[14px] py-[10px]">
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: ac }}>
-                  {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation' }[activePanel ?? 'data']}
+                  {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation', introOutro: 'Intro/Outro' }[activePanel ?? 'data']}
                 </span>
                 <button onClick={() => setActivePanel(null)} className="cursor-pointer border-none bg-none px-1 py-0.5 text-xs leading-none text-[var(--dtv-muted)] transition-colors" onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-dim)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>✕</button>
               </div>
@@ -1471,6 +1629,26 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         <input type="range" min={0.3} max={1.2} step={0.05} value={effShapeScale} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, shapeScale: parseFloat(e.target.value) })) : setCardStyle({ shapeScale: parseFloat(e.target.value) })} className="w-full cursor-pointer" style={{ accentColor: ac }} />
                       </div>
                       <div>
+                        <div className="mb-2 flex justify-between">
+                          <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Image Size (all)</span>
+                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{Math.round(globalImageScale * 100)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0.2"
+                          max="2.0"
+                          step="0.05"
+                          value={globalImageScale}
+                          onChange={e => {
+                            const v = parseFloat(e.target.value)
+                            setGlobalImageScale(v)
+                            setEditableRows(rows => rows.map(r => ({ ...r, imageScale: v })))
+                          }}
+                          className="w-full cursor-pointer"
+                          style={{ accentColor: ac }}
+                        />
+                      </div>
+                      <div>
                         <div className="mb-2.5 text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Card Padding</div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {(['Top', 'Right', 'Bottom', 'Left'] as const).map(side => {
@@ -1531,30 +1709,6 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                             <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effInfoBg) ? effInfoBg : '#111111' }} />
                           </div>
                         )}
-                      </div>
-
-                      <div className="mb-3.5 h-px w-full bg-[var(--dtv-border)]" />
-
-                      {/* Global image size */}
-                      <div className="flex flex-col gap-2 pb-3.5">
-                        <span className="text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Image size (all)</span>
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="range"
-                            min="0.2"
-                            max="2.0"
-                            step="0.05"
-                            value={globalImageScale}
-                            onChange={e => {
-                              const v = parseFloat(e.target.value)
-                              setGlobalImageScale(v)
-                              setEditableRows(rows => rows.map(r => ({ ...r, imageScale: v })))
-                            }}
-                            className="flex-1"
-                            style={{ accentColor: ac }}
-                          />
-                          <span className="min-w-[28px] text-right text-[8px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{Math.round(globalImageScale * 100)}%</span>
-                        </div>
                       </div>
 
                       <div className="mb-3.5 h-px w-full bg-[var(--dtv-border)]" />
@@ -2113,6 +2267,205 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   >Reset defaults</button>
                 </div>
               )}
+
+              {/* INTRO/OUTRO */}
+              {activePanel === 'introOutro' && (
+                <div className="panel-content flex flex-col gap-[18px] p-4">
+                  {/* Intro */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Intro</span>
+                    <button onClick={() => setForm(f => ({ ...f, introEnabled: !f.introEnabled }))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: form.introEnabled ? ac : 'var(--dtv-border)' }}>
+                      <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: form.introEnabled ? '17px' : '1.5px', background: form.introEnabled ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                    </button>
+                  </div>
+                  {form.introEnabled && (
+                    <>
+                      <div className="flex gap-1">
+                        {([{ id: 'text', label: 'Text card' }, { id: 'media', label: 'Uploaded clip' }] as { id: IntroOutroMode; label: string }[]).map(o => (
+                          <button key={o.id} onClick={() => setForm(f => ({ ...f, introMode: o.id }))} className="flex-1 cursor-pointer px-[10px] py-[6px] text-[9px] tracking-[0.05em] transition-all" style={{ background: form.introMode === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introMode === o.id ? ac : 'var(--dtv-border)'}`, color: form.introMode === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introMode === o.id ? 700 : 400 }}>{o.label}</button>
+                        ))}
+                      </div>
+                      {form.introMode === 'text' ? (
+                        <>
+                          <div className="grid grid-cols-2 gap-1">
+                            {INTRO_OUTRO_TEMPLATE_OPTIONS.map(o => (
+                              <button key={o.id} onClick={() => setForm(f => ({ ...f, introTemplate: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.introTemplate === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introTemplate === o.id ? ac : 'var(--dtv-border)'}`, color: form.introTemplate === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introTemplate === o.id ? 700 : 400 }}>{o.label}</button>
+                            ))}
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Animation</div>
+                            <div className="grid grid-cols-2 gap-1">
+                              {INTRO_OUTRO_ANIMATION_OPTIONS.map(o => (
+                                <button key={o.id} onClick={() => setForm(f => ({ ...f, introAnimation: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.introAnimation === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introAnimation === o.id ? ac : 'var(--dtv-border)'}`, color: form.introAnimation === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introAnimation === o.id ? 700 : 400 }}>{o.label}</button>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title</div>
+                            <input type="text" value={form.introTitleText} onChange={e => setForm(f => ({ ...f, introTitleText: e.target.value }))} placeholder="Video title" className="input-field w-full" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title color</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introTitleColor) ? form.introTitleColor : '#ffffff'} onChange={e => setForm(f => ({ ...f, introTitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="range" min={0.5} max={2} step={0.1} value={form.introTitleSize} onChange={e => setForm(f => ({ ...f, introTitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introTitleSize.toFixed(1)}x</span>
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Subtitle</div>
+                            <input type="text" value={form.introSubtitleText} onChange={e => setForm(f => ({ ...f, introSubtitleText: e.target.value }))} placeholder="Optional subtitle" className="input-field w-full" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Sub color</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introSubtitleColor) ? form.introSubtitleColor : '#d4d4d4'} onChange={e => setForm(f => ({ ...f, introSubtitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="range" min={0.5} max={2} step={0.1} value={form.introSubtitleSize} onChange={e => setForm(f => ({ ...f, introSubtitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introSubtitleSize.toFixed(1)}x</span>
+                          </div>
+                          {form.introTemplate === 'logo' && (
+                            <div className="flex items-center gap-2">
+                              <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
+                                <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.introLogoUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                                  {introLogoUploading ? 'Uploading…' : form.introLogoUrl ? 'Logo set' : 'No logo — uses initial'}
+                                </span>
+                                {form.introLogoUrl && !introLogoUploading && (
+                                  <button onClick={() => setForm(f => ({ ...f, introLogoUrl: null }))} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                                )}
+                              </div>
+                              <input ref={introLogoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleIntroLogoFile(f) }} />
+                              <button onClick={() => introLogoInputRef.current?.click()} disabled={introLogoUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Logo</button>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Background</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introBackgroundColor) ? form.introBackgroundColor : '#0a0a0a'} onChange={e => setForm(f => ({ ...f, introBackgroundColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="text" value={form.introBackgroundColor} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, introBackgroundColor: e.target.value })) }} placeholder="#0a0a0a" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
+                            <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.introMediaUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                              {introMediaUploading ? 'Uploading…' : introMediaFileName ?? 'No clip selected'}
+                            </span>
+                            {form.introMediaUrl && !introMediaUploading && (
+                              <button onClick={() => { setForm(f => ({ ...f, introMediaUrl: null })); setIntroMediaFileName(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                            )}
+                          </div>
+                          <input ref={introMediaInputRef} type="file" accept="video/mp4,video/webm,image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleIntroMediaFile(f) }} />
+                          <button onClick={() => introMediaInputRef.current?.click()} disabled={introMediaUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Upload</button>
+                        </div>
+                      )}
+                      <div>
+                        <div className="mb-2 flex justify-between">
+                          <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
+                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introDurationSecs.toFixed(1)}s</span>
+                        </div>
+                        <input type="range" min={1} max={10} step={0.5} value={form.introDurationSecs} onChange={e => setForm(f => ({ ...f, introDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                      </div>
+                    </>
+                  )}
+
+                  <div className="h-px w-full bg-[var(--dtv-border)]" />
+
+                  {/* Outro */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Outro</span>
+                    <button onClick={() => setForm(f => ({ ...f, outroEnabled: !f.outroEnabled }))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: form.outroEnabled ? ac : 'var(--dtv-border)' }}>
+                      <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: form.outroEnabled ? '17px' : '1.5px', background: form.outroEnabled ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                    </button>
+                  </div>
+                  {form.outroEnabled && (
+                    <>
+                      <div className="flex gap-1">
+                        {([{ id: 'text', label: 'Text card' }, { id: 'media', label: 'Uploaded clip' }] as { id: IntroOutroMode; label: string }[]).map(o => (
+                          <button key={o.id} onClick={() => setForm(f => ({ ...f, outroMode: o.id }))} className="flex-1 cursor-pointer px-[10px] py-[6px] text-[9px] tracking-[0.05em] transition-all" style={{ background: form.outroMode === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.outroMode === o.id ? ac : 'var(--dtv-border)'}`, color: form.outroMode === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.outroMode === o.id ? 700 : 400 }}>{o.label}</button>
+                        ))}
+                      </div>
+                      {form.outroMode === 'text' ? (
+                        <>
+                          <div className="grid grid-cols-2 gap-1">
+                            {INTRO_OUTRO_TEMPLATE_OPTIONS.map(o => (
+                              <button key={o.id} onClick={() => setForm(f => ({ ...f, outroTemplate: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.outroTemplate === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.outroTemplate === o.id ? ac : 'var(--dtv-border)'}`, color: form.outroTemplate === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.outroTemplate === o.id ? 700 : 400 }}>{o.label}</button>
+                            ))}
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Animation</div>
+                            <div className="grid grid-cols-2 gap-1">
+                              {INTRO_OUTRO_ANIMATION_OPTIONS.map(o => (
+                                <button key={o.id} onClick={() => setForm(f => ({ ...f, outroAnimation: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.outroAnimation === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.outroAnimation === o.id ? ac : 'var(--dtv-border)'}`, color: form.outroAnimation === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.outroAnimation === o.id ? 700 : 400 }}>{o.label}</button>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title</div>
+                            <input type="text" value={form.outroTitleText} onChange={e => setForm(f => ({ ...f, outroTitleText: e.target.value }))} placeholder="Closing title" className="input-field w-full" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title color</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.outroTitleColor) ? form.outroTitleColor : '#ffffff'} onChange={e => setForm(f => ({ ...f, outroTitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="range" min={0.5} max={2} step={0.1} value={form.outroTitleSize} onChange={e => setForm(f => ({ ...f, outroTitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroTitleSize.toFixed(1)}x</span>
+                          </div>
+                          <div>
+                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Subtitle</div>
+                            <input type="text" value={form.outroSubtitleText} onChange={e => setForm(f => ({ ...f, outroSubtitleText: e.target.value }))} placeholder="Optional subtitle" className="input-field w-full" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Sub color</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.outroSubtitleColor) ? form.outroSubtitleColor : '#d4d4d4'} onChange={e => setForm(f => ({ ...f, outroSubtitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="range" min={0.5} max={2} step={0.1} value={form.outroSubtitleSize} onChange={e => setForm(f => ({ ...f, outroSubtitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroSubtitleSize.toFixed(1)}x</span>
+                          </div>
+                          {form.outroTemplate === 'logo' && (
+                            <div className="flex items-center gap-2">
+                              <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
+                                <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.outroLogoUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                                  {outroLogoUploading ? 'Uploading…' : form.outroLogoUrl ? 'Logo set' : 'No logo — uses initial'}
+                                </span>
+                                {form.outroLogoUrl && !outroLogoUploading && (
+                                  <button onClick={() => setForm(f => ({ ...f, outroLogoUrl: null }))} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                                )}
+                              </div>
+                              <input ref={outroLogoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleOutroLogoFile(f) }} />
+                              <button onClick={() => outroLogoInputRef.current?.click()} disabled={outroLogoUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Logo</button>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Background</span>
+                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.outroBackgroundColor) ? form.outroBackgroundColor : '#0a0a0a'} onChange={e => setForm(f => ({ ...f, outroBackgroundColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                            <input type="text" value={form.outroBackgroundColor} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setForm(f => ({ ...f, outroBackgroundColor: e.target.value })) }} placeholder="#0a0a0a" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
+                            <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.outroMediaUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                              {outroMediaUploading ? 'Uploading…' : outroMediaFileName ?? 'No clip selected'}
+                            </span>
+                            {form.outroMediaUrl && !outroMediaUploading && (
+                              <button onClick={() => { setForm(f => ({ ...f, outroMediaUrl: null })); setOutroMediaFileName(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                            )}
+                          </div>
+                          <input ref={outroMediaInputRef} type="file" accept="video/mp4,video/webm,image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleOutroMediaFile(f) }} />
+                          <button onClick={() => outroMediaInputRef.current?.click()} disabled={outroMediaUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Upload</button>
+                        </div>
+                      )}
+                      <div>
+                        <div className="mb-2 flex justify-between">
+                          <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
+                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroDurationSecs.toFixed(1)}s</span>
+                        </div>
+                        <input type="range" min={1} max={10} step={0.5} value={form.outroDurationSecs} onChange={e => setForm(f => ({ ...f, outroDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                      </div>
+                    </>
+                  )}
+
+                  {(form.introEnabled && form.introMode === 'media') || (form.outroEnabled && form.outroMode === 'media') ? (
+                    <p className="m-0 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                      Uploaded clips are stitched onto the final render after processing — the preview here won&apos;t show them.
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
             {activePanel && !isMobile && (
               <div
@@ -2147,7 +2500,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       durationInFrames={Math.max(previewDuration, 1)}
                       fps={30}
                       style={{ width: '100%', height: '100%' }}
-                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH }}
+                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH, introOutro: previewIntroOutro }}
                       controls={false}
                       autoPlay={false}
                       loop

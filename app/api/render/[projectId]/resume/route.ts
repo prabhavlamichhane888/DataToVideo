@@ -32,13 +32,16 @@ export async function POST(
 
   await redisConnection.del(`render:abort:${projectId}`)
 
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: session.user.id }, data: { renderCredits: { decrement: 1 } } }),
-    prisma.project.update({
-      where: { projectId },
-      data: { status: 'QUEUED', progress: 0, stage: 'Queued', retryCount: 0, failureReason: null },
-    }),
-  ])
+  // No credit decrement here — the credit is only ever deducted once the render
+  // actually COMPLETEs (processes.ts), so retrying a failed/cancelled/paused render
+  // doesn't cost a second credit on top of the one never charged for this attempt.
+  await prisma.project.update({
+    where: { projectId },
+    // progress is deliberately left as-is — the encode restarts from frame 0
+    // internally, but the UI should keep showing the last % rather than visibly
+    // dropping back to 0 (render.ts floors new progress writes at this value).
+    data: { status: 'QUEUED', stage: 'Queued', retryCount: 0, failureReason: null },
+  })
   // Unique jobId avoids BullMQ dedup collision with the previous job
   await renderQueue.add('render', { projectId, userId: session.user.id }, { jobId: `${projectId}-${Date.now()}` })
 

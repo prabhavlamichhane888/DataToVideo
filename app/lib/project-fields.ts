@@ -59,6 +59,49 @@ function buildStyleConfig(body: Body) {
   }
 }
 
+const INTRO_OUTRO_KEYS = [
+  'introEnabled', 'introMode', 'introTemplate', 'introTitleText', 'introSubtitleText', 'introBackgroundColor', 'introDurationSecs', 'introMediaUrl', 'introLogoUrl',
+  'introAnimation', 'introTitleColor', 'introSubtitleColor', 'introTitleSize', 'introSubtitleSize',
+  'outroEnabled', 'outroMode', 'outroTemplate', 'outroTitleText', 'outroSubtitleText', 'outroBackgroundColor', 'outroDurationSecs', 'outroMediaUrl', 'outroLogoUrl',
+  'outroAnimation', 'outroTitleColor', 'outroSubtitleColor', 'outroTitleSize', 'outroSubtitleSize',
+] as const
+
+// Same additive-only idiom as buildStyleConfig above — only built when the caller
+// actually sent intro/outro fields, so an unrelated patch never wipes it back to nulls.
+function buildIntroOutroConfig(body: Body) {
+  if (!INTRO_OUTRO_KEYS.some(k => k in body)) return undefined
+  return {
+    introEnabled: bool(body.introEnabled) ?? false,
+    introMode: str(body.introMode) ?? 'text',
+    introTemplate: str(body.introTemplate) ?? 'minimal',
+    introTitleText: str(body.introTitleText) ?? '',
+    introSubtitleText: str(body.introSubtitleText) ?? '',
+    introBackgroundColor: str(body.introBackgroundColor) ?? '#0a0a0a',
+    introDurationSecs: num(body.introDurationSecs) ?? 3,
+    introMediaUrl: nullable(body, 'introMediaUrl', str) ?? null,
+    introLogoUrl: nullable(body, 'introLogoUrl', str) ?? null,
+    introAnimation: str(body.introAnimation) ?? 'zoom',
+    introTitleColor: str(body.introTitleColor) ?? '',
+    introSubtitleColor: str(body.introSubtitleColor) ?? '',
+    introTitleSize: num(body.introTitleSize) ?? 1,
+    introSubtitleSize: num(body.introSubtitleSize) ?? 1,
+    outroEnabled: bool(body.outroEnabled) ?? false,
+    outroMode: str(body.outroMode) ?? 'text',
+    outroTemplate: str(body.outroTemplate) ?? 'minimal',
+    outroTitleText: str(body.outroTitleText) ?? '',
+    outroSubtitleText: str(body.outroSubtitleText) ?? '',
+    outroBackgroundColor: str(body.outroBackgroundColor) ?? '#0a0a0a',
+    outroDurationSecs: num(body.outroDurationSecs) ?? 3,
+    outroMediaUrl: nullable(body, 'outroMediaUrl', str) ?? null,
+    outroLogoUrl: nullable(body, 'outroLogoUrl', str) ?? null,
+    outroAnimation: str(body.outroAnimation) ?? 'zoom',
+    outroTitleColor: str(body.outroTitleColor) ?? '',
+    outroSubtitleColor: str(body.outroSubtitleColor) ?? '',
+    outroTitleSize: num(body.outroTitleSize) ?? 1,
+    outroSubtitleSize: num(body.outroSubtitleSize) ?? 1,
+  }
+}
+
 // Single source of truth for every optional Project field. Used by both create (POST) and
 // update (PATCH): a key missing from `body` resolves to `undefined`, which Prisma treats as
 // "don't touch" on update and "use the schema default" on create — so one function covers
@@ -87,5 +130,6 @@ export function parseProjectFields(body: Body) {
     backgroundImage: nullable(body, 'backgroundImage', str),
     animation: json(body.animation),
     styleConfig: buildStyleConfig(body),
+    introOutro: buildIntroOutroConfig(body),
   }
 }

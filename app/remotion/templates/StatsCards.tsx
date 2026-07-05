@@ -113,6 +113,41 @@ export type AnimationConfig = {
   pageTransition?: PageTransition
 }
 
+export type IntroOutroMode = 'text' | 'media'
+export type IntroOutroTemplate = 'minimal' | 'logo' | 'split' | 'gradient'
+export type IntroOutroAnimation = 'zoom' | 'slide-up' | 'bounce' | 'fade'
+
+export type IntroOutroConfig = {
+  introEnabled: boolean
+  introMode: IntroOutroMode
+  introTemplate: IntroOutroTemplate
+  introTitleText: string
+  introSubtitleText: string
+  introBackgroundColor: string
+  introDurationSecs: number
+  introMediaUrl: string | null
+  introLogoUrl: string | null
+  introAnimation: IntroOutroAnimation
+  introTitleColor: string
+  introSubtitleColor: string
+  introTitleSize: number
+  introSubtitleSize: number
+  outroEnabled: boolean
+  outroMode: IntroOutroMode
+  outroTemplate: IntroOutroTemplate
+  outroTitleText: string
+  outroSubtitleText: string
+  outroBackgroundColor: string
+  outroDurationSecs: number
+  outroMediaUrl: string | null
+  outroLogoUrl: string | null
+  outroAnimation: IntroOutroAnimation
+  outroTitleColor: string
+  outroSubtitleColor: string
+  outroTitleSize: number
+  outroSubtitleSize: number
+}
+
 export const DEFAULT_ANIMATION: AnimationConfig = {
   slideDirection: 'right',
   countUp: true,
@@ -172,6 +207,7 @@ export type StatsCardsProps = {
   cardStatBg?: string
   cardInfoBg?: string
   animation?: Partial<AnimationConfig>
+  introOutro?: Partial<IntroOutroConfig>
   shapeXOffset?: number
   shapeYOffset?: number
   shapeShadow?: ShapeShadow
@@ -427,9 +463,16 @@ export function calcStatsCardsDuration(
   sequential?: boolean,
   scrollSpeed?: number,
   layoutMode?: 'default' | 'vertical-stack' | 'portrait-stack',
+  customIntroFrames = 0,
+  outroFrames = 0,
 ): number {
-  if (durationSecs && durationSecs > 0) return Math.round(durationSecs * 30)
-  return computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode)
+  const base = (durationSecs && durationSecs > 0)
+    ? Math.round(durationSecs * 30)
+    : computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode)
+  // Intro/outro are added on top of whatever content duration was set/computed above —
+  // never scaled with it. A user's explicit durationSecs continues to mean "how long
+  // the data content plays," exactly as before this feature existed.
+  return base + customIntroFrames + outroFrames
 }
 
 export function calcNaturalDurationSecs(
@@ -442,8 +485,11 @@ export function calcNaturalDurationSecs(
   sequential?: boolean,
   scrollSpeed?: number,
   layoutMode?: 'default' | 'vertical-stack' | 'portrait-stack',
+  customIntroFrames = 0,
+  outroFrames = 0,
 ): number {
-  return Math.round((computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode) / 30) * 10) / 10
+  const frames = computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode) + customIntroFrames + outroFrames
+  return Math.round((frames / 30) * 10) / 10
 }
 
 export function calcCardEnterFrames(
@@ -456,6 +502,7 @@ export function calcCardEnterFrames(
   sequential = true,
   scrollSpeed = 1.0,
   layoutMode: 'default' | 'vertical-stack' | 'portrait-stack' = 'default',
+  customIntroFrames = 0,
 ): number[] {
   const isVertical = aspectRatio === '9:16'
   const pageSize = (isVertical && layoutMode === 'portrait-stack') ? PS_PAGE_SIZE : (isVertical && layoutMode === 'vertical-stack') ? VS_PAGE_SIZE : getLayout(isVertical, cardSize).pageSize
@@ -474,7 +521,10 @@ export function calcCardEnterFrames(
     holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / sp)),
   }
   const fe = fillEndFn(numCards, pageSize, t, sequential)
-  return Array.from({ length: numCards }, (_, i) => cardEnterFrame(i, fe, pageSize, t, sequential))
+  const frames = Array.from({ length: numCards }, (_, i) => cardEnterFrame(i, fe, pageSize, t, sequential))
+  // Custom intro (this feature) sits before the legacy showIntro-based delay is even
+  // considered — shift every card's entrance back by its fixed duration.
+  return customIntroFrames > 0 ? frames.map(f => f + customIntroFrames) : frames
 }
 
 function cardEnterFrame(i: number, fe: number, pageSize: number, t: TimingConfig, sequential = false): number {
@@ -784,6 +834,367 @@ function TitleIntro({
       </div>
     </AbsoluteFill>
   )
+}
+
+// Custom intro/outro title card (this feature) — unlike TitleIntro above (an overlay
+// on top of not-yet-entered cards), this owns a full opaque background of its own since
+// it's meant to fully replace the view for its active window, at either end of the video.
+type IntroOutroCardProps = {
+  titleText: string
+  subtitleText: string
+  backgroundColor: string
+  accentColor: string
+  logoUrl?: string | null
+  titleColor?: string
+  subtitleColor?: string
+  titleSize?: number
+  subtitleSize?: number
+  animation?: IntroOutroAnimation
+  startFrame: number
+  durationFrames: number
+}
+
+// Fade-in/fade-out envelope shared by all four intro/outro templates below — keeps
+// each template focused on its own layout/motion instead of re-deriving this.
+function useIntroOutroEnvelope(startFrame: number, durationFrames: number) {
+  const frame = useCurrentFrame()
+  const local = frame - startFrame
+  const active = local >= 0 && local < durationFrames
+  const fade = Math.min(15, Math.floor(durationFrames / 3))
+  const opacity = interpolate(
+    local,
+    [0, fade, Math.max(fade, durationFrames - fade), durationFrames],
+    [0, 1, 1, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  )
+  const scale = interpolate(local, [0, fade], [0.94, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  })
+  return { local, active, opacity, scale }
+}
+
+const TEXT_ENTER_FRAMES = 18
+
+// Entrance transform for title/subtitle text, driven by the user-selectable animation
+// pick — independent from each template's own background/chrome motion (ring pulse,
+// panel slide, etc), which stays hardcoded per template.
+function textEnterTransform(local: number, fps: number, animation: IntroOutroAnimation | undefined, delayFrames = 0): string {
+  const t = local - delayFrames
+  switch (animation) {
+    case 'slide-up': {
+      const y = interpolate(t, [0, TEXT_ENTER_FRAMES], [46, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
+      return `translateY(${y}px)`
+    }
+    case 'bounce': {
+      const s = spring({ frame: Math.max(0, t), fps, config: { damping: 8, stiffness: 120, mass: 0.7 }, from: 0.4, to: 1 })
+      return `scale(${s})`
+    }
+    case 'fade':
+      return 'none'
+    case 'zoom':
+    default: {
+      const s = interpolate(t, [0, TEXT_ENTER_FRAMES], [0.7, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
+      return `scale(${s})`
+    }
+  }
+}
+
+// Entrance transform for the Logo template's badge circle — was previously a hardcoded
+// spring ignoring the animation pick entirely; now follows the same animation param as
+// the text so switching animations actually changes what the logo does.
+function badgeEnterTransform(local: number, fps: number, animation: IntroOutroAnimation | undefined): string {
+  switch (animation) {
+    case 'slide-up': {
+      const y = interpolate(local, [0, TEXT_ENTER_FRAMES], [40, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
+      return `translateY(${y}px)`
+    }
+    case 'fade':
+      return 'none'
+    case 'bounce': {
+      const s = spring({ frame: Math.max(0, local), fps, config: { damping: 8, stiffness: 120, mass: 0.7 }, from: 0.4, to: 1 })
+      return `scale(${s})`
+    }
+    case 'zoom':
+    default: {
+      const s = spring({ frame: Math.max(0, local), fps, config: { damping: 12, stiffness: 140, mass: 0.6 }, from: 0.6, to: 1 })
+      return `scale(${s})`
+    }
+  }
+}
+
+function IntroOutroMinimal({ titleText, subtitleText, backgroundColor, accentColor, titleColor, subtitleColor, titleSize, subtitleSize, animation, startFrame, durationFrames }: IntroOutroCardProps) {
+  const { local, active, opacity, scale } = useIntroOutroEnvelope(startFrame, durationFrames)
+  const { fps } = useVideoConfig()
+  if (!active) return null
+  const accentLight = hexLighten(accentColor, 0.3)
+  const titleT = textEnterTransform(local, fps, animation)
+  const subtitleT = textEnterTransform(local, fps, animation, 6)
+
+  return (
+    <AbsoluteFill style={{
+      background: backgroundColor,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'column',
+      gap: 20,
+      opacity,
+      pointerEvents: 'none',
+    }}>
+      <div style={{
+        width: 64,
+        height: 4,
+        background: `linear-gradient(90deg, ${accentColor}, ${accentLight})`,
+        borderRadius: 2,
+        transform: `scale(${scale})`,
+        transformOrigin: 'center',
+      }} />
+      {titleText && (
+        <div style={{
+          fontSize: 96 * (titleSize ?? 1),
+          fontWeight: 900,
+          color: titleColor || '#ffffff',
+          letterSpacing: '-0.03em',
+          lineHeight: 1.1,
+          textAlign: 'center',
+          transform: titleT,
+          transformOrigin: 'center',
+          maxWidth: '80%',
+          textShadow: '0 4px 40px rgba(0,0,0,0.8)',
+        }}>
+          {titleText}
+        </div>
+      )}
+      {subtitleText && (
+        <div style={{
+          fontSize: 36 * (subtitleSize ?? 1),
+          fontWeight: 500,
+          color: subtitleColor || '#d4d4d4',
+          letterSpacing: '0.02em',
+          textAlign: 'center',
+          transform: subtitleT,
+          transformOrigin: 'center',
+          maxWidth: '70%',
+        }}>
+          {subtitleText}
+        </div>
+      )}
+    </AbsoluteFill>
+  )
+}
+
+// Centered logo (or monogram fallback from the title's first letter) inside a pulsing
+// ring — reads as a channel/brand stamp. Good for intro branding and outro sign-offs.
+function IntroOutroLogo({ titleText, subtitleText, backgroundColor, accentColor, logoUrl, titleColor, subtitleColor, titleSize, subtitleSize, animation, startFrame, durationFrames }: IntroOutroCardProps) {
+  const { local, active, opacity } = useIntroOutroEnvelope(startFrame, durationFrames)
+  const { fps } = useVideoConfig()
+  if (!active) return null
+  const accentLight = hexLighten(accentColor, 0.3)
+
+  const badgeT = badgeEnterTransform(local, fps, animation)
+  const ringScale = interpolate(local, [0, 40], [1, 1.35], { extrapolateRight: 'clamp' })
+  const ringOpacity = interpolate(local, [0, 10, 40], [0, 0.5, 0], { extrapolateRight: 'clamp' })
+  const titleT = textEnterTransform(local, fps, animation, 4)
+  const subtitleT = textEnterTransform(local, fps, animation, 10)
+  const monogram = titleText.trim().charAt(0).toUpperCase() || '•'
+
+  return (
+    <AbsoluteFill style={{
+      background: backgroundColor,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'column',
+      gap: 28,
+      opacity,
+      pointerEvents: 'none',
+    }}>
+      <div style={{ position: 'relative', width: 168, height: 168, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: '50%',
+          border: `2px solid ${accentColor}`,
+          transform: `scale(${ringScale})`,
+          opacity: ringOpacity,
+        }} />
+        <div style={{
+          width: 152,
+          height: 152,
+          borderRadius: '50%',
+          background: logoUrl ? '#ffffff' : `linear-gradient(135deg, ${accentColor}, ${accentLight})`,
+          boxShadow: `0 0 60px ${accentColor}66`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          transform: badgeT,
+        }}>
+          {logoUrl ? (
+            <Img src={logoUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <span style={{ fontSize: 72, fontWeight: 900, color: '#ffffff' }}>{monogram}</span>
+          )}
+        </div>
+      </div>
+      {titleText && (
+        <div style={{
+          fontSize: 56 * (titleSize ?? 1),
+          fontWeight: 800,
+          color: titleColor || '#ffffff',
+          letterSpacing: '-0.01em',
+          textAlign: 'center',
+          maxWidth: '80%',
+          transform: titleT,
+        }}>
+          {titleText}
+        </div>
+      )}
+      {subtitleText && (
+        <div style={{
+          fontSize: 28 * (subtitleSize ?? 1),
+          fontWeight: 500,
+          color: subtitleColor || '#d4d4d4',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          textAlign: 'center',
+          maxWidth: '70%',
+          transform: subtitleT,
+        }}>
+          {subtitleText}
+        </div>
+      )}
+    </AbsoluteFill>
+  )
+}
+
+// Accent-colored panel slides in from the left, text slides in from the right — a
+// bolder, more editorial two-block look.
+function IntroOutroSplit({ titleText, subtitleText, backgroundColor, accentColor, titleColor, subtitleColor, titleSize, subtitleSize, animation, startFrame, durationFrames }: IntroOutroCardProps) {
+  const { local, active, opacity } = useIntroOutroEnvelope(startFrame, durationFrames)
+  const { fps } = useVideoConfig()
+  if (!active) return null
+  const accentLight = hexLighten(accentColor, 0.3)
+
+  const panelWidth = spring({ frame: local, fps, config: { damping: 18, stiffness: 120, mass: 0.8 }, from: 0, to: 38 })
+  const titleT = textEnterTransform(local, fps, animation, 4)
+  const subtitleT = textEnterTransform(local, fps, animation, 10)
+
+  return (
+    <AbsoluteFill style={{ background: backgroundColor, opacity, pointerEvents: 'none' }}>
+      <div style={{
+        position: 'absolute', top: 0, left: 0, bottom: 0,
+        width: `${panelWidth}%`,
+        background: `linear-gradient(160deg, ${accentColor}, ${accentLight})`,
+      }} />
+      <div style={{
+        position: 'absolute', inset: 0,
+        display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center',
+        paddingLeft: '44%', paddingRight: '6%', gap: 16,
+      }}>
+        {titleText && (
+          <div style={{
+            fontSize: 84 * (titleSize ?? 1),
+            fontWeight: 900,
+            color: titleColor || '#ffffff',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.05,
+            textShadow: '0 4px 40px rgba(0,0,0,0.8)',
+            transform: titleT,
+          }}>
+            {titleText}
+          </div>
+        )}
+        {subtitleText && (
+          <div style={{
+            fontSize: 32 * (subtitleSize ?? 1),
+            fontWeight: 500,
+            color: subtitleColor || '#d4d4d4',
+            letterSpacing: '0.02em',
+            transform: subtitleT,
+          }}>
+            {subtitleText}
+          </div>
+        )}
+      </div>
+    </AbsoluteFill>
+  )
+}
+
+// Full-bleed pulsing radial glow behind big centered text, plus a faint drifting dot
+// grid — reads as a punchy "Thanks for watching" sign-off but works for intros too.
+function IntroOutroGradient({ titleText, subtitleText, backgroundColor, accentColor, titleColor, subtitleColor, titleSize, subtitleSize, animation, startFrame, durationFrames }: IntroOutroCardProps) {
+  const { local, active, opacity } = useIntroOutroEnvelope(startFrame, durationFrames)
+  const { fps } = useVideoConfig()
+  if (!active) return null
+  const accentLight = hexLighten(accentColor, 0.4)
+  const titleT = textEnterTransform(local, fps, animation)
+  const subtitleT = textEnterTransform(local, fps, animation, 6)
+
+  const pulse = 0.85 + 0.15 * Math.sin(local / 18)
+  const dotShift = (local * 0.6) % 48
+
+  return (
+    <AbsoluteFill style={{ background: backgroundColor, opacity, pointerEvents: 'none', overflow: 'hidden' }}>
+      <div style={{
+        position: 'absolute', inset: '-20%',
+        background: `radial-gradient(circle at 50% 50%, ${accentColor}55, transparent 60%)`,
+        transform: `scale(${pulse})`,
+      }} />
+      <div style={{
+        position: 'absolute', inset: 0,
+        backgroundImage: `radial-gradient(${accentLight}33 1.5px, transparent 1.5px)`,
+        backgroundSize: '48px 48px',
+        backgroundPosition: `${dotShift}px ${dotShift}px`,
+      }} />
+      <AbsoluteFill style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 18,
+      }}>
+        {titleText && (
+          <div style={{
+            fontSize: 104 * (titleSize ?? 1),
+            fontWeight: 900,
+            color: titleColor || '#ffffff',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.05,
+            textAlign: 'center',
+            maxWidth: '85%',
+            textShadow: `0 0 80px ${accentColor}aa`,
+            transform: titleT,
+            transformOrigin: 'center',
+          }}>
+            {titleText}
+          </div>
+        )}
+        {subtitleText && (
+          <div style={{
+            fontSize: 34 * (subtitleSize ?? 1),
+            fontWeight: 500,
+            color: subtitleColor || accentLight,
+            letterSpacing: '0.04em',
+            textAlign: 'center',
+            maxWidth: '70%',
+            transform: subtitleT,
+            transformOrigin: 'center',
+          }}>
+            {subtitleText}
+          </div>
+        )}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  )
+}
+
+const INTRO_OUTRO_TEMPLATES: Record<IntroOutroTemplate, React.FC<IntroOutroCardProps>> = {
+  minimal: IntroOutroMinimal,
+  logo: IntroOutroLogo,
+  split: IntroOutroSplit,
+  gradient: IntroOutroGradient,
+}
+
+function IntroOutroCard(props: IntroOutroCardProps & { template?: IntroOutroTemplate }) {
+  const Template = INTRO_OUTRO_TEMPLATES[props.template ?? 'minimal']
+  return <Template {...props} />
 }
 
 function StatsCardsContent({
@@ -1736,6 +2147,14 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const showIntro = anim.showIntro ?? false
   const scrollSpeed = Math.max(0.1, anim.scrollSpeed ?? 1.0)
 
+  // Custom intro/outro (this feature) — fixed durations, never scaled by fixed-duration
+  // content squeeze/stretch below, unlike the legacy showIntro toggle.
+  const io = props.introOutro
+  const introActive = !!io?.introEnabled && io?.introMode === 'text'
+  const outroActive = !!io?.outroEnabled && io?.outroMode === 'text'
+  const customIntroFrames = introActive ? Math.max(1, Math.round((io?.introDurationSecs ?? 3) * 30)) : 0
+  const outroFrames = outroActive ? Math.max(1, Math.round((io?.outroDurationSecs ?? 3) * 30)) : 0
+
   const layoutMode = props.layoutMode ?? 'default'
   const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro, anim.sequential ?? true, scrollSpeed, layoutMode)
   const targetFrames = props.durationSecs && props.durationSecs > 0
@@ -1757,6 +2176,14 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const timing = targetFrames === naturalFrames
     ? baseTiming
     : scaleTimingFrom(baseTiming, targetFrames / naturalFrames, showIntro)
+
+  // Fold the fixed custom-intro duration on top of (possibly scaled) legacy intro frames —
+  // this is what actually shifts card entrance/scroll timing later to make room for it.
+  // Kept separate from `timing` itself so `scaleTimingFrom` above never touches it.
+  const legacyIntroFrames = timing.introFrames
+  const renderTiming: TimingConfig = customIntroFrames > 0
+    ? { ...timing, introFrames: timing.introFrames + customIntroFrames }
+    : timing
 
   const { fps, durationInFrames } = useVideoConfig()
   const musicStartFrame = props.musicStartSec != null ? Math.round(props.musicStartSec * fps) : 0
@@ -1787,7 +2214,7 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         <PortraitStackLayout
           rows={props.rows}
           accentColor={accentColor}
-          timing={timing}
+          timing={renderTiming}
           typo={typo}
           anim={anim}
           backgroundColor={props.backgroundColor}
@@ -1806,7 +2233,7 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
         <VerticalStackLayout
           rows={props.rows}
           accentColor={accentColor}
-          timing={timing}
+          timing={renderTiming}
           typo={typo}
           anim={anim}
           backgroundColor={props.backgroundColor}
@@ -1831,7 +2258,7 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           cardSize={cardSize}
           shapeAreaScale={props.shapeAreaScale ?? 1.0}
           shapeScale={props.shapeScale ?? 1.0}
-          timing={timing}
+          timing={renderTiming}
           typo={typo}
           backgroundColor={props.backgroundColor}
           backgroundImage={props.backgroundImage}
@@ -1868,6 +2295,40 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
       )}
       {showIntro && timing.introFrames > 0 && (
         <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />
+      )}
+      {introActive && customIntroFrames > 0 && (
+        <IntroOutroCard
+          template={io?.introTemplate ?? 'minimal'}
+          titleText={io?.introTitleText ?? ''}
+          subtitleText={io?.introSubtitleText ?? ''}
+          backgroundColor={io?.introBackgroundColor ?? '#0a0a0a'}
+          accentColor={accentColor}
+          logoUrl={io?.introLogoUrl}
+          animation={io?.introAnimation ?? 'zoom'}
+          titleColor={io?.introTitleColor}
+          subtitleColor={io?.introSubtitleColor}
+          titleSize={io?.introTitleSize ?? 1}
+          subtitleSize={io?.introSubtitleSize ?? 1}
+          startFrame={legacyIntroFrames}
+          durationFrames={customIntroFrames}
+        />
+      )}
+      {outroActive && outroFrames > 0 && (
+        <IntroOutroCard
+          template={io?.outroTemplate ?? 'minimal'}
+          titleText={io?.outroTitleText ?? ''}
+          subtitleText={io?.outroSubtitleText ?? ''}
+          backgroundColor={io?.outroBackgroundColor ?? '#0a0a0a'}
+          accentColor={accentColor}
+          logoUrl={io?.outroLogoUrl}
+          animation={io?.outroAnimation ?? 'zoom'}
+          titleColor={io?.outroTitleColor}
+          subtitleColor={io?.outroSubtitleColor}
+          titleSize={io?.outroTitleSize ?? 1}
+          subtitleSize={io?.outroSubtitleSize ?? 1}
+          startFrame={durationInFrames - outroFrames}
+          durationFrames={outroFrames}
+        />
       )}
     </>
   )

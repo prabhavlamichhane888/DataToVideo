@@ -17,17 +17,21 @@ export async function POST(
   })
   if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const ACTIVE = ['QUEUED', 'GENERATING', 'FINALIZING', 'RETRYING']
-  if (!ACTIVE.includes(project.status)) {
+  const CANCELLABLE = ['QUEUED', 'GENERATING', 'FINALIZING', 'RETRYING', 'PAUSED']
+  if (!CANCELLABLE.includes(project.status)) {
     return NextResponse.json({ error: `Cannot cancel from ${project.status}` }, { status: 400 })
   }
 
-  // Always set abort flag — guards race where QUEUED worker already dequeued the job
-  await redisConnection.set(`render:abort:${projectId}`, 'cancel', 'EX', 3600)
+  // PAUSED means the worker already unwound and exited — no queued/active job left to
+  // touch, just flip the status.
+  if (project.status !== 'PAUSED') {
+    // Always set abort flag — guards race where QUEUED worker already dequeued the job
+    await redisConnection.set(`render:abort:${projectId}`, 'cancel', 'EX', 3600)
 
-  if (project.status === 'QUEUED') {
-    const job = await renderQueue.getJob(projectId)
-    await job?.remove()
+    if (project.status === 'QUEUED') {
+      const job = await renderQueue.getJob(projectId)
+      await job?.remove()
+    }
   }
 
   await prisma.project.update({ where: { projectId }, data: { status: 'CANCELLED' } })

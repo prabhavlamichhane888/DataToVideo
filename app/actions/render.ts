@@ -1,9 +1,11 @@
 import { prisma } from '../lib/db'
 import { redisConnection } from '../lib/queue'
 import { uploadFile } from '../lib/storage'
+import { applyIntroOutroMedia } from '../lib/video-concat'
+import type { IntroOutroConfig } from '../remotion/templates/StatsCards'
 import path from 'path'
 import os from 'os'
-import { mkdtempSync, readFileSync, rmSync } from 'fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'fs'
 
 const LOCAL_RENDER = process.env.LOCAL_RENDER === 'true'
 
@@ -47,6 +49,10 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     const project = await prisma.project.findUnique({ where: { projectId } })
     if (!project) throw new Error('Project not found')
 
+    // A resumed/retried render restarts the encode from frame 0, but should never make
+    // the displayed progress go backwards — floor new writes at whatever was last shown.
+    const progressFloor = project.progress ?? 0
+
     const outDir = mkdtempSync(path.join(os.tmpdir(), `render-${projectId}-`))
     const outFile = path.join(outDir, 'output.mp4')
 
@@ -78,6 +84,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       backgroundColor: project.backgroundColor ?? undefined,
       backgroundImage: project.backgroundImage ?? undefined,
       animation: project.animation ?? undefined,
+      introOutro: project.introOutro ?? undefined,
       ...Object.fromEntries(Object.entries(sc).filter(([, v]) => v !== null && v !== undefined)),
     }
 
@@ -95,7 +102,8 @@ export const renderVideo = async (projectId: string): Promise<string> => {
 
     const { cancelSignal, cancel } = makeCancelSignal()
 
-    // Poll Redis abort flag and trigger cancel() if set
+    // Poll Redis abort flag and trigger cancel() if set — short interval since this is
+    // just a cheap GET, and it's the entire latency budget for Pause/Cancel to register.
     const abortPoller = setInterval(() => {
       redisConnection.get(`render:abort:${projectId}`).then((flag) => {
         if (flag) {
@@ -103,7 +111,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
           clearInterval(abortPoller)
         }
       }).catch(() => {})
-    }, 1000)
+    }, 250)
 
     let lastPct = -1
     try {
@@ -115,7 +123,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
         inputProps,
         cancelSignal,
         onProgress: ({ progress }) => {
-          const pct = Math.floor(progress * 100)
+          const pct = Math.max(Math.floor(progress * 100), progressFloor)
           if (pct === lastPct) return
           lastPct = pct
           prisma.project.updateMany({ where: { projectId, status: 'GENERATING' }, data: { progress: pct } }).catch(() => {})
@@ -132,13 +140,23 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       data: { status: 'FINALIZING', stage: 'Finalizing', progress: 90 },
     })
 
-    const buffer = readFileSync(outFile)
+    const { outputPath, cleanup: cleanupConcat } = await applyIntroOutroMedia(
+      outFile,
+      project.introOutro as Partial<IntroOutroConfig> | null,
+      [width, height]
+    )
+    const buffer = readFileSync(outputPath)
+    cleanupConcat()
     rmSync(outDir, { recursive: true, force: true })
     return uploadFile(`renders/${projectId}/output.mp4`, buffer, 'video/mp4')
   }
 
   const project = await prisma.project.findUnique({ where: { projectId } })
   if (!project) throw new Error('Project not found')
+
+  // Same floor as the local path — a resumed/retried render restarts the Lambda encode
+  // from 0, but the displayed progress shouldn't visibly drop below what was last shown.
+  const progressFloor = project.progress ?? 0
 
   const { renderMediaOnLambda, getRenderProgress } = await import('@remotion/lambda/client')
   const region = (process.env.AWS_REGION ?? 'eu-north-1') as Parameters<typeof renderMediaOnLambda>[0]['region']
@@ -170,6 +188,7 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     backgroundColor: project.backgroundColor ?? undefined,
     backgroundImage: project.backgroundImage ?? undefined,
     animation: project.animation ?? undefined,
+    introOutro: project.introOutro ?? undefined,
     ...Object.fromEntries(Object.entries(sc2).filter(([, v]) => v !== null && v !== undefined)),
   }
 
@@ -185,7 +204,13 @@ export const renderVideo = async (projectId: string): Promise<string> => {
     framesPerLambda: 400,
   })
 
+  // Abort flag is checked on its own short cadence, independent of the (slower, AWS-API-
+  // hitting) progress poll below — Pause/Cancel latency shouldn't be gated behind that.
+  const ABORT_CHECK_MS = 250
+  const PROGRESS_POLL_MS = 2000
+
   let lastPct = -1
+  let elapsedSinceProgressPoll = PROGRESS_POLL_MS // poll immediately on first iteration
   while (true) {
     const abortFlag = await redisConnection.get(`render:abort:${projectId}`)
     if (abortFlag) {
@@ -193,31 +218,55 @@ export const renderVideo = async (projectId: string): Promise<string> => {
       throw new Error('Render aborted')
     }
 
-    const progress = await getRenderProgress({ region, functionName, renderId, bucketName })
+    if (elapsedSinceProgressPoll >= PROGRESS_POLL_MS) {
+      elapsedSinceProgressPoll = 0
+      const progress = await getRenderProgress({ region, functionName, renderId, bucketName })
 
-    if (progress.fatalErrorEncountered) {
-      throw new Error(`Render failed: ${progress.errors?.[0]?.message ?? 'unknown'}`)
+      if (progress.fatalErrorEncountered) {
+        throw new Error(`Render failed: ${progress.errors?.[0]?.message ?? 'unknown'}`)
+      }
+
+      if (progress.done) {
+        // Lambda has already uploaded the file — FINALIZING just covers persisting
+        // the result URL below, but keep the status transition for UI consistency.
+        await prisma.project.updateMany({
+          where: { projectId, status: 'GENERATING' },
+          data: { status: 'FINALIZING', stage: 'Finalizing', progress: 95 },
+        })
+        const rawUrl = progress.outputFile ?? `https://${bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${renderId}/out.mp4`
+
+        const io = project.introOutro as Partial<IntroOutroConfig> | null
+        const needsMediaConcat = (io?.introEnabled && io?.introMode === 'media') || (io?.outroEnabled && io?.outroMode === 'media')
+        if (!needsMediaConcat) return rawUrl
+
+        // Media-mode intro/outro: download Lambda's finished file, concat, re-upload to
+        // our own bucket. Only taken when actually needed — the common case (no media
+        // intro/outro) returns Lambda's URL directly, no extra round trip.
+        const tmpDir = mkdtempSync(path.join(os.tmpdir(), `render-${projectId}-lambda-`))
+        try {
+          const downloadedPath = path.join(tmpDir, 'lambda-output.mp4')
+          const res = await fetch(rawUrl)
+          if (!res.ok) throw new Error(`Failed to download Lambda output: ${res.status}`)
+          writeFileSync(downloadedPath, Buffer.from(await res.arrayBuffer()))
+
+          const { outputPath, cleanup: cleanupConcat } = await applyIntroOutroMedia(downloadedPath, io, [width, height])
+          const buffer = readFileSync(outputPath)
+          cleanupConcat()
+          return uploadFile(`renders/${projectId}/output.mp4`, buffer, 'video/mp4')
+        } finally {
+          rmSync(tmpDir, { recursive: true, force: true })
+        }
+      }
+
+      const pct = Math.max(Math.floor(progress.overallProgress * 100), progressFloor)
+      if (pct !== lastPct) {
+        lastPct = pct
+        await prisma.project.updateMany({ where: { projectId, status: 'GENERATING' }, data: { progress: pct } })
+        console.log(`Render ${projectId}: ${pct}%`)
+      }
     }
 
-    if (progress.done) {
-      // Lambda has already uploaded the file — FINALIZING just covers persisting
-      // the result URL below, but keep the status transition for UI consistency.
-      await prisma.project.updateMany({
-        where: { projectId, status: 'GENERATING' },
-        data: { status: 'FINALIZING', stage: 'Finalizing', progress: 95 },
-      })
-      return (
-        progress.outputFile ??
-        `https://${bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${renderId}/out.mp4`
-      )
-    }
-
-    const pct = Math.floor(progress.overallProgress * 100)
-    if (pct !== lastPct) {
-      lastPct = pct
-      await prisma.project.updateMany({ where: { projectId, status: 'GENERATING' }, data: { progress: pct } })
-      console.log(`Render ${projectId}: ${pct}%`)
-    }
-    await new Promise((r) => setTimeout(r, 2000))
+    await new Promise((r) => setTimeout(r, ABORT_CHECK_MS))
+    elapsedSinceProgressPoll += ABORT_CHECK_MS
   }
 }

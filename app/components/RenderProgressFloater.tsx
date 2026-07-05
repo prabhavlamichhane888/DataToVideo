@@ -1,93 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
+import { useJobQueue, type RenderStatus, type TrackedJob } from '@/app/context/JobQueueContext'
 
-type RenderStatus = 'QUEUED' | 'GENERATING' | 'FINALIZING' | 'RETRYING' | 'COMPLETED' | 'FAILED' | 'PAUSED' | 'CANCELLED'
 const BUSY_STATUSES: RenderStatus[] = ['GENERATING', 'FINALIZING', 'RETRYING']
 
-interface ActiveRender {
-  projectId: string
-  title: string
-  templateId: string
-  status: RenderStatus
-  renderProgress?: number | null
-  finalStatus?: 'COMPLETED' | 'FAILED'
-  dismissAt?: number
-}
-
-const DISMISS_DELAY = 6000
-
 export default function RenderProgressFloater() {
-  const [renders, setRenders] = useState<ActiveRender[]>([])
+  const { trackedJobs: renders, removeJob } = useJobQueue()
   const [expanded, setExpanded] = useState(true)
-  const prevIdsRef = useRef<Set<string>>(new Set())
-  // Ids dismissed via the header ✕ — PAUSED rows sit in ACTIVE_STATUSES forever, so
-  // without this the next poll would just bring them right back.
-  const dismissedRef = useRef<Set<string>>(new Set())
 
-  useEffect(() => {
-    let cancelled = false
-    const es = new EventSource('/api/active-renders/stream')
-
-    es.onmessage = async (e) => {
-      if (cancelled) return
-      const { projects: allProjects } = JSON.parse(e.data) as { projects: ActiveRender[] }
-      const projects = allProjects.filter((p) => !dismissedRef.current.has(p.projectId))
-
-      const activeIds = new Set(projects.map((p: ActiveRender) => p.projectId))
-
-      // Detect disappeared renders (transitioned to a terminal state)
-      const vanished = [...prevIdsRef.current].filter((id) => !activeIds.has(id))
-      for (const id of vanished) {
-        const statusRes = await fetch(`/api/video-status/${id}`)
-        if (!statusRes.ok) continue
-        const { status } = await statusRes.json()
-        if (cancelled) return
-        if (status === 'COMPLETED' || status === 'FAILED') {
-          setRenders((prev) =>
-            prev.map((r) =>
-              r.projectId === id
-                ? { ...r, status, finalStatus: status, dismissAt: Date.now() + DISMISS_DELAY }
-                : r
-            )
-          )
-          setTimeout(() => {
-            setRenders((prev) => prev.filter((r) => r.projectId !== id))
-          }, DISMISS_DELAY)
-        } else if (status === 'CANCELLED') {
-          setRenders((prev) => prev.filter((r) => r.projectId !== id))
-        }
-      }
-
-      prevIdsRef.current = activeIds
-
-      setRenders((prev) => {
-        const existingIds = new Set(prev.map((r) => r.projectId))
-        const incoming = projects.filter((p: ActiveRender) => !existingIds.has(p.projectId))
-        const updated = prev.map((r) => {
-          const fresh = projects.find((p: ActiveRender) => p.projectId === r.projectId)
-          return fresh ? { ...r, status: fresh.status, renderProgress: fresh.renderProgress } : r
-        })
-        return [...updated, ...incoming]
-      })
-    }
-
-    es.onerror = () => {}
-
-    return () => {
-      cancelled = true
-      es.close()
-    }
-  }, [])
-
-  const removeRender = (projectId: string) =>
-    setRenders((prev) => prev.filter((r) => r.projectId !== projectId))
-
-  const dismissAll = () => {
-    renders.forEach((r) => dismissedRef.current.add(r.projectId))
-    setRenders([])
-  }
+  const dismissAll = () => renders.forEach((r) => removeJob(r.projectId))
 
   const activeCount = renders.filter((r) => !r.finalStatus && r.status !== 'PAUSED').length
 
@@ -163,7 +86,7 @@ export default function RenderProgressFloater() {
       {expanded && (
         <div style={{ maxHeight: 300, overflowY: 'auto' }}>
           {renders.map((r) => (
-            <RenderItem key={r.projectId} render={r} onRemove={removeRender} />
+            <RenderItem key={r.projectId} render={r} onRemove={removeJob} />
           ))}
         </div>
       )}
@@ -180,11 +103,12 @@ function RenderItem({
   render,
   onRemove,
 }: {
-  render: ActiveRender
+  render: TrackedJob
   onRemove: (id: string) => void
 }) {
-  const [actionPending, setActionPending] = useState(false)
+  const [pendingAction, setPendingAction] = useState<'cancel' | 'pause' | 'resume' | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const actionPending = pendingAction !== null
 
   const isDone = render.finalStatus === 'COMPLETED'
   const isFailed = render.finalStatus === 'FAILED'
@@ -201,12 +125,12 @@ function RenderItem({
     e.preventDefault()
     e.stopPropagation()
     setConfirmCancel(false)
-    setActionPending(true)
+    setPendingAction(action)
     try {
       await fetch(`/api/render/${render.projectId}/${action}`, { method: 'POST' })
       if (action === 'cancel') onRemove(render.projectId)
     } catch {}
-    setActionPending(false)
+    setPendingAction(null)
   }
 
   return (
@@ -259,27 +183,40 @@ function RenderItem({
         </div>
       </Link>
 
-      {/* Resume button for paused renders */}
-      {isPaused && (
-        <div style={{ padding: '0 16px 12px' }}>
+      {/* Resume + Cancel for paused renders */}
+      {isPaused && !confirmCancel && (
+        <div style={{ display: 'flex', gap: 6, padding: '0 16px 12px' }}>
           <button
             onClick={(e) => doAction('resume', e)}
             disabled={actionPending}
             style={{
-              width: '100%', fontFamily: 'var(--font-jetbrains), monospace',
+              flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
               fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
               background: 'var(--dtv-bg-darker)', border: '1px solid #facc1530',
               color: actionPending ? 'var(--dtv-muted)' : '#facc15',
               padding: '6px 0', cursor: actionPending ? 'not-allowed' : 'pointer',
             }}
           >
-            {actionPending ? '…' : '▶ Resume'}
+            {pendingAction === 'resume' ? 'Resuming…' : '▶ Resume'}
+          </button>
+          <button
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmCancel(true) }}
+            disabled={actionPending}
+            style={{
+              flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
+              fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
+              background: 'var(--dtv-bg-darker)', border: '1px solid #f8717130',
+              color: actionPending ? 'var(--dtv-muted)' : '#f87171',
+              padding: '6px 0', cursor: actionPending ? 'not-allowed' : 'pointer',
+            }}
+          >
+            ✕ Cancel
           </button>
         </div>
       )}
 
       {/* Action buttons — outside Link to prevent navigation */}
-      {(isRendering || isQueued) && (
+      {(isRendering || isQueued || isPaused) && (
         <>
           {confirmCancel ? (
             <div style={{
@@ -296,29 +233,32 @@ function RenderItem({
               <div style={{ display: 'flex', gap: 6 }}>
                 <button
                   onClick={(e) => doAction('cancel', e)}
+                  disabled={actionPending}
                   style={{
                     flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
                     background: '#f87171', border: 'none', color: 'var(--dtv-bg)',
-                    padding: '7px 0', cursor: 'pointer', fontWeight: 700,
+                    padding: '7px 0', cursor: actionPending ? 'not-allowed' : 'pointer', fontWeight: 700,
+                    opacity: actionPending ? 0.6 : 1,
                   }}
                 >
-                  Yes, cancel
+                  {pendingAction === 'cancel' ? 'Cancelling…' : 'Yes, cancel'}
                 </button>
                 <button
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmCancel(false) }}
+                  disabled={actionPending}
                   style={{
                     flex: 1, fontFamily: 'var(--font-jetbrains), monospace',
                     fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
                     background: 'var(--dtv-bg-darker)', border: '1px solid var(--dtv-border)', color: 'var(--dtv-muted)',
-                    padding: '7px 0', cursor: 'pointer',
+                    padding: '7px 0', cursor: actionPending ? 'not-allowed' : 'pointer',
                   }}
                 >
                   Keep going
                 </button>
               </div>
             </div>
-          ) : (
+          ) : (isRendering || isQueued) && (
             <div style={{ display: 'flex', gap: 1, padding: '0 16px 12px' }}>
               <button
                 onClick={(e) => doAction('pause', e)}
@@ -331,7 +271,7 @@ function RenderItem({
                   padding: '6px 0', cursor: isActive ? 'pointer' : 'not-allowed',
                 }}
               >
-                {actionPending ? '…' : '⏸ Pause'}
+                {pendingAction === 'pause' ? 'Pausing…' : '⏸ Pause'}
               </button>
               <button
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmCancel(true) }}

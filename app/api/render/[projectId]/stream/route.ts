@@ -3,7 +3,9 @@ import { auth } from '@/app/lib/auth'
 import { prisma } from '@/app/lib/db'
 
 const TERMINAL = new Set(['COMPLETED', 'FAILED', 'CANCELLED'])
-const POLL_MS = 2000
+// Pause/Cancel latency = this poll's cadence + the abort-flag check cadence in render.ts —
+// kept short so a PAUSED/CANCELLED status shows up in the UI quickly, not after a lag.
+const POLL_MS = 1000
 
 export async function GET(
   req: NextRequest,

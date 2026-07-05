@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import RenderProgressFloater from "@/app/components/RenderProgressFloater";
 import { ThemeProvider } from "@/app/components/ThemeProvider";
 import CookieConsent from "@/app/components/CookieConsent";
+import { JobQueueProvider } from "@/app/context/JobQueueContext";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -63,10 +64,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${plusJakartaSans.variable} antialiased`}>
         <ThemeProvider>
-          {children}
-          <RenderProgressFloater />
-          <Toaster theme="system" position="top-right" richColors />
-          <CookieConsent />
+          <JobQueueProvider>
+            {children}
+            <RenderProgressFloater />
+            <Toaster theme="system" position="top-right" richColors />
+            <CookieConsent />
+          </JobQueueProvider>
         </ThemeProvider>
       </body>
     </html>

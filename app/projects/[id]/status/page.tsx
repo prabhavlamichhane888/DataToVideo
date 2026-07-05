@@ -7,8 +7,6 @@ import UserMenu from '@/app/components/UserMenu'
 
 type Status = 'AWAITING_PAYMENT' | 'QUEUED' | 'GENERATING' | 'FINALIZING' | 'RETRYING' | 'COMPLETED' | 'FAILED' | 'DRAFT' | 'PAUSED' | 'CANCELLED'
 
-const STEP_ORDER: Status[] = ['AWAITING_PAYMENT', 'QUEUED', 'GENERATING', 'FINALIZING', 'COMPLETED']
-
 const STATUS_LABELS: Record<Status, string> = {
   DRAFT: 'Draft',
   AWAITING_PAYMENT: 'Awaiting payment',
@@ -79,9 +77,6 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   }
 
   const isDone = status ? TERMINAL.includes(status) : false
-  // RETRYING has no step of its own in the stepper — it's a transient state between
-  // BullMQ attempts, shown at the same position as GENERATING.
-  const currentStep = status ? STEP_ORDER.indexOf(status === 'RETRYING' ? 'GENERATING' : status) : -1
   const isActive = status === 'QUEUED' || status === 'GENERATING' || status === 'FINALIZING' || status === 'RETRYING'
   const canControl = isActive && !actionPending
 
@@ -278,39 +273,6 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
               )}
             </div>
 
-            {/* Progress steps */}
-            <div style={{ display: 'flex', gap: 0, width: '100%', marginBottom: 48 }}>
-              {STEP_ORDER.map((step, i) => {
-                const done = currentStep > i
-                const active = currentStep === i
-                return (
-                  <div key={step} style={{ flex: 1, textAlign: 'center' }}>
-                    <div style={{
-                      height: 3,
-                      background: done ? '#FF2020' : active ? '#FFCACA' : '#EBEBEB',
-                      marginBottom: 10, position: 'relative', overflow: 'hidden',
-                      borderRadius: '2px',
-                    }}>
-                      {active && (
-                        <div style={{
-                          position: 'absolute', top: 0, left: 0, bottom: 0, width: '30%',
-                          background: 'linear-gradient(90deg, transparent, #FF2020, transparent)',
-                          animation: 'sweep 1.6s linear infinite',
-                        }} />
-                      )}
-                    </div>
-                    <span style={{
-                      fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase',
-                      color: done ? '#FF2020' : active ? '#FF6060' : '#999',
-                      fontWeight: done || active ? 700 : 400,
-                    }}>
-                      {STATUS_LABELS[step]}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-
             {/* Render progress bar */}
             {(status === 'GENERATING' || status === 'FINALIZING') && renderProgress !== null && (
               <div style={{ marginBottom: 32 }}>
@@ -398,7 +360,6 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
-        @keyframes sweep { 0%{transform:translateX(-100%)} 100%{transform:translateX(500%)} }
       `}</style>
     </main>
   )

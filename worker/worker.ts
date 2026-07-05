@@ -50,11 +50,14 @@ async function main() {
 
     if (!job) return
 
-    const { projectId, userId } = job.data
+    const { projectId } = job.data
     if (!projectId) return
 
     const hasRetriesLeft = job.attemptsMade < (job.opts.attempts ?? 1)
 
+    // No credit refund needed on either branch below — the credit is only ever
+    // deducted on an actual COMPLETED (processes.ts), so a failed render was never
+    // charged in the first place.
     if (hasRetriesLeft) {
       // BullMQ will re-run this job after its backoff delay — surface that in the UI
       // rather than leaving status stuck at GENERATING with no explanation.
@@ -65,24 +68,10 @@ async function main() {
       return
     }
 
-    const failed = await prisma.project.updateMany({
+    await prisma.project.updateMany({
       where: { projectId, status: { notIn: ['CANCELLED', 'PAUSED', 'COMPLETED'] } },
       data: { status: 'FAILED', stage: 'Failed', retryCount: job.attemptsMade, failureReason: err.message },
     })
-
-    // Only refund if we actually transitioned to FAILED — a race where the user
-    // cancelled/paused first already means no charge should be refunded twice.
-    if (failed.count === 0 || !userId) return
-
-    try {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { renderCredits: { increment: 1 } },
-      })
-      console.log(`Refunded 1 render credit to user ${userId}`)
-    } catch (refundErr) {
-      console.error(`Failed to refund credit to user ${userId}:`, refundErr)
-    }
   })
 
   worker.on('error', (err) => console.error('Worker error:', err))

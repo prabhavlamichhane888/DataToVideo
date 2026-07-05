@@ -47,18 +47,16 @@ export async function POST(
       )
     }
 
-    // 3. Save project with all necessary info for the queue
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: { renderCredits: { decrement: 1 } } }),
-      prisma.project.update({
-        where: { projectId },
-        data: {
-          ...(title ? { title: title.trim() } : {}),
-          ...parseProjectFields(body),
-          status: 'QUEUED',
-        },
-      }),
-    ])
+    // 3. Save project with all necessary info for the queue.
+    // Credit is deducted only once the render actually COMPLETEs (processes.ts).
+    await prisma.project.update({
+      where: { projectId },
+      data: {
+        ...(title ? { title: title.trim() } : {}),
+        ...parseProjectFields(body),
+        status: 'QUEUED',
+      },
+    })
 
     // 4. Add to queue
     await renderQueue.add('render', { projectId, userId }, { jobId: projectId })
