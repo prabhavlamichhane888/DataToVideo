@@ -255,6 +255,11 @@ const INTRO_OUTRO_ANIMATION_OPTIONS: { id: IntroOutroAnimation; label: string }[
   { id: 'fade', label: 'Fade' },
 ]
 
+// Duration is only user-controlled for a still image (looped to fill the slot) or the
+// text-card templates — an uploaded video clip's length comes from the clip itself
+// (see video-concat.ts normalizeClip), so the slider would silently do nothing for it.
+const isImageMediaUrl = (url: string | null) => !!url && /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(url)
+
 const PRICE = 5.00
 const emptyRow = (): EditableRow => ({ stat: '', sublabel: '', title: '', description: '' })
 
@@ -503,7 +508,14 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const canvasResizeStartRef = useRef<{ y: number; h: number } | null>(null)
   const canvasContainerRef = useRef<HTMLDivElement>(null)
   const [canvasFitSize, setCanvasFitSize] = useState<{ w: number; h: number } | null>(null)
-  const togglePanel = useCallback((p: Panel) => setActivePanel(cur => cur === p ? null : p), [])
+  // Intro/Outro's two-column template + animation grids feel cramped at the default
+  // 340px — bump the panel wider the first time it's opened, but only up (never
+  // shrinks a width the user already dragged bigger, and never overrides a manual
+  // resize by snapping back down).
+  const togglePanel = useCallback((p: Panel) => {
+    setActivePanel(cur => cur === p ? null : p)
+    if (p === 'introOutro') setPanelWidth(w => Math.max(w, 400))
+  }, [])
 
   const togglePreview = useCallback((e?: React.MouseEvent) => {
     if (isPreviewPlaying) { playerRef.current?.pause(); setIsPreviewPlaying(false) }
@@ -961,7 +973,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     }
   }
 
-  const navItems: { id: Panel; label: string; icon: React.ReactNode; hide?: boolean }[] = [
+  const navItems: { id: Panel; label: string; fullLabel?: string; icon: React.ReactNode; hide?: boolean }[] = [
     {
       id: 'data', label: 'Data',
       icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M1.5 6h13M6 1.5v13" stroke="currentColor" strokeWidth="1.2"/></svg>,
@@ -987,7 +999,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8c0-2.76 2.24-5 5-5s5 2.24 5 5-2.24 5-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M8 5.5v2.5l1.5 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M11.5 11.5l2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
     },
     {
-      id: 'introOutro', label: 'Intro/Outro',
+      id: 'introOutro', label: 'In/Out', fullLabel: 'Intro/Outro',
       icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="10" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><path d="M7.5 8h1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
     },
   ]
@@ -1173,7 +1185,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                 key={item.id}
                 onClick={() => togglePanel(item.id)}
                 className="nav-btn flex w-[42px] cursor-pointer flex-col items-center gap-[5px] rounded-md py-[9px] pt-[9px] pb-[7px]"
-                title={item.label}
+                title={item.fullLabel ?? item.label}
                 style={{
                   background: activePanel === item.id ? '#FFF2F2' : 'none',
                   border: `1px solid ${activePanel === item.id ? '#FFCACA' : 'transparent'}`,
@@ -1181,7 +1193,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                 }}
               >
                 {item.icon}
-                <span className="text-[7px] uppercase leading-none tracking-[0.08em]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{item.label}</span>
+                <span className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap px-0.5 text-[7px] uppercase leading-none tracking-[0.08em]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{item.label}</span>
               </button>
             ))}
           </div>
@@ -2354,13 +2366,19 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                           <button onClick={() => introMediaInputRef.current?.click()} disabled={introMediaUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Upload</button>
                         </div>
                       )}
-                      <div>
-                        <div className="mb-2 flex justify-between">
-                          <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
-                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introDurationSecs.toFixed(1)}s</span>
+                      {(form.introMode === 'text' || isImageMediaUrl(form.introMediaUrl)) ? (
+                        <div>
+                          <div className="mb-2 flex justify-between">
+                            <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
+                            <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introDurationSecs.toFixed(1)}s</span>
+                          </div>
+                          <input type="range" min={1} max={10} step={0.5} value={form.introDurationSecs} onChange={e => setForm(f => ({ ...f, introDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
                         </div>
-                        <input type="range" min={1} max={10} step={0.5} value={form.introDurationSecs} onChange={e => setForm(f => ({ ...f, introDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
-                      </div>
+                      ) : (
+                        <p className="m-0 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                          Duration is set by the uploaded clip&apos;s own length.
+                        </p>
+                      )}
                     </>
                   )}
 
@@ -2449,13 +2467,19 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                           <button onClick={() => outroMediaInputRef.current?.click()} disabled={outroMediaUploading} className="import-btn border border-[var(--dtv-border)] bg-none px-[10px] py-2 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Upload</button>
                         </div>
                       )}
-                      <div>
-                        <div className="mb-2 flex justify-between">
-                          <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
-                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroDurationSecs.toFixed(1)}s</span>
+                      {(form.outroMode === 'text' || isImageMediaUrl(form.outroMediaUrl)) ? (
+                        <div>
+                          <div className="mb-2 flex justify-between">
+                            <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
+                            <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroDurationSecs.toFixed(1)}s</span>
+                          </div>
+                          <input type="range" min={1} max={10} step={0.5} value={form.outroDurationSecs} onChange={e => setForm(f => ({ ...f, outroDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
                         </div>
-                        <input type="range" min={1} max={10} step={0.5} value={form.outroDurationSecs} onChange={e => setForm(f => ({ ...f, outroDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
-                      </div>
+                      ) : (
+                        <p className="m-0 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                          Duration is set by the uploaded clip&apos;s own length.
+                        </p>
+                      )}
                     </>
                   )}
 
