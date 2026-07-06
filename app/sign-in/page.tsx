@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { authClient } from '@/app/lib/auth-client'
@@ -54,6 +54,14 @@ const Logo = () => (
 )
 
 export default function SignInPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignInPageInner />
+    </Suspense>
+  )
+}
+
+function SignInPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const emailVerified = searchParams.get('verified') === '1'

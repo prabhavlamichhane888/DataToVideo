@@ -12,6 +12,10 @@ async function getS3Client() {
   const { S3Client } = await import('@aws-sdk/client-s3')
   return new S3Client({
     region: process.env.AWS_REGION ?? 'us-east-1',
+    // S3_ENDPOINT/S3_FORCE_PATH_STYLE let prod point at any S3-compatible provider
+    // (Cloudflare R2, Backblaze B2, Sevalla Object Storage) instead of real AWS —
+    // documented in .env.example but previously never read here.
+    ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true' } : {}),
     credentials: {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,

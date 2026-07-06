@@ -95,8 +95,8 @@
     "semantic_hash": "22427fb11294ebb0ee34c8cb9d20bb07"
   },
   "app/new/[slug]/CreateProject.tsx": {
-    "mtime": 1783255947.898296,
-    "ast_hash": "18465677f23ffad05e4ef08cb778ab74",
+    "mtime": 1783262282.3731556,
+    "ast_hash": "176b5c2c2e4fbbf5461bc5d3f18f2847",
     "semantic_hash": ""
   },
   "app/new/[slug]/page.tsx": {
