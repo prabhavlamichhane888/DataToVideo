@@ -46,6 +46,8 @@ jobs:
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
           UPSTASH_REDIS_URL: ${{ secrets.UPSTASH_REDIS_URL }}
@@ -75,10 +77,14 @@ jobs:
           host: ${{ secrets.UAT_SSH_HOST }}
           username: ${{ secrets.UAT_SSH_USER }}
           key: ${{ secrets.UAT_SSH_KEY }}
-          envs: DATABASE_URL,DIRECT_URL,UPSTASH_REDIS_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,NEXT_PUBLIC_APP_URL,RESEND_API_KEY,RESEND_FROM_EMAIL,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,S3_ENDPOINT,S3_FORCE_PATH_STYLE,AWS_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,S3_BUCKET_NAME,S3_PUBLIC_URL_BASE,LOCAL_RENDER,REMOTION_AWS_ACCESS_KEY_ID,REMOTION_AWS_SECRET_ACCESS_KEY,REMOTION_FUNCTION_NAME,REMOTION_SERVE_URL,DODO_PAYMENTS_API_KEY,DODO_PAYMENTS_WEBHOOK_SECRET,DODO_RENDER_PACK_PRODUCT_ID
+          envs: GH_TOKEN,GH_REPO,DATABASE_URL,DIRECT_URL,UPSTASH_REDIS_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,NEXT_PUBLIC_APP_URL,RESEND_API_KEY,RESEND_FROM_EMAIL,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,S3_ENDPOINT,S3_FORCE_PATH_STYLE,AWS_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,S3_BUCKET_NAME,S3_PUBLIC_URL_BASE,LOCAL_RENDER,REMOTION_AWS_ACCESS_KEY_ID,REMOTION_AWS_SECRET_ACCESS_KEY,REMOTION_FUNCTION_NAME,REMOTION_SERVE_URL,DODO_PAYMENTS_API_KEY,DODO_PAYMENTS_WEBHOOK_SECRET,DODO_RENDER_PACK_PRODUCT_ID
           script: |
             set -e
-            cd ~/app || { git clone https://github.com/${{ github.repository }} ~/app && cd ~/app; }
+            mkdir -p ~/app && cd ~/app
+            if [ ! -d .git ]; then
+              git clone "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" .
+            fi
+            git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
             git fetch origin staging
             git reset --hard origin/staging
 
