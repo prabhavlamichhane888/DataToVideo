@@ -380,8 +380,6 @@ const V_HEX_SIZE = 480
 // Vertical-stack layout constants (9:16 ranking cards)
 const VS_CARD_H = 720
 const VS_CARD_GAP = 20
-const VS_HEADER_H = 100
-const VS_STAT_W_PCT = 0.38
 const VS_PAGE_SIZE = 2
 const VS_PAD_TOP = 80
 
@@ -1200,7 +1198,6 @@ function IntroOutroCard(props: IntroOutroCardProps & { template?: IntroOutroTemp
 function StatsCardsContent({
   rows,
   accentColor,
-  title,
   isVertical,
   cardShape,
   cardSize,
@@ -1284,7 +1281,6 @@ function StatsCardsContent({
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
-  const accentLight = hexLighten(accentColor, 0.22)
   const fontFamilyStr = resolveFontFamily(typo)
   const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
 

@@ -1,7 +1,7 @@
 // MVP: passkeys disabled
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 
-export async function DELETE(_req: NextRequest) {
+export async function DELETE() {
   return NextResponse.json({ error: 'Not available' }, { status: 404 })
 }
 

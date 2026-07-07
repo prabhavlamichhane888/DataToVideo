@@ -2,7 +2,6 @@
 // Brand: #FF2020 red, #D91A1A dark, white bg, #0A0A0A text.
 
 const BRAND = '#FF2020'
-const BRAND_DARK = '#D91A1A'
 const TEXT = '#0A0A0A'
 const TEXT_MUTED = '#555555'
 const BORDER = '#E8E8E8'

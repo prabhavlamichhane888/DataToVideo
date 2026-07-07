@@ -542,7 +542,7 @@ export default function AccountPage() {
             )}
             <div className="flex flex-col gap-2">
               <label className="text-xs font-semibold text-neutral-500 tracking-widest uppercase">
-                Type "delete my account" to confirm
+                Type &quot;delete my account&quot; to confirm
               </label>
               <Input
                 type="text" value={deleteConfirm}

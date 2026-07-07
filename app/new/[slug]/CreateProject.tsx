@@ -260,7 +260,6 @@ const INTRO_OUTRO_ANIMATION_OPTIONS: { id: IntroOutroAnimation; label: string }[
 // (see video-concat.ts normalizeClip), so the slider would silently do nothing for it.
 const isImageMediaUrl = (url: string | null) => !!url && /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(url)
 
-const PRICE = 5.00
 const emptyRow = (): EditableRow => ({ stat: '', sublabel: '', title: '', description: '' })
 
 const CARD_LAYOUT_PALETTE: Array<{ accentColor: string; statBg: string; infoBg: string }> = [
@@ -459,7 +458,6 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const [isDragging, setIsDragging] = useState(false)
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
-  const [showPayModal, setShowPayModal] = useState(false)
   const [isRendering, setIsRendering] = useState(false)
   const [renderError, setRenderError] = useState<string | null>(null)
   const [musicUploading, setMusicUploading] = useState(false)
@@ -756,7 +754,6 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     playerRef.current?.seekTo(frame)
   }, [previewDuration])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!timelineDragging) return
     const onMove = (e: MouseEvent) => seekToMouseX(e.clientX)
@@ -1543,7 +1540,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         </div>
                         <div className="flex items-center gap-2">
                           <input type="color" value={/^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, theme: e.target.value })) : setCardStyle({ accentColor: e.target.value })} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                          <input type="text" value={/^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, theme: e.target.value })) : setCardStyle({ accentColor: e.target.value }) } }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          <input type="text" value={/^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020'} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { if (form.styleTarget === 'all') { setForm(f => ({ ...f, theme: e.target.value })) } else { setCardStyle({ accentColor: e.target.value }) } } }} placeholder="#8b2020" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
                           <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effAccent) ? effAccent : '#8b2020' }} />
                         </div>
                       </div>
@@ -1677,7 +1674,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                                   value={effVal}
                                   onChange={e => {
                                     const val = Math.max(0, Math.min(120, parseInt(e.target.value) || 0))
-                                    form.styleTarget === 'all' ? setForm(f => ({ ...f, [formKey]: val })) : setCardStyle({ [formKey]: val })
+                                    if (form.styleTarget === 'all') { setForm(f => ({ ...f, [formKey]: val })) } else { setCardStyle({ [formKey]: val }) }
                                   }}
                                   className="acc-inp"
                                   style={{ width: '100%', textAlign: 'center' }}
@@ -1709,7 +1706,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         <div className="flex items-center gap-2">
                           <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Stat bg</span>
                           <input type="color" value={/^#[0-9a-f]{6}$/i.test(effStatBg) ? effStatBg : '#141414'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardStatBg: e.target.value })) : setCardStyle({ statBg: e.target.value })} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                          <input type="text" value={effStatBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, cardStatBg: e.target.value })) : setCardStyle({ statBg: e.target.value }) } }} placeholder="#141414" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                          <input type="text" value={effStatBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { if (form.styleTarget === 'all') { setForm(f => ({ ...f, cardStatBg: e.target.value })) } else { setCardStyle({ statBg: e.target.value }) } } }} placeholder="#141414" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
                           <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effStatBg) ? effStatBg : '#141414' }} />
                         </div>
                         {/* Image area bg — only shown when there's a separate image section */}
@@ -1717,7 +1714,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                           <div className="flex items-center gap-2">
                             <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Img bg</span>
                             <input type="color" value={/^#[0-9a-f]{6}$/i.test(effInfoBg) ? effInfoBg : '#111111'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardInfoBg: e.target.value })) : setCardStyle({ infoBg: e.target.value })} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                            <input type="text" value={effInfoBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, cardInfoBg: e.target.value })) : setCardStyle({ infoBg: e.target.value }) } }} placeholder="#111111" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                            <input type="text" value={effInfoBg} onChange={e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { if (form.styleTarget === 'all') { setForm(f => ({ ...f, cardInfoBg: e.target.value })) } else { setCardStyle({ infoBg: e.target.value }) } } }} placeholder="#111111" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
                             <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effInfoBg) ? effInfoBg : '#111111' }} />
                           </div>
                         )}
@@ -1784,7 +1781,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                               <div className="flex items-center gap-2">
                                 <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Color</span>
                                 <input type="color" value={/^#[0-9a-f]{6}$/i.test(effTitleSectionBg) ? effTitleSectionBg : '#ffffff'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, titleSectionBg: e.target.value })) : setCardStyle({ titleSectionBg: e.target.value })} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                                <input type="text" value={effTitleSectionBg} onChange={e => { const v = e.target.value; if (v === '' || /^#[0-9a-f]{6}$/i.test(v)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, titleSectionBg: v })) : setCardStyle({ titleSectionBg: v }) } }} placeholder="default (#fff)" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                                <input type="text" value={effTitleSectionBg} onChange={e => { const v = e.target.value; if (v === '' || /^#[0-9a-f]{6}$/i.test(v)) { if (form.styleTarget === 'all') { setForm(f => ({ ...f, titleSectionBg: v })) } else { setCardStyle({ titleSectionBg: v }) } } }} placeholder="default (#fff)" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
                                 <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effTitleSectionBg) ? effTitleSectionBg : '#ffffff' }} />
                               </div>
                               {/* <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1794,7 +1791,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                               </div> */}
                               <div className="flex items-center gap-2">
                                 <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Size</span>
-                                <input type="range" min="0" max="800" step="10" value={effMinInfoHeight} onChange={e => { const v = parseInt(e.target.value); form.styleTarget === 'all' ? setForm(f => ({ ...f, minInfoHeight: v })) : setCardStyle({ minInfoHeight: v }) }} className="flex-1" style={{ accentColor: ac }} />
+                                <input type="range" min="0" max="800" step="10" value={effMinInfoHeight} onChange={e => { const v = parseInt(e.target.value); if (form.styleTarget === 'all') { setForm(f => ({ ...f, minInfoHeight: v })) } else { setCardStyle({ minInfoHeight: v }) } }} className="flex-1" style={{ accentColor: ac }} />
                                 <span className="w-[30px] text-right text-[9px] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{effMinInfoHeight === 0 ? 'auto' : `${effMinInfoHeight}px`}</span>
                               </div>
                             </div>
@@ -1812,12 +1809,12 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                               <div className="flex items-center gap-2">
                                 <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Color</span>
                                 <input type="color" value={/^#[0-9a-f]{6}$/i.test(effDescSectionBg) ? effDescSectionBg : '#cc8888'} onChange={e => form.styleTarget === 'all' ? setForm(f => ({ ...f, descSectionBg: e.target.value })) : setCardStyle({ descSectionBg: e.target.value })} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                                <input type="text" value={effDescSectionBg} onChange={e => { const v = e.target.value; if (v === '' || /^#[0-9a-f]{6}$/i.test(v)) { form.styleTarget === 'all' ? setForm(f => ({ ...f, descSectionBg: v })) : setCardStyle({ descSectionBg: v }) } }} placeholder="default (accent)" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
+                                <input type="text" value={effDescSectionBg} onChange={e => { const v = e.target.value; if (v === '' || /^#[0-9a-f]{6}$/i.test(v)) { if (form.styleTarget === 'all') { setForm(f => ({ ...f, descSectionBg: v })) } else { setCardStyle({ descSectionBg: v }) } } }} placeholder="default (accent)" maxLength={7} className="input-field" style={{ width: '88px', fontSize: '12px' }} />
                                 <div className="h-[22px] w-[22px] shrink-0 border border-[var(--dtv-border)]" style={{ background: /^#[0-9a-f]{6}$/i.test(effDescSectionBg) ? effDescSectionBg : '#cc8888' }} />
                               </div>
                               <div className="flex items-center gap-2">
                                 <span className="w-9 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Size</span>
-                                <input type="range" min="0" max="3" step="0.05" value={effDescPaddingScale} onChange={e => { const v = parseFloat(e.target.value); form.styleTarget === 'all' ? setForm(f => ({ ...f, descPaddingScale: v })) : setCardStyle({ descPaddingScale: v }) }} className="flex-1" style={{ accentColor: ac }} />
+                                <input type="range" min="0" max="3" step="0.05" value={effDescPaddingScale} onChange={e => { const v = parseFloat(e.target.value); if (form.styleTarget === 'all') { setForm(f => ({ ...f, descPaddingScale: v })) } else { setCardStyle({ descPaddingScale: v }) } }} className="flex-1" style={{ accentColor: ac }} />
                                 <span className="w-[30px] text-right text-[9px] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{effDescPaddingScale.toFixed(2)}×</span>
                               </div>
                               {/* <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

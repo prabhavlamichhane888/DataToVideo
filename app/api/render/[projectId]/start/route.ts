@@ -67,8 +67,9 @@ export async function POST(
       message: 'Video rendering queued',
       data: { projectId },
     })
-  } catch (error: any) {
-    console.error(error.message)
-    return NextResponse.json({ status: false, message: error.message }, { status: 500 })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error'
+    console.error(message)
+    return NextResponse.json({ status: false, message }, { status: 500 })
   }
 }

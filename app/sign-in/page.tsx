@@ -12,12 +12,6 @@ const COPY = {
   heading: 'Sign in',
   subtext: 'Welcome back. Enter your details to continue.',
   googleBtn: 'Continue with Google',
-  magicLinkBtn: 'Email magic link',
-  magicSentPrefix: 'Check your email — link sent to',
-  magicDifferentEmail: 'Use different email',
-  magicLinkSendingBtn: 'Sending…',
-  magicLinkSubmitBtn: 'Send magic link →',
-  magicEmailPlaceholder: 'you@example.com',
   divider: 'or',
   submitBtn: 'Sign in →',
   submittingBtn: 'Signing in…',
@@ -33,15 +27,6 @@ function GoogleIcon() {
       <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
       <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
       <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
-    </svg>
-  )
-}
-
-function MagicLinkIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 4l6 6M14 10l6-6M10 14l-6 6M20 20l-6-6"/>
-      <circle cx="12" cy="12" r="2"/>
     </svg>
   )
 }
@@ -67,9 +52,6 @@ function SignInPageInner() {
   const emailVerified = searchParams.get('verified') === '1'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [magicMode, setMagicMode] = useState(false)
-  const [magicEmail, setMagicEmail] = useState('')
-  const [magicSent, setMagicSent] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [unverifiedEmail, setUnverifiedEmail] = useState('')
@@ -102,26 +84,6 @@ function SignInPageInner() {
     }
 
     router.push('/templates')
-  }
-
-  const handleMagicLink = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    const { error: authError } = await authClient.signIn.magicLink({
-      email: magicEmail,
-      callbackURL: '/dashboard',
-    })
-
-    if (authError) {
-      setError(authError.message ?? 'Failed to send magic link')
-      setLoading(false)
-      return
-    }
-
-    setMagicSent(true)
-    setLoading(false)
   }
 
   const handleSocial = async (provider: 'google' | 'github') => {
@@ -217,50 +179,7 @@ function SignInPageInner() {
               >
                 <GoogleIcon /> {COPY.googleBtn}
               </Button>
-              {/* Magic link disabled for now
-              <Button
-                variant="outline"
-                className="w-full gap-2.5 font-semibold border-[#EBEBEB] text-[#111] hover:border-[#999]"
-                onClick={() => { setMagicMode(m => !m); setMagicSent(false); setError('') }}
-              >
-                <MagicLinkIcon /> {COPY.magicLinkBtn}
-              </Button>
-              */}
             </div>
-
-            {/* Magic link flow — disabled for now
-            {magicMode && (
-              magicSent ? (
-                <div className="text-[#166534] text-[13px] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg px-4 py-3.5 mb-6 text-center">
-                  {COPY.magicSentPrefix} <strong>{magicEmail}</strong>
-                  <br />
-                  <button
-                    onClick={() => { setMagicSent(false); setMagicEmail('') }}
-                    className="mt-2.5 bg-transparent border-none text-[#166534] cursor-pointer text-xs font-semibold underline"
-                  >
-                    {COPY.magicDifferentEmail}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleMagicLink} className="flex flex-col gap-3 mb-6">
-                  <Input
-                    type="email"
-                    placeholder={COPY.magicEmailPlaceholder}
-                    value={magicEmail}
-                    onChange={e => setMagicEmail(e.target.value)}
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    className="bg-brand hover:bg-brand-dark text-white font-bold shadow-[0_4px_16px_rgba(255,32,32,0.24)] disabled:opacity-60"
-                  >
-                    {loading ? COPY.magicLinkSendingBtn : COPY.magicLinkSubmitBtn}
-                  </Button>
-                </form>
-              )
-            )}
-            */}
 
             {/* Divider */}
             <div className="flex items-center gap-3 mb-6">
