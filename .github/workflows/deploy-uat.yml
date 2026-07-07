@@ -1,0 +1,140 @@
+name: Deploy UAT (Oracle VM)
+
+# Free-tier UAT stack — see docs/deployment/free-tier-uat.md.
+# Pushing to `staging` rebuilds the Docker image on the staging VM and
+# rewrites .env.production there from this workflow's secrets. Nothing
+# sensitive is ever committed to the repo or left in a GitHub Actions log.
+#
+# Secrets live in the GitHub Environment named "staging" (Settings →
+# Environments → staging). That environment can also require manual
+# approval before the job runs, if you want a gate before UAT deploys.
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-uat
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: next build (dummy env — build-time throw checks only, no real secrets needed)
+        env:
+          BETTER_AUTH_SECRET: ci-placeholder
+          BETTER_AUTH_URL: http://localhost:3000
+          DODO_PAYMENTS_API_KEY: ci-placeholder
+          DODO_PAYMENTS_WEBHOOK_SECRET: ci-placeholder
+          DODO_RENDER_PACK_PRODUCT_ID: ci-placeholder
+          RESEND_API_KEY: ci-placeholder
+        run: npm run build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          UPSTASH_REDIS_URL: ${{ secrets.UPSTASH_REDIS_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_FORCE_PATH_STYLE: ${{ secrets.S3_FORCE_PATH_STYLE }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+          S3_PUBLIC_URL_BASE: ${{ secrets.S3_PUBLIC_URL_BASE }}
+          LOCAL_RENDER: ${{ secrets.LOCAL_RENDER }}
+          REMOTION_AWS_ACCESS_KEY_ID: ${{ secrets.REMOTION_AWS_ACCESS_KEY_ID }}
+          REMOTION_AWS_SECRET_ACCESS_KEY: ${{ secrets.REMOTION_AWS_SECRET_ACCESS_KEY }}
+          REMOTION_FUNCTION_NAME: ${{ secrets.REMOTION_FUNCTION_NAME }}
+          REMOTION_SERVE_URL: ${{ secrets.REMOTION_SERVE_URL }}
+          DODO_PAYMENTS_API_KEY: ${{ secrets.DODO_PAYMENTS_API_KEY }}
+          DODO_PAYMENTS_WEBHOOK_SECRET: ${{ secrets.DODO_PAYMENTS_WEBHOOK_SECRET }}
+          DODO_RENDER_PACK_PRODUCT_ID: ${{ secrets.DODO_RENDER_PACK_PRODUCT_ID }}
+        with:
+          host: ${{ secrets.UAT_SSH_HOST }}
+          username: ${{ secrets.UAT_SSH_USER }}
+          key: ${{ secrets.UAT_SSH_KEY }}
+          envs: DATABASE_URL,DIRECT_URL,UPSTASH_REDIS_URL,BETTER_AUTH_SECRET,BETTER_AUTH_URL,NEXT_PUBLIC_APP_URL,RESEND_API_KEY,RESEND_FROM_EMAIL,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,S3_ENDPOINT,S3_FORCE_PATH_STYLE,AWS_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,S3_BUCKET_NAME,S3_PUBLIC_URL_BASE,LOCAL_RENDER,REMOTION_AWS_ACCESS_KEY_ID,REMOTION_AWS_SECRET_ACCESS_KEY,REMOTION_FUNCTION_NAME,REMOTION_SERVE_URL,DODO_PAYMENTS_API_KEY,DODO_PAYMENTS_WEBHOOK_SECRET,DODO_RENDER_PACK_PRODUCT_ID
+          script: |
+            set -e
+            cd ~/app || { git clone https://github.com/${{ github.repository }} ~/app && cd ~/app; }
+            git fetch origin staging
+            git reset --hard origin/staging
+
+            # Rewrite .env.production every deploy — never hand-edited, never
+            # committed. This is the only copy of these values that touches disk.
+            cat > .env.production <<EOF
+            DATABASE_URL=$DATABASE_URL
+            DIRECT_URL=$DIRECT_URL
+            UPSTASH_REDIS_URL=$UPSTASH_REDIS_URL
+            BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
+            BETTER_AUTH_URL=$BETTER_AUTH_URL
+            NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+            RESEND_API_KEY=$RESEND_API_KEY
+            RESEND_FROM_EMAIL=$RESEND_FROM_EMAIL
+            GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
+            GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
+            S3_ENDPOINT=$S3_ENDPOINT
+            S3_FORCE_PATH_STYLE=$S3_FORCE_PATH_STYLE
+            AWS_REGION=$AWS_REGION
+            AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+            AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+            S3_BUCKET_NAME=$S3_BUCKET_NAME
+            S3_PUBLIC_URL_BASE=$S3_PUBLIC_URL_BASE
+            LOCAL_RENDER=$LOCAL_RENDER
+            REMOTION_AWS_ACCESS_KEY_ID=$REMOTION_AWS_ACCESS_KEY_ID
+            REMOTION_AWS_SECRET_ACCESS_KEY=$REMOTION_AWS_SECRET_ACCESS_KEY
+            REMOTION_FUNCTION_NAME=$REMOTION_FUNCTION_NAME
+            REMOTION_SERVE_URL=$REMOTION_SERVE_URL
+            DODO_PAYMENTS_API_KEY=$DODO_PAYMENTS_API_KEY
+            DODO_PAYMENTS_WEBHOOK_SECRET=$DODO_PAYMENTS_WEBHOOK_SECRET
+            DODO_RENDER_PACK_PRODUCT_ID=$DODO_RENDER_PACK_PRODUCT_ID
+            EOF
+            chmod 600 .env.production
+
+            docker build \
+              --build-arg BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" \
+              --build-arg DODO_PAYMENTS_API_KEY="$DODO_PAYMENTS_API_KEY" \
+              --build-arg DODO_PAYMENTS_WEBHOOK_SECRET="$DODO_PAYMENTS_WEBHOOK_SECRET" \
+              --build-arg DODO_RENDER_PACK_PRODUCT_ID="$DODO_RENDER_PACK_PRODUCT_ID" \
+              --build-arg RESEND_API_KEY="$RESEND_API_KEY" \
+              -t datatovideo:latest .
+
+            docker network create datatovideo-net 2>/dev/null || true
+
+            docker run --rm --env-file .env.production datatovideo:latest \
+              npx prisma migrate deploy
+
+            docker stop web worker 2>/dev/null || true
+            docker rm web worker 2>/dev/null || true
+
+            docker run -d --name web --network datatovideo-net \
+              --env-file .env.production -p 127.0.0.1:3000:3000 \
+              --restart unless-stopped \
+              datatovideo:latest npm start
+
+            docker run -d --name worker --network datatovideo-net \
+              --env-file .env.production \
+              --restart unless-stopped \
+              datatovideo:latest npm run worker

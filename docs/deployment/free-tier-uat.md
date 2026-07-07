@@ -1,266 +1,248 @@
-# Deploying to a $0/mo free-tier stack (UAT only)
+# UAT Deploy — $0/mo, step by step
 
-This is **not for production**. It's for a UAT/test server where occasional
-downtime, cold starts, and manual ops are acceptable in exchange for $0/mo
-compute + $0/mo data. For production, use `docs/deployment/sevalla.md` instead.
+Stack: Supabase (Postgres) + Upstash (Redis) + Cloudflare R2 (S3) + any Docker
+VM (Oracle Always Free used here). Prod target: TBD, not this doc.
 
-Four free services replace Sevalla's all-in-one billing:
+---
 
-| This repo | Free service | Free tier limit |
-|---|---|---|
-| Postgres (Prisma) | **Supabase** | 500MB DB, 5GB egress, 2 projects — **pauses after 1 week idle** (auto-wakes on next connection) |
-| Redis (BullMQ) | **Upstash** | 256MB, 500K commands/mo, no expiry |
-| S3 storage (`app/lib/storage.ts`) | **Cloudflare R2** | 10GB storage, **no egress fee** |
-| Next.js app + BullMQ worker | **Oracle Cloud Always Free VM** | 4 OCPU / 24GB RAM (Ampere A1), 200GB block storage, 10TB/mo egress — genuinely free indefinitely, no trial clock |
-| Remotion Lambda render | Unaffected — stays on AWS, unrelated to this stack | |
-| Resend, Dodo Payments, Google OAuth | Unaffected — external SaaS, just env vars | |
+## 1. Supabase (Postgres)
 
-Web + worker run as two Docker containers on one Oracle VM (same `Dockerfile`
-this repo already has for Sevalla — no changes needed there). Supabase/Upstash/R2
-are managed elsewhere, reached over the public internet from the VM.
-
-## Why this combo, and the one real tradeoff
-
-Render, Railway, Fly.io were considered and ruled out: Render's free tier is
-**web services only** — no free background worker, so BullMQ has nowhere free
-to run. Railway and Fly.io no longer offer a perpetual free tier (trial credit
-only). Oracle's Always Free compute is the only genuinely-indefinite free VM
-with enough RAM to run both processes.
-
-The tradeoff: Oracle gives you a bare VM, not a PaaS. No git-push-to-deploy,
-no dashboard env var UI, no automatic SSL — you SSH in and run Docker commands
-yourself. This guide covers exactly the manual steps needed.
-
-## Prerequisites
-
-- GitHub repo (to `git clone` or `git pull` onto the VM) — already have this.
-- Real values ready for every var in `.env.example`, same five build-time vars
-  called out in `sevalla.md` (`BETTER_AUTH_SECRET`, `DODO_PAYMENTS_API_KEY`,
-  `DODO_PAYMENTS_WEBHOOK_SECRET`, `DODO_RENDER_PACK_PRODUCT_ID`, `RESEND_API_KEY`).
-- A credit card for Oracle Cloud signup — required for identity verification
-  even on the Always Free tier. You will not be charged unless you explicitly
-  upgrade to Pay As You Go.
-- A domain you control (optional but recommended — Better Auth's OAuth
-  redirect and Dodo's webhook both want a stable HTTPS URL; a bare IP works
-  but complicates SSL).
-
-## Step 1 — Supabase Postgres
-
-1. https://supabase.com → New project. Pick any region.
-2. Project Settings → Database → Connection string → **URI** (use the
-   "Transaction" pooler string if offered, port 6543; otherwise the direct
-   port 5432 string works fine at UAT scale).
-3. Set both `DATABASE_URL` and `DIRECT_URL` to this string (this schema has no
-   separate pooler requirement, so they can be identical — same as the
-   Sevalla guide).
-4. **Know the pause behavior**: a free Supabase project pauses after 7 days
-   with no activity. The next request after a pause auto-resumes it, but that
-   first request can take 10–30s. Fine for UAT; don't rely on this for
-   anything with an SLA.
-
-## Step 2 — Upstash Redis
-
-1. https://console.upstash.com → Create database. Pick "Regional" (not
-   Global — Global is multi-region replication you don't need here), region
-   close to your Oracle VM's region.
-2. Database → copy the **`rediss://` URL** (TLS, port 6379) from the "Connect"
-   tab — not the REST URL, `app/lib/redis.ts` speaks native Redis protocol via
-   `ioredis`, not Upstash's REST API.
-3. Set `UPSTASH_REDIS_URL` to that `rediss://` string. The var name is already
-   generic in this repo (a holdover from local dev) — no code change needed.
-
-## Step 3 — Cloudflare R2
-
-1. https://dash.cloudflare.com → R2 → Create bucket. Name it (e.g.
-   `datatovideo`).
-2. R2 → **Manage API tokens** → Create API token → permission "Object Read &
-   Write", scoped to this bucket. Copy the Access Key ID + Secret Access Key
-   shown once.
-3. Find your Cloudflare **Account ID** (right sidebar of the R2 dashboard, or
-   any domain's Overview page). The R2 S3-compatible endpoint is always:
+1. Go to https://supabase.com → **New project**.
+2. Project Settings → Database → Connection string → **URI**. Copy it.
+3. Save as both:
    ```
-   https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+   DATABASE_URL=<the URI>
+   DIRECT_URL=<same URI>
    ```
-4. Bucket → Settings → **Public access** → enable via a public R2.dev subdomain
-   (or attach a custom domain) — same requirement as Sevalla's object storage
-   step: `uploadFile()` in this repo returns a plain public URL, there's no
-   signed-URL read path.
-5. Set:
+4. Note: free project pauses after 7 days idle, auto-wakes in 10–30s on next request.
+
+## 2. Upstash (Redis)
+
+1. Go to https://console.upstash.com → **Create database** → type **Regional**.
+2. Connect tab → copy the **`rediss://` URL** (not the REST URL).
+3. Save as:
+   ```
+   UPSTASH_REDIS_URL=<the rediss:// URL>
+   ```
+
+## 3. Cloudflare R2 (S3 storage)
+
+1. Go to https://dash.cloudflare.com → R2 → **Create bucket** → name it `datatovideo`.
+2. R2 → **Manage API tokens** → **Create API token** → permission "Object Read & Write", scope to this bucket. Copy Access Key ID + Secret.
+3. Copy your **Account ID** (R2 dashboard sidebar).
+4. Bucket → Settings → **Public access** → enable (R2.dev subdomain or custom domain).
+5. Save:
    ```
    S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
    S3_FORCE_PATH_STYLE=true
    AWS_REGION=auto
-   AWS_ACCESS_KEY_ID=<the R2 access key>
-   AWS_SECRET_ACCESS_KEY=<the R2 secret key>
+   AWS_ACCESS_KEY_ID=<R2 access key>
+   AWS_SECRET_ACCESS_KEY=<R2 secret key>
    S3_BUCKET_NAME=datatovideo
-   S3_PUBLIC_URL_BASE=<the public r2.dev URL or custom domain from step 4>
+   S3_PUBLIC_URL_BASE=<public R2.dev URL or custom domain from step 4>
    ```
 
-## Step 4 — Oracle Cloud Always Free VM
+## 4. VM (Oracle Always Free)
 
-1. https://www.oracle.com/cloud/free/ → Sign up. Card required for
-   verification; select "Always Free eligible" resources only, don't
-   provision anything marked Pay As You Go.
-2. Console → Compute → Instances → Create instance.
-   - Image: **Ubuntu 24.04** (Canonical).
-   - Shape: click "Change shape" → **Ampere (Arm)** → `VM.Standard.A1.Flex` →
-     set 2 OCPU / 12GB RAM (leaves headroom under the 4 OCPU/24GB free cap if
-     you ever want a second small instance; or take all 4/24 for this one VM).
-   - Networking: use the default VCN, assign a public IPv4 address.
-   - Add your SSH public key (or let Oracle generate a key pair — download
-     the private key, you can't retrieve it again after this screen).
-3. **Open firewall ports** — Oracle blocks traffic twice (Security List +
-   the VM's own iptables), both need updating:
-   - Console → your VCN → Security Lists → default list → Add Ingress Rules:
-     source `0.0.0.0/0`, TCP, ports `80` and `443` (and `22` if not already
-     open for SSH).
-   - SSH into the VM, then:
-     ```bash
-     sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT
-     sudo iptables -I INPUT -p tcp --dport 443 -j ACCEPT
-     sudo netfilter-persistent save   # or: sudo iptables-save > /etc/iptables/rules.v4
+1. Sign up: https://www.oracle.com/cloud/free/
+2. Console → Compute → Instances → **Create instance**:
+   - Image: `Ubuntu 24.04`
+   - Shape → Change shape → **`Ampere (Arm)`** → `VM.Standard.A1.Flex` →
+     default 1 OCPU / 6GB is fine for UAT.
+     **If you get `Out of capacity for shape VM.Standard.A1.Flex`** — this
+     free-tier shape gets capacity-exhausted constantly, no config fix on
+     your end. Fall back: Shape → **"Specialty and previous generation"** →
+     `VM.Standard.E2.1.Micro` (also Always Free-eligible, separate capacity
+     pool, usually available; 1 OCPU/1GB — tight but workable for UAT, add a
+     swapfile if containers get OOM-killed:
+     `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab`).
+   - Networking: **"Create new virtual cloud network"** if this is your
+     first instance (no existing VCN to pick).
+   - SSH keys: "Generate a key pair for me" → **Download private key now**,
+     shown only once. (Or upload your own `.pub` if you already have a
+     keypair.) Note the download path — you'll need it below.
+3. **Get the public IP** (often not auto-attached):
+   - Instance page → **Networking** tab → click the primary VNIC.
+   - If "Public IP address" is blank: **IP administration** tab → `•••` on
+     the row → **Edit** → **Reserved public IP** (not Ephemeral — ephemeral
+     changes on stop/start, breaks DNS you point at it later) → **Create new
+     Reserved IP Address** → defaults are fine → Save.
+   - The assigned address is `<vm-ip>` for every command below.
+4. Open firewall — **two places**:
+   - Console → hamburger menu → **Networking → Virtual Cloud Networks** →
+     your VCN → **Security Lists** → default list → **Add Ingress Rules**,
+     twice (submit the form once per rule):
      ```
-4. Install Docker:
+     Source Type: CIDR | Source CIDR: 0.0.0.0/0 | IP Protocol: TCP | Destination Port Range: 80
+     Source Type: CIDR | Source CIDR: 0.0.0.0/0 | IP Protocol: TCP | Destination Port Range: 443
+     ```
+     (leave Source Port Range blank on both — that means "any")
+   - SSH in using the key from step 2 (`-i` is required — without it ssh
+     tries your default key and fails with `Permission denied (publickey)`):
+     ```bash
+     chmod 600 ~/Downloads/ssh-key-*.key
+     ssh -i ~/Downloads/ssh-key-*.key ubuntu@<vm-ip>
+     ```
+     then, on the VM — Oracle blocks incoming traffic **twice**: the
+     Security List above is the cloud-level firewall, but the VM's own
+     OS-level `iptables` *also* defaults to dropping 80/443, independently.
+     Opening only the Security List still leaves the app unreachable — both
+     must be opened:
+     ```bash
+     sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT   # -I INPUT: insert at top of the incoming-traffic chain
+     sudo iptables -I INPUT -p tcp --dport 443 -j ACCEPT  # -j ACCEPT: action = allow (default is deny)
+     sudo netfilter-persistent save                        # without this the rules vanish on reboot
+     ```
+5. Install Docker:
    ```bash
-   ssh ubuntu@<vm-public-ip>
    curl -fsSL https://get.docker.com | sudo sh
    sudo usermod -aG docker $USER
-   # log out and back in for the group change to apply
+   # log out, log back in
    ```
 
-## Step 5 — Deploy the app
+## 5. GitHub setup (secrets, once)
 
-1. Clone the repo onto the VM and create the production env file:
-   ```bash
-   git clone <your-repo-url> app && cd app
-   cp .env.example .env.production
-   # fill in .env.production with the real values from Steps 1-3, plus
-   # Resend/Google OAuth/Dodo Payments values, and LOCAL_RENDER=false +
-   # Remotion Lambda vars once that's deployed (see sevalla.md's env
-   # reference table — same vars apply here)
+1. Repo → **Settings → Environments → New environment** → name `staging`.
+2. Add environment secrets (values from steps 1–3):
    ```
-2. Build the image, passing the five build-time secrets as `--build-arg`
-   (mirrors what Sevalla's dashboard does automatically — here you do it by
-   hand since there's no PaaS UI):
-   ```bash
-   docker build \
-     --build-arg BETTER_AUTH_SECRET=$(grep ^BETTER_AUTH_SECRET .env.production | cut -d= -f2-) \
-     --build-arg DODO_PAYMENTS_API_KEY=$(grep ^DODO_PAYMENTS_API_KEY .env.production | cut -d= -f2-) \
-     --build-arg DODO_PAYMENTS_WEBHOOK_SECRET=$(grep ^DODO_PAYMENTS_WEBHOOK_SECRET .env.production | cut -d= -f2-) \
-     --build-arg DODO_RENDER_PACK_PRODUCT_ID=$(grep ^DODO_RENDER_PACK_PRODUCT_ID .env.production | cut -d= -f2-) \
-     --build-arg RESEND_API_KEY=$(grep ^RESEND_API_KEY .env.production | cut -d= -f2-) \
-     -t datatovideo:latest .
+   DATABASE_URL
+   DIRECT_URL
+   UPSTASH_REDIS_URL
+   BETTER_AUTH_SECRET
+   BETTER_AUTH_URL
+   NEXT_PUBLIC_APP_URL
+   RESEND_API_KEY
+   RESEND_FROM_EMAIL
+   GOOGLE_CLIENT_ID
+   GOOGLE_CLIENT_SECRET
+   S3_ENDPOINT
+   S3_FORCE_PATH_STYLE
+   AWS_REGION
+   AWS_ACCESS_KEY_ID
+   AWS_SECRET_ACCESS_KEY
+   S3_BUCKET_NAME
+   S3_PUBLIC_URL_BASE
+   <!-- Skip it -->
+   LOCAL_RENDER
+   REMOTION_AWS_ACCESS_KEY_ID
+   REMOTION_AWS_SECRET_ACCESS_KEY
+   REMOTION_FUNCTION_NAME
+   REMOTION_SERVE_URL
+   <!-- Skip end -->
+   DODO_PAYMENTS_API_KEY
+   DODO_PAYMENTS_WEBHOOK_SECRET
+   DODO_RENDER_PACK_PRODUCT_ID
    ```
-3. Run both processes from the same image, on the same VM:
-   ```bash
-   docker network create datatovideo-net
-
-   docker run -d --name web --network datatovideo-net \
-     --env-file .env.production -p 127.0.0.1:3000:3000 \
-     --restart unless-stopped \
-     datatovideo:latest npm start
-
-   docker run -d --name worker --network datatovideo-net \
-     --env-file .env.production \
-     --restart unless-stopped \
-     datatovideo:latest npm run worker
+3. Add deploy secrets:
    ```
-   `--restart unless-stopped` replaces Sevalla's auto-restart behavior for the
-   worker. `web` is bound to `127.0.0.1` only (not `0.0.0.0:3000`) — it's
-   reached through the reverse proxy in Step 7, never directly.
+   UAT_SSH_HOST = <VM public IP>
+   UAT_SSH_USER = ubuntu
+   UAT_SSH_KEY  = <private key matching step 4's public key>
+   ```
 
-## Step 6 — Migrations
-
-Same rule as `sevalla.md`: never run `migrate deploy` from a container's
-startup command (would race web + worker both booting). Run it once, by hand,
-against the built image:
-```bash
-docker run --rm --env-file .env.production datatovideo:latest \
-  npx prisma migrate deploy
-```
-Re-run this manually after every deploy that adds a migration.
-
-## Step 7 — Reverse proxy + SSL
-
-Sevalla auto-provisions HTTPS; on a bare VM you need to do it yourself.
-[Caddy](https://caddyserver.com) is the simplest option — it gets a
-Let's Encrypt cert automatically, no certbot cron job to maintain:
+## 6. Deploy
 
 ```bash
-sudo docker run -d --name caddy --network datatovideo-net \
-  --restart unless-stopped \
-  -p 80:80 -p 443:443 \
-  -v caddy_data:/data \
-  -v caddy_config:/config \
-  caddy:2-alpine
+git push origin staging
 ```
+Or: Actions tab → **Deploy UAT (Oracle VM)** → **Run workflow**.
 
-Then write a `Caddyfile` and reload it:
-```
-yourdomain.com {
-    reverse_proxy web:3000
-}
-```
+Workflow runs `build` (lint + `next build`, dummy env — no real secrets) first;
+`deploy` (SSH) only runs if that passes. Nothing to run by hand:
 ```bash
-docker cp Caddyfile caddy:/etc/caddy/Caddyfile
-docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+git reset --hard origin/staging
+# writes .env.production from GitHub secrets
+docker build --build-arg BETTER_AUTH_SECRET=... [4 more] -t datatovideo:latest .
+docker run --rm --env-file .env.production datatovideo:latest npx prisma migrate deploy
+docker stop web worker && docker rm web worker
+docker run -d --name web --network datatovideo-net --env-file .env.production -p 127.0.0.1:3000:3000 --restart unless-stopped datatovideo:latest npm start
+docker run -d --name worker --network datatovideo-net --env-file .env.production --restart unless-stopped datatovideo:latest npm run worker
 ```
-Caddy needs ports 80 (ACME HTTP challenge) and 443 open — same ports opened
-in Step 4.3. No domain yet? Point `yourdomain.com` at the VM's public IP via
-an A record first — Caddy's automatic HTTPS requires DNS to already resolve
-before it can request a cert.
 
-## Step 8 — Custom domain + callback URLs
+## 7. Reverse proxy + SSL — nginx + Cloudflare Origin Cert (once, on the VM)
 
-Same caveat as Sevalla: `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, the Google
-OAuth redirect URI, and the Dodo Payments webhook URL are all hardcoded to a
-specific domain on the provider side. Set the real domain in `.env.production`
-*before* building the image (they're baked in at build time via Next's
-`NEXT_PUBLIC_*` inlining), and register the matching callback URLs:
-- Google Cloud Console → OAuth client → Authorized redirect URIs →
-  `https://yourdomain.com/api/auth/callback/google`
+Needs your domain's DNS on Cloudflare (already true here — R2 is Cloudflare
+too). No certbot, no renewal cron — Cloudflare's Origin CA cert is valid 15
+years.
+
+1. Cloudflare dashboard → your domain → DNS → add `A` record for
+   `yourdomain.com` → VM IP → **proxy status: Proxied (orange cloud)**.
+2. Cloudflare dashboard → SSL/TLS → Overview → set mode to **Full (strict)**.
+3. SSL/TLS → Origin Server → **Create Certificate** → keep defaults (RSA,
+   15 years, hostnames `yourdomain.com` + `*.yourdomain.com`) → **Create**.
+   Copy the **Origin Certificate** and **Private Key** shown (only shown once).
+4. On the VM, save them:
+   ```bash
+   mkdir -p ~/nginx/conf.d ~/nginx/certs
+   cat > ~/nginx/certs/cert.pem   # paste Origin Certificate, Ctrl-D to save
+   cat > ~/nginx/certs/key.pem    # paste Private Key, Ctrl-D to save
+   ```
+5. nginx config:
+   ```bash
+   cat > ~/nginx/conf.d/app.conf <<'EOF'
+   server {
+       listen 80;
+       server_name yourdomain.com;
+       return 301 https://$host$request_uri;
+   }
+   server {
+       listen 443 ssl;
+       server_name yourdomain.com;
+
+       ssl_certificate     /etc/nginx/certs/cert.pem;
+       ssl_certificate_key /etc/nginx/certs/key.pem;
+
+       location / {
+           proxy_pass http://web:3000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   EOF
+   ```
+6. Start nginx:
+   ```bash
+   docker network create datatovideo-net 2>/dev/null || true
+   docker run -d --name nginx --network datatovideo-net --restart unless-stopped \
+     -p 80:80 -p 443:443 \
+     -v ~/nginx/conf.d:/etc/nginx/conf.d \
+     -v ~/nginx/certs:/etc/nginx/certs:ro \
+     nginx:alpine
+   ```
+
+Real public traffic terminates TLS at Cloudflare's edge (their cert, trusted
+by browsers); this Origin Cert only encrypts the Cloudflare-to-VM hop and
+isn't publicly trusted on its own — that's expected, not a bug, and why
+"Full (strict)" mode is required (not "Full").
+
+## 8. Domain callbacks
+
+- Google Cloud Console → OAuth client → Authorized redirect URIs → `https://yourdomain.com/api/auth/callback/google`
 - Dodo Payments dashboard → Webhooks → `https://yourdomain.com/api/auth/dodopayments/webhooks`
 
-## Cost recap
+---
 
-| Item | Cost |
-|---|---|
-| Oracle Always Free VM (web + worker) | $0/mo — no trial clock, indefinite |
-| Supabase Postgres | $0/mo (pauses after 7 days idle) |
-| Upstash Redis | $0/mo up to 500K commands/mo |
-| Cloudflare R2 | $0/mo up to 10GB, no egress fee ever |
-| Domain (optional) | ~$10–15/yr, not a hosting cost |
-| Remotion Lambda renders | Pay-per-render on AWS, unrelated to this stack |
+## Rotate a secret
 
-**Total: $0/mo** for everything this guide covers.
+1. Update value in **Settings → Environments → staging**.
+2. Re-run workflow (push or Actions → re-run).
 
-## Updating the deployment
-
-No git-push auto-deploy here. Redeploy manually:
-```bash
-cd app && git pull
-docker build --build-arg ... -t datatovideo:latest .   # same build-args as Step 5.2
-docker stop web worker && docker rm web worker
-# re-run the two `docker run` commands from Step 5.3
-```
-If the update includes a new Prisma migration, run Step 6 again first.
+Emergency (leaked key): SSH in, edit `.env.production` by hand, `docker restart web worker` — then still rotate the GitHub secret so next deploy doesn't revert it.
 
 ## Troubleshooting
 
-- **Can't reach the app at all, port 80/443 timeout** → almost always the
-  Oracle Security List, the VM's iptables, or both — see Step 4.3. Check both,
-  not just one; Oracle is the one provider where this two-layer firewall trips
-  people up.
-- **Caddy won't get a cert** → DNS A record isn't pointing at the VM yet, or
-  hasn't propagated. `dig yourdomain.com` from your laptop to confirm before
-  filing it as a Caddy bug.
-- **Worker container exits immediately** → check `docker logs worker`; same
-  root causes as Sevalla's troubleshooting section apply (missing env var,
-  `tsx` resolution — this repo's `Dockerfile` already keeps `tsx` in
-  `dependencies`, so this should only happen from a stale image).
-- **First request after a while is very slow / DB errors** → Supabase free
-  project auto-paused (7-day idle) and is waking up. Wait ~30s and retry, not
-  a bug.
-- **`docker build` fails on the five `ARG` secrets** → same as Sevalla: these
-  must be real values at build time, not just runtime, because `next build`
-  imports `app/lib/auth.ts` which constructs clients eagerly at module scope.
+| Symptom | Fix |
+|---|---|
+| Port 80/443 timeout | Check Security List **and** VM iptables (step 4.3) — both, not one |
+| Browser shows SSL error / 521/522 from Cloudflare | SSL/TLS mode isn't "Full (strict)", or nginx isn't running/cert paths wrong on VM — `docker logs nginx` |
+| `docker exec nginx nginx -s reload` fails | `docker exec nginx nginx -t` to check config syntax first |
+| Cloudflare shows "unreachable" origin | DNS A record not proxied (orange cloud) yet, or VM firewall blocking 443 — check step 4.3 |
+| Worker exits immediately | `docker logs worker` — missing env var or stale image |
+| First request slow / DB error | Supabase auto-paused, waking up — wait ~30s |
+| `docker build` fails on ARG secrets | Must be real values at build time — `next build` imports `auth.ts` which needs them eagerly |
+
+## Cost
+
+$0/mo — Oracle VM free, Supabase/Upstash/R2 free tiers. Domain optional (~$10–15/yr).
