@@ -74,11 +74,11 @@ export default function TermsPage() {
         </Section>
 
         <Section title="7. Disclaimer of warranties">
-          <p>DataToVideo is provided "as is" without warranties of any kind. We do not guarantee uninterrupted availability, error-free rendering, or any specific output quality beyond what is shown in template previews.</p>
+          <p>DataToVideo is provided &quot;as is&quot; without warranties of any kind. We do not guarantee uninterrupted availability, error-free rendering, or any specific output quality beyond what is shown in template previews.</p>
         </Section>
 
         <Section title="8. Limitation of liability">
-          <p>To the maximum extent permitted by law, DataToVideo's total liability for any claim arising from use of the service is limited to the amount you paid for the specific render that caused the claim.</p>
+          <p>To the maximum extent permitted by law, DataToVideo&apos;s total liability for any claim arising from use of the service is limited to the amount you paid for the specific render that caused the claim.</p>
         </Section>
 
         <Section title="9. Termination">

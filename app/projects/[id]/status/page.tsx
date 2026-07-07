@@ -26,7 +26,6 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
   const { id } = use(params)
   const { data: session } = useSession()
   const [status, setStatus] = useState<Status | null>(null)
-  const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [renderProgress, setRenderProgress] = useState<number | null>(null)
   const [failureReason, setFailureReason] = useState<string | null>(null)
   const [actionPending, setActionPending] = useState(false)
@@ -41,7 +40,6 @@ export default function StatusPage({ params }: { params: Promise<{ id: string }>
     es.onmessage = (e) => {
       const data = JSON.parse(e.data)
       setStatus(data.status)
-      setVideoUrl(data.videoUrl)
       setRenderProgress(data.renderProgress ?? null)
       setFailureReason(data.failureReason ?? null)
     }

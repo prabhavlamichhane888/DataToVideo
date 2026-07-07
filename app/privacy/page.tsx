@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="3. Payments">
-          <p>Payments are processed by <strong>Dodo Payments</strong>. We do not store credit card numbers. Dodo Payments' privacy policy applies to payment data.</p>
+          <p>Payments are processed by <strong>Dodo Payments</strong>. We do not store credit card numbers. Dodo Payments&apos; privacy policy applies to payment data.</p>
         </Section>
 
         <Section title="4. File storage">

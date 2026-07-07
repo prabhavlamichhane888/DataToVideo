@@ -1,15 +1,9 @@
 import Link from 'next/link'
 import { requireSession } from '@/app/lib/session'
-import { prisma } from '@/app/lib/db'
 import { SubscribeButton } from './SubscribeButton'
 
 export default async function SubscribePage() {
-  const session = await requireSession()
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { renderCredits: true },
-  })
+  await requireSession()
 
   return (
     <main style={{
