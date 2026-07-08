@@ -1,6 +1,6 @@
-name: Deploy UAT (Oracle VM)
+name: Deploy UAT
 
-# Free-tier UAT stack — see docs/deployment/free-tier-uat.md.
+# UAT stack — see docs/deployment/free-tier-uat.md.
 # Pushing to `staging` rebuilds the Docker image on the staging VM and
 # rewrites .env.production there from this workflow's secrets. Nothing
 # sensitive is ever committed to the repo or left in a GitHub Actions log.
