@@ -117,7 +117,12 @@ render.
    DODO_PAYMENTS_API_KEY
    DODO_PAYMENTS_WEBHOOK_SECRET
    DODO_RENDER_PACK_PRODUCT_ID
+   DODO_TEST_MODE
    ```
+   `DODO_TEST_MODE=true` forces Dodo's Test Mode even though the container
+   runs `NODE_ENV=production` (which would otherwise force Live Mode) — set
+   this if `DODO_PAYMENTS_API_KEY` is a Test Mode key, which it is unless
+   you've completed Dodo's business verification.
 3. Add deploy secrets:
    ```
    UAT_SSH_HOST = <VM public IP>
@@ -156,15 +161,25 @@ years.
 3. SSL/TLS → Origin Server → **Create Certificate** → keep defaults (RSA,
    15 years, hostnames `yourdomain.com` + `*.yourdomain.com`) → **Create**.
    Copy the **Origin Certificate** and **Private Key** shown (only shown once).
-4. On the VM, save them:
+4. On the VM, save them — use `nano`, not `cat` heredocs. Heredocs pasted
+   into an interactive SSH session are fragile (terminal echo/bracketed-paste
+   timing breaks the closing marker); `nano` doesn't have that problem:
    ```bash
    mkdir -p ~/nginx/conf.d ~/nginx/certs
-   cat > ~/nginx/certs/cert.pem   # paste Origin Certificate, Ctrl-D to save
-   cat > ~/nginx/certs/key.pem    # paste Private Key, Ctrl-D to save
+   nano ~/nginx/certs/cert.pem
    ```
-5. nginx config:
+   Paste the Origin Certificate, `Ctrl-O` then Enter to save, `Ctrl-X` to exit.
+   Repeat for the key:
    ```bash
-   cat > ~/nginx/conf.d/app.conf <<'EOF'
+   nano ~/nginx/certs/key.pem
+   ```
+   Paste the Private Key, save and exit the same way.
+5. nginx config — same `nano` approach:
+   ```bash
+   nano ~/nginx/conf.d/app.conf
+   ```
+   Paste:
+   ```
    server {
        listen 80;
        server_name yourdomain.com;
@@ -185,8 +200,8 @@ years.
            proxy_set_header X-Forwarded-Proto $scheme;
        }
    }
-   EOF
    ```
+   Save (`Ctrl-O`, Enter) and exit (`Ctrl-X`).
 6. Start nginx:
    ```bash
    docker network create datatovideo-net 2>/dev/null || true
