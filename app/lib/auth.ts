@@ -35,9 +35,15 @@ const FROM = process.env.RESEND_FROM ?? "DataToVideo <onboarding@resend.dev>";
 
 const CREDITS_PER_PACK = 10;
 
+// Independent of NODE_ENV: a deployed environment (like UAT) still runs
+// NODE_ENV=production for build/runtime behavior, but may not have a Dodo
+// Live Mode business account yet — DODO_TEST_MODE lets it use a Test Mode
+// key against a real prod-shaped deploy.
+const dodoLiveMode = isProd && process.env.DODO_TEST_MODE !== "true";
+
 const dodoClient = new DodoPayments({
 	bearerToken: process.env.DODO_PAYMENTS_API_KEY!,
-	environment: isProd ? "live_mode" : "test_mode",
+	environment: dodoLiveMode ? "live_mode" : "test_mode",
 });
 
 export const auth = betterAuth({
