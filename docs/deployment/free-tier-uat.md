@@ -1,7 +1,9 @@
-# UAT Deploy — $0/mo, step by step
+# UAT Deploy — step by step
 
 Stack: Supabase (Postgres) + Upstash (Redis) + Cloudflare R2 (S3) + any Docker
-VM (Oracle Always Free used here). Prod target: TBD, not this doc.
+VM (Alibaba Cloud ECS used here — real Remotion renders need real RAM, so
+this isn't a $0 free-tier box, just a cloud-agnostic small VPS). Prod
+target: TBD, not this doc.
 
 ---
 
@@ -42,58 +44,41 @@ VM (Oracle Always Free used here). Prod target: TBD, not this doc.
    S3_PUBLIC_URL_BASE=<public R2.dev URL or custom domain from step 4>
    ```
 
-## 4. VM (Oracle Always Free)
+## 4. VM (Alibaba Cloud ECS)
 
-1. Sign up: https://www.oracle.com/cloud/free/
-2. Console → Compute → Instances → **Create instance**:
-   - Image: `Ubuntu 24.04`
-   - Shape → Change shape → **`Ampere (Arm)`** → `VM.Standard.A1.Flex` →
-     default 1 OCPU / 6GB is fine for UAT.
-     **If you get `Out of capacity for shape VM.Standard.A1.Flex`** — this
-     free-tier shape gets capacity-exhausted constantly, no config fix on
-     your end. Fall back: Shape → **"Specialty and previous generation"** →
-     `VM.Standard.E2.1.Micro` (also Always Free-eligible, separate capacity
-     pool, usually available; 1 OCPU/1GB — tight but workable for UAT, add a
-     swapfile if containers get OOM-killed:
-     `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab`).
-   - Networking: **"Create new virtual cloud network"** if this is your
-     first instance (no existing VCN to pick).
-   - SSH keys: "Generate a key pair for me" → **Download private key now**,
-     shown only once. (Or upload your own `.pub` if you already have a
-     keypair.) Note the download path — you'll need it below.
-3. **Get the public IP** (often not auto-attached):
-   - Instance page → **Networking** tab → click the primary VNIC.
-   - If "Public IP address" is blank: **IP administration** tab → `•••` on
-     the row → **Edit** → **Reserved public IP** (not Ephemeral — ephemeral
-     changes on stop/start, breaks DNS you point at it later) → **Create new
-     Reserved IP Address** → defaults are fine → Save.
-   - The assigned address is `<vm-ip>` for every command below.
-4. Open firewall — **two places**:
-   - Console → hamburger menu → **Networking → Virtual Cloud Networks** →
-     your VCN → **Security Lists** → default list → **Add Ingress Rules**,
-     twice (submit the form once per rule):
+Real Remotion renders (`LOCAL_RENDER=true` still launches headless Chromium,
+not a mock) need real RAM — minimum **2 vCPU / 4GB**, e.g. `ecs.t6-c1m2.large`
+or `ecs.e-c1m2.large`. A 1GB free-tier box will OOM or swap-thrash during a
+render.
+
+1. Sign up / log in: https://www.alibabacloud.com
+2. **Create a key pair first** — Console → ECS → Network & Security →
+   **Key Pairs** → **Create Key Pair** → download the `.pem` private key
+   immediately, shown only once.
+3. Console → ECS → **Create Instance**:
+   - Image: Ubuntu 24.04
+   - Instance type: 2 vCPU / 4GB minimum (see above)
+   - Logon Credentials: **Key Pair** → select the one from step 2 (not
+     Password, not "Create later")
+   - Networking: assign a public IP (checkbox at creation, or attach an
+     EIP after — either way note the address, it's `<vm-ip>` below)
+4. Open the firewall — Alibaba uses a **single** layer (Security Group), no
+   Oracle-style double firewall to worry about:
+   - Console → ECS → **Security Groups** → your group → **Add Rule**
+     (Inbound), once each:
      ```
-     Source Type: CIDR | Source CIDR: 0.0.0.0/0 | IP Protocol: TCP | Destination Port Range: 80
-     Source Type: CIDR | Source CIDR: 0.0.0.0/0 | IP Protocol: TCP | Destination Port Range: 443
+     Protocol: SSH (22)  | Source: 0.0.0.0/0 | Action: Allow
+     Protocol: TCP (80)  | Source: 0.0.0.0/0 | Action: Allow
+     Protocol: TCP (443) | Source: 0.0.0.0/0 | Action: Allow
      ```
-     (leave Source Port Range blank on both — that means "any")
-   - SSH in using the key from step 2 (`-i` is required — without it ssh
-     tries your default key and fails with `Permission denied (publickey)`):
-     ```bash
-     chmod 600 ~/Downloads/ssh-key-*.key
-     ssh -i ~/Downloads/ssh-key-*.key ubuntu@<vm-ip>
-     ```
-     then, on the VM — Oracle blocks incoming traffic **twice**: the
-     Security List above is the cloud-level firewall, but the VM's own
-     OS-level `iptables` *also* defaults to dropping 80/443, independently.
-     Opening only the Security List still leaves the app unreachable — both
-     must be opened:
-     ```bash
-     sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT   # -I INPUT: insert at top of the incoming-traffic chain
-     sudo iptables -I INPUT -p tcp --dport 443 -j ACCEPT  # -j ACCEPT: action = allow (default is deny)
-     sudo netfilter-persistent save                        # without this the rules vanish on reboot
-     ```
-5. Install Docker:
+5. SSH in — login user depends on the image (this Ubuntu image uses
+   `ecs-user`, a sudo-enabled non-root user, not `root`, not `ubuntu`; check
+   your instance's image docs if unsure), and the downloaded key needs `-i`:
+   ```bash
+   chmod 600 ~/Downloads/your-key.pem
+   ssh -i ~/Downloads/your-key.pem ecs-user@<vm-ip>
+   ```
+6. Install Docker:
    ```bash
    curl -fsSL https://get.docker.com | sudo sh
    sudo usermod -aG docker $USER
@@ -136,7 +121,7 @@ VM (Oracle Always Free used here). Prod target: TBD, not this doc.
 3. Add deploy secrets:
    ```
    UAT_SSH_HOST = <VM public IP>
-   UAT_SSH_USER = ubuntu
+   UAT_SSH_USER = ecs-user   (check your instance — may differ by image)
    UAT_SSH_KEY  = <private key matching step 4's public key>
    ```
 
@@ -145,7 +130,7 @@ VM (Oracle Always Free used here). Prod target: TBD, not this doc.
 ```bash
 git push origin staging
 ```
-Or: Actions tab → **Deploy UAT (Oracle VM)** → **Run workflow**.
+Or: Actions tab → **Deploy UAT** → **Run workflow**.
 
 Workflow runs `build` (lint + `next build`, dummy env — no real secrets) first;
 `deploy` (SSH) only runs if that passes. Nothing to run by hand:
@@ -235,14 +220,17 @@ Emergency (leaked key): SSH in, edit `.env.production` by hand, `docker restart 
 
 | Symptom | Fix |
 |---|---|
-| Port 80/443 timeout | Check Security List **and** VM iptables (step 4.3) — both, not one |
+| Port 80/443 timeout | Check the Security Group inbound rules (step 4.4) |
 | Browser shows SSL error / 521/522 from Cloudflare | SSL/TLS mode isn't "Full (strict)", or nginx isn't running/cert paths wrong on VM — `docker logs nginx` |
 | `docker exec nginx nginx -s reload` fails | `docker exec nginx nginx -t` to check config syntax first |
-| Cloudflare shows "unreachable" origin | DNS A record not proxied (orange cloud) yet, or VM firewall blocking 443 — check step 4.3 |
+| Cloudflare shows "unreachable" origin | DNS A record not proxied (orange cloud) yet, or Security Group blocking 443 — check step 4.4 |
 | Worker exits immediately | `docker logs worker` — missing env var or stale image |
 | First request slow / DB error | Supabase auto-paused, waking up — wait ~30s |
 | `docker build` fails on ARG secrets | Must be real values at build time — `next build` imports `auth.ts` which needs them eagerly |
 
 ## Cost
 
-$0/mo — Oracle VM free, Supabase/Upstash/R2 free tiers. Domain optional (~$10–15/yr).
+Supabase/Upstash/R2 free tiers = $0/mo for those three. VM is a small paid
+Alibaba ECS instance (2 vCPU/4GB, real render workload needs the RAM) — check
+Alibaba's current on-demand or PAYG pricing for that instance type. Domain
+optional (~$10–15/yr).
