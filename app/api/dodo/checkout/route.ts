@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { projectId } = body as { projectId?: string }
-  const appUrl = (process.env.BETTER_AUTH_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+  const appUrl = (process.env.BETTER_AUTH_URL ?? 'https://datatovideo.codetoship.com').replace(/\/$/, '')
   const productId = process.env.DODO_RENDER_PACK_PRODUCT_ID
   if (!productId) return NextResponse.json({ error: 'Dodo product not configured' }, { status: 500 })
 

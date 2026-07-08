@@ -13,7 +13,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://datatovideo.codetoship.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
