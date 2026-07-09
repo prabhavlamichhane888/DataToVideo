@@ -211,7 +211,17 @@ export const auth = betterAuth({
 					// The plugin always overwrites `return_url` with this static value
 					// (or drops it entirely if unset) — the per-request `return_url` we
 					// send from app/api/dodo/checkout is silently ignored either way.
-					successUrl: "/dashboard?payment=success",
+					//
+					// Must be absolute: the plugin builds it via
+					// `new URL(successUrl, ctx.request?.url)` (see
+					// @dodopayments/better-auth's chunk-*.js), and behind a reverse
+					// proxy `ctx.request.url` resolves to Next's own bind address
+					// (localhost:PORT) rather than the real Host header — Next.js
+					// has no supported/documented way to fix that via next.config.ts
+					// (experimental.trustHostHeader isn't a real validated option in
+					// this version, confirmed against config-schema.js). An absolute
+					// successUrl makes the `base` argument irrelevant entirely.
+					successUrl: `${process.env.BETTER_AUTH_URL}/dashboard?payment=success`,
 				}),
 				portal(),
 				webhooks({
