@@ -39,13 +39,6 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    if (rows.length > template.rowCap) {
-      return NextResponse.json({
-        valid: false,
-        errors: [`Too many rows: max ${template.rowCap}, got ${rows.length}`],
-      })
-    }
-
     const numericCols = ['value', 'score', 'rank'].filter((c) =>
       (template.columns as readonly string[]).includes(c)
     )

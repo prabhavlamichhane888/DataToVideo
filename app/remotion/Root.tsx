@@ -36,7 +36,7 @@ export const RemotionRoot: React.FC = () => (
             props.rows, props.aspectRatio, props.cardSize, props.durationSecs,
             props.animation?.staggerFrames, props.animation?.animSpeed, props.animation?.showIntro,
             props.animation?.sequential, props.animation?.scrollSpeed, props.layoutMode,
-            customIntroFrames, outroFrames,
+            customIntroFrames, outroFrames, props.animation?.slideDirection === 'conveyor',
           ),
           width: props.aspectRatio === '9:16' ? 1080 : 1920,
           height: props.aspectRatio === '9:16' ? 1920 : 1080,

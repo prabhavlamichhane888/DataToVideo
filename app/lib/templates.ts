@@ -7,7 +7,6 @@ export const TEMPLATES = [
     examples: ['Human traits stats', 'Fun facts', 'Population percentages'],
     columns: ['stat', 'sublabel', 'title', 'description'],
     accentColor: '#e74c3c',
-    rowCap: 12,
     defaultMusicUrl: '/music/stats-cards.mp3',
     defaultVoiceoverUrl: '/voiceover/stats-cards.mp3',
     defaultRows: [

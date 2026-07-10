@@ -57,6 +57,8 @@ export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | '
 export type ShapeShadow = 'none' | 'md' | 'lg' | 'glow'
 export type FontFamily = 'system' | 'serif' | 'mono' | 'condensed' | 'custom'
 
+export type FontWeight = 400 | 500 | 600 | 700 | 800 | 900
+
 export type TypographyConfig = {
   fontFamily: FontFamily
   statColor: string
@@ -67,6 +69,10 @@ export type TypographyConfig = {
   sublabelFontScale: number
   titleFontScale: number
   descriptionFontScale: number
+  statFontWeight: FontWeight
+  sublabelFontWeight: FontWeight
+  titleFontWeight: FontWeight
+  descriptionFontWeight: FontWeight
   customFontFamily?: string
   customFontImportUrl?: string
 }
@@ -81,6 +87,10 @@ export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
   sublabelFontScale: 1.0,
   titleFontScale: 1.0,
   descriptionFontScale: 1.0,
+  statFontWeight: 900,
+  sublabelFontWeight: 500,
+  titleFontWeight: 800,
+  descriptionFontWeight: 400,
 }
 
 type TimingConfig = {
@@ -94,7 +104,7 @@ type TimingConfig = {
   tailFrames: number
 }
 
-export type SlideDirection = 'right' | 'left' | 'bottom' | 'fade'
+export type SlideDirection = 'right' | 'left' | 'bottom' | 'fade' | 'right-sweep' | 'left-sweep' | 'block-sweep' | 'conveyor'
 export type BouncePreset = 'none' | 'smooth' | 'subtle' | 'bouncy'
 export type ShapeAnimation = 'none' | 'pulse' | 'spin' | 'float' | 'glow'
 export type PageTransition = 'slide' | 'elastic' | 'blur'
@@ -425,10 +435,11 @@ function computeNaturalFrames(
   sequential = true,
   scrollSpeed = 1.0,
   layoutMode: 'default' | 'vertical-stack' | 'portrait-stack' = 'default',
+  conveyor = false,
 ): number {
   const isVertical = aspectRatio === '9:16'
-  const pageSize = (isVertical && layoutMode === 'portrait-stack') ? PS_PAGE_SIZE : (isVertical && layoutMode === 'vertical-stack') ? VS_PAGE_SIZE : getLayout(isVertical, cardSize).pageSize
-  const numCards = Math.min(rows.length, 12)
+  const pageSize = conveyor ? 1 : (isVertical && layoutMode === 'portrait-stack') ? PS_PAGE_SIZE : (isVertical && layoutMode === 'vertical-stack') ? VS_PAGE_SIZE : getLayout(isVertical, cardSize).pageSize
+  const numCards = rows.length
   if (numCards === 0) return 120
   const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
   const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
@@ -463,10 +474,11 @@ export function calcStatsCardsDuration(
   layoutMode?: 'default' | 'vertical-stack' | 'portrait-stack',
   customIntroFrames = 0,
   outroFrames = 0,
+  conveyor = false,
 ): number {
   const base = (durationSecs && durationSecs > 0)
     ? Math.round(durationSecs * 30)
-    : computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode)
+    : computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode, conveyor)
   // Intro/outro are added on top of whatever content duration was set/computed above —
   // never scaled with it. A user's explicit durationSecs continues to mean "how long
   // the data content plays," exactly as before this feature existed.
@@ -485,8 +497,9 @@ export function calcNaturalDurationSecs(
   layoutMode?: 'default' | 'vertical-stack' | 'portrait-stack',
   customIntroFrames = 0,
   outroFrames = 0,
+  conveyor = false,
 ): number {
-  const frames = computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode) + customIntroFrames + outroFrames
+  const frames = computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential ?? true, scrollSpeed, layoutMode, conveyor) + customIntroFrames + outroFrames
   return Math.round((frames / 30) * 10) / 10
 }
 
@@ -501,15 +514,17 @@ export function calcCardEnterFrames(
   scrollSpeed = 1.0,
   layoutMode: 'default' | 'vertical-stack' | 'portrait-stack' = 'default',
   customIntroFrames = 0,
+  durationSecs?: number,
+  conveyor = false,
 ): number[] {
   const isVertical = aspectRatio === '9:16'
-  const pageSize = (isVertical && layoutMode === 'portrait-stack') ? PS_PAGE_SIZE : (isVertical && layoutMode === 'vertical-stack') ? VS_PAGE_SIZE : getLayout(isVertical, cardSize).pageSize
-  const numCards = Math.min(rows.length, 12)
+  const pageSize = conveyor ? 1 : (isVertical && layoutMode === 'portrait-stack') ? PS_PAGE_SIZE : (isVertical && layoutMode === 'vertical-stack') ? VS_PAGE_SIZE : getLayout(isVertical, cardSize).pageSize
+  const numCards = rows.length
   if (numCards === 0) return []
   const intro = showIntro ? Math.max(1, Math.round(DEFAULT_TIMING.introFrames * animSpeed)) : 0
   const slide = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
   const sp = Math.max(0.1, scrollSpeed)
-  const t = {
+  const baseTiming = {
     ...DEFAULT_TIMING,
     introFrames: intro,
     slideDuration: slide,
@@ -518,6 +533,13 @@ export function calcCardEnterFrames(
     holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill / sp)),
     holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / sp)),
   }
+  // Mirrors the StatsCards render component: an explicit durationSecs longer
+  // than the natural pacing stretches stagger/timing to fill it, instead of
+  // finishing early and leaving a static held tail. Keeps this preview-only
+  // calc (used for the editor's timeline markers) in sync with actual output.
+  const naturalFrames = computeNaturalFrames(rows, aspectRatio, cardSize, staggerFrames, animSpeed, showIntro, sequential, scrollSpeed, layoutMode, conveyor)
+  const targetFrames = durationSecs && durationSecs > 0 ? Math.round(durationSecs * 30) : naturalFrames
+  const t = targetFrames === naturalFrames ? baseTiming : scaleTimingFrom(baseTiming, targetFrames / naturalFrames, showIntro)
   const fe = fillEndFn(numCards, pageSize, t, sequential)
   const frames = Array.from({ length: numCards }, (_, i) => cardEnterFrame(i, fe, pageSize, t, sequential))
   // Custom intro (this feature) sits before the legacy showIntro-based delay is even
@@ -640,6 +662,26 @@ function DefaultCardImage({ accentColor, size = 120 }: { accentColor: string; si
 
 // ─── Components ───────────────────────────────────────────────────────────────
 
+// Ratio (of hex `size`) for a stat string's font size, by non-space char count. Exported
+// as a pure lookup so callers can compute one shared ratio across a row of cards instead
+// of each card sizing off its own text — a row mixing "150 Million" (10 chars) and
+// "90,000" (6 chars) would otherwise render wildly different font sizes side by side.
+function statFontRatio(stat: string): number {
+  const rawLen = stat.replace(/\s/g, '').length
+  return (
+    rawLen <= 2 ? 0.46 :
+    rawLen === 3 ? 0.36 :
+    rawLen === 4 ? 0.28 :
+    rawLen === 5 ? 0.24 :
+    rawLen === 6 ? 0.20 :
+    rawLen <= 8 ? 0.17 :
+    rawLen <= 10 ? 0.135 :
+    rawLen <= 12 ? 0.11 :
+    rawLen <= 15 ? 0.09 :
+    0.075
+  )
+}
+
 function HexStat({
   stat,
   sublabel,
@@ -650,6 +692,7 @@ function HexStat({
   shape = 'hex',
   shapeScale = 1.0,
   typo,
+  statFontSizeRatio,
   shapeAnim = 'none',
   idleStartFrame = 0,
   shadow = 'md',
@@ -672,6 +715,9 @@ function HexStat({
   shadowSize?: number
   showStat?: boolean
   showSublabel?: boolean
+  // Shared ratio computed once across a whole row of cards (see statFontRatio above) —
+  // falls back to this card's own text when not given, for callers that render a lone card.
+  statFontSizeRatio?: number
 }) {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
@@ -700,13 +746,7 @@ function HexStat({
     : 0
 
   const accentLight = hexLighten(accentColor, 0.22)
-  const rawLen = stat.replace(/\s/g, '').length
-  const baseStatFontSize =
-    rawLen <= 2 ? size * 0.46 :
-    rawLen === 3 ? size * 0.36 :
-    rawLen === 4 ? size * 0.28 :
-    rawLen <= 6 ? size * 0.22 :
-    size * 0.16
+  const baseStatFontSize = size * (statFontSizeRatio ?? statFontRatio(stat))
   const shapeFontScale = shape === 'star' ? 0.62 : shape === 'diamond' ? 0.78 : 1.0
   const statFontSize = baseStatFontSize * typo.statFontScale * shapeFontScale
   const sublabelFontSize = size * 0.088 * typo.sublabelFontScale * (shape === 'star' ? 0.78 : 1.0)
@@ -744,7 +784,7 @@ function HexStat({
           <span style={{
             color: typo.statColor,
             fontSize: statFontSize,
-            fontWeight: 900,
+            fontWeight: typo.statFontWeight,
             lineHeight: 1.0,
             letterSpacing: '-0.02em',
             fontFamily: fontFamilyStr,
@@ -756,7 +796,7 @@ function HexStat({
           <span style={{
             color: typo.sublabelColor,
             fontSize: sublabelFontSize,
-            fontWeight: 500,
+            fontWeight: typo.sublabelFontWeight,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             lineHeight: 1.25,
@@ -1280,19 +1320,68 @@ function StatsCardsContent({
   descTextBgPaddingH?: number
 }) {
   const frame = useCurrentFrame()
-  const { fps } = useVideoConfig()
+  const { fps, width } = useVideoConfig()
   const fontFamilyStr = resolveFontFamily(typo)
   const infoFadeDuration = Math.max(3, Math.round(15 * timing.slideDuration / DEFAULT_TIMING.slideDuration))
 
   const { pageSize, columnWidth, hexSection, hexSize } = getLayout(isVertical, cardSize, shapeAreaScale)
-  const allRows = rows.slice(0, 12)
+  const allRows = rows
   const numCards = allRows.length
-  const numScrolls = Math.max(0, numCards - pageSize)
+
+  // One shared ratio for every card's stat text, sized to the longest stat in the
+  // dataset — otherwise a short number ("90,000") renders visibly bigger than a longer
+  // one ("150 Million") right next to it in the same row.
+  const sharedStatFontRatio = Math.min(...allRows.map(r => statFontRatio(r.stat)))
+
+  // Auto-align title/description band heights across all cards: without this,
+  // a short title ("Golf Ball Diver") gets a shorter band than a wrapped
+  // 2-line title next to it, breaking the grid. Estimate wrapped line count
+  // per card from character count vs. available column width, take the max
+  // across the whole dataset, and use that as a uniform floor — explicit
+  // minInfoHeight/minDescHeight props still win if set higher.
+  const estimateLines = (text: string, fontSize: number, avgCharWidthRatio: number, maxWidth: number) => {
+    if (!text) return 0
+    const charsPerLine = Math.max(1, Math.floor(maxWidth / (fontSize * avgCharWidthRatio)))
+    return Math.max(1, Math.ceil(text.length / charsPerLine))
+  }
+  const titleFontSize = (isVertical ? 72 : 52) * typo.titleFontScale
+  const titlePaddingV = (isVertical ? 28 : 16) * infoPaddingScale
+  const autoTitleLines = titlePosition !== 'stat' && showTitle
+    ? Math.max(1, ...allRows.map((r) => estimateLines(r.title, titleFontSize, 0.58, columnWidth)))
+    : 0
+  const autoTitleHeight = autoTitleLines > 0 ? Math.round(autoTitleLines * titleFontSize * 1.15) + titlePaddingV * 2 : 0
+
+  const descFontSize = (isVertical ? 38 : 24) * typo.descriptionFontScale
+  const descPaddingV = (isVertical ? 24 : 14) * descPaddingScale
+  const autoDescLines = titlePosition !== 'stat' && showDescription
+    ? Math.max(1, ...allRows.map((r) => estimateLines(r.description ?? '', descFontSize, 0.52, columnWidth)))
+    : 0
+  const autoDescHeight = autoDescLines > 0 ? Math.round(autoDescLines * descFontSize * 1.6) + descPaddingV * 2 : 0
+  // Conveyor: force a page size of 1 so the strip's existing pagination-scroll
+  // math (normally only kicking in once cards overflow the visible page) shifts
+  // after every single card instead — the same mechanism, just triggered from
+  // card #1 onward. `conveyorBaseX` then re-anchors that shift so the newest
+  // card lands at the frame's right edge (default pagination anchors left).
+  const isConveyor = anim.slideDirection === 'conveyor'
+  const effPageSize = isConveyor ? 1 : pageSize
+  const numScrolls = Math.max(0, numCards - effPageSize)
   const sequential = anim.sequential ?? true
   const pageTrans: PageTransition = anim.pageTransition ?? 'slide'
-  const fe = fillEndFn(numCards, pageSize, timing, sequential)
-  const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing, pageTrans)
+  const fe = fillEndFn(numCards, effPageSize, timing, sequential)
+  const conveyorBaseX = isConveyor ? width - columnWidth : 0
+  const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing, pageTrans) + conveyorBaseX
   const stripBlur = computeStripBlur(frame, numScrolls, fe, timing, pageTrans)
+
+  // Whole-row entrance: instead of each card sliding in on its own, the entire
+  // strip (already laid out in its final relative positions) flies in as one
+  // block from off-screen right, timed off the first card's own enter window.
+  const groupEnterFrame = cardEnterFrame(0, fe, effPageSize, timing, sequential)
+  const groupSlideProgress = interpolate(frame, [groupEnterFrame, groupEnterFrame + timing.slideDuration], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  })
+  const groupOffsetPx = anim.slideDirection === 'block-sweep' ? (1 - groupSlideProgress) * width : 0
 
   const bgColor = backgroundColor ?? '#050505'
 
@@ -1316,11 +1405,11 @@ function StatsCardsContent({
         height: '100%',
         width: numCards * columnWidth,
         display: 'flex',
-        transform: `translateX(${stripX}px)`,
+        transform: `translateX(${stripX + groupOffsetPx}px)`,
         filter: stripBlur > 0 ? `blur(${stripBlur}px)` : undefined,
       }}>
         {allRows.map((row, i) => {
-          const enterFrame = cardEnterFrame(i, fe, pageSize, timing, sequential)
+          const enterFrame = cardEnterFrame(i, fe, effPageSize, timing, sequential)
 
           const slideProgress = interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [0, 1], {
             extrapolateLeft: 'clamp',
@@ -1328,11 +1417,16 @@ function StatsCardsContent({
             easing: Easing.out(Easing.cubic),
           })
           const cardTransform =
+            anim.slideDirection === 'block-sweep' || anim.slideDirection === 'conveyor' ? 'none' :
             anim.slideDirection === 'right' ? `translateX(${(1 - slideProgress) * 100}%)` :
+            anim.slideDirection === 'right-sweep' ? `translateX(${(1 - slideProgress) * width}px)` :
+            anim.slideDirection === 'left-sweep' ? `translateX(${-(1 - slideProgress) * width}px)` :
             anim.slideDirection === 'left'  ? `translateX(${-(1 - slideProgress) * 100}%)` :
             anim.slideDirection === 'bottom' ? `translateY(${(1 - slideProgress) * 100}%)` :
             'none'
-          const cardOpacity = anim.slideDirection === 'fade'
+          const cardOpacity = anim.slideDirection === 'block-sweep'
+            ? interpolate(frame, [groupEnterFrame, groupEnterFrame + Math.min(6, timing.slideDuration)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+            : anim.slideDirection === 'fade'
             ? interpolate(frame, [enterFrame, enterFrame + timing.slideDuration], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
             : interpolate(frame, [enterFrame, enterFrame + Math.min(6, timing.slideDuration)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
 
@@ -1376,8 +1470,10 @@ function StatsCardsContent({
           const rowDescTextBgPaddingV = row.descTextBgPaddingV ?? descTextBgPaddingV
           const rowDescTextBgPaddingH = row.descTextBgPaddingH ?? descTextBgPaddingH
 
+          const sweepMidFlight = (anim.slideDirection === 'right-sweep' || anim.slideDirection === 'left-sweep') && slideProgress < 1
+
           return (
-            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: row.cardPaddingTop ?? cardPaddingTop, paddingRight: row.cardPaddingRight ?? cardPaddingRight, paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom, paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft }}>
+            <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: sweepMidFlight ? 'visible' : 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: row.cardPaddingTop ?? cardPaddingTop, paddingRight: row.cardPaddingRight ?? cardPaddingRight, paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom, paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft }}>
               <div style={{
                 width: '100%',
                 height: '100%',
@@ -1421,6 +1517,7 @@ function StatsCardsContent({
                       shadowSize={row.shadowSize ?? shadowSize}
                       showStat={row.showStat ?? showStat}
                       showSublabel={row.showSublabel ?? showSublabel}
+                      statFontSizeRatio={sharedStatFontRatio}
                     />
                   </div>
                   {titlePosition === 'stat' && (row.showTitle ?? showTitle) && (
@@ -1437,7 +1534,7 @@ function StatsCardsContent({
                     }}>
                       <div style={{
                         fontSize: (isVertical ? 56 : 36) * typo.titleFontScale,
-                        fontWeight: 800,
+                        fontWeight: typo.titleFontWeight,
                         color: rowTitleSectionBg ? typo.titleColor : '#111111',
                         lineHeight: 1.2,
                         fontFamily: fontFamilyStr,
@@ -1468,6 +1565,7 @@ function StatsCardsContent({
                     }}>
                       <div style={{
                         fontSize: (isVertical ? 32 : 20) * typo.descriptionFontScale,
+                        fontWeight: typo.descriptionFontWeight,
                         color: typo.descriptionColor,
                         lineHeight: 1.5,
                         fontFamily: fontFamilyStr,
@@ -1514,7 +1612,7 @@ function StatsCardsContent({
                         {titlePosition !== 'stat' && (row.showTitle ?? showTitle) && (
                           <div style={{
                             fontSize: (isVertical ? 56 : 40) * typo.titleFontScale,
-                            fontWeight: 800,
+                            fontWeight: typo.titleFontWeight,
                             color: typo.titleColor,
                             lineHeight: 1.15,
                             fontFamily: fontFamilyStr,
@@ -1528,6 +1626,7 @@ function StatsCardsContent({
                         {titlePosition !== 'stat' && (row.showDescription ?? showDescription) && row.description && (
                           <div style={{
                             fontSize: (isVertical ? 32 : 20) * typo.descriptionFontScale,
+                            fontWeight: typo.descriptionFontWeight,
                             color: typo.descriptionColor,
                             lineHeight: 1.5,
                             fontFamily: fontFamilyStr,
@@ -1559,7 +1658,7 @@ function StatsCardsContent({
                     {titlePosition !== 'stat' && (row.showTitle ?? showTitle) && (
                       <div style={{
                         flexShrink: 0,
-                        minHeight: rowMinInfoHeight > 0 ? rowMinInfoHeight : undefined,
+                        minHeight: Math.max(rowMinInfoHeight, autoTitleHeight) || undefined,
                         background: rowTitleSectionBg ?? '#ffffff',
                         display: 'flex',
                         flexDirection: 'column',
@@ -1572,7 +1671,7 @@ function StatsCardsContent({
                       }}>
                         <div style={{
                           fontSize: (isVertical ? 72 : 52) * typo.titleFontScale,
-                          fontWeight: 800,
+                          fontWeight: typo.titleFontWeight,
                           color: rowTitleSectionBg ? typo.titleColor : '#111111',
                           lineHeight: 1.15,
                           fontFamily: fontFamilyStr,
@@ -1599,10 +1698,11 @@ function StatsCardsContent({
                         paddingBottom: isVertical ? Math.round(24 * rowDescPaddingScale) : Math.round(14 * rowDescPaddingScale),
                         paddingLeft: 0,
                         paddingRight: 0,
-                        minHeight: rowMinDescHeight > 0 ? rowMinDescHeight : Math.round(((isVertical ? 38 : 24) * typo.descriptionFontScale * 1.6 * 2) + ((isVertical ? 24 : 14) * rowDescPaddingScale * 2)),
+                        minHeight: Math.max(rowMinDescHeight, autoDescHeight) || undefined,
                       }}>
                         <div style={{
                           fontSize: (isVertical ? 38 : 24) * typo.descriptionFontScale,
+                          fontWeight: typo.descriptionFontWeight,
                           color: typo.descriptionColor,
                           lineHeight: 1.6,
                           fontFamily: fontFamilyStr,
@@ -1649,7 +1749,7 @@ function StatsCardsContent({
 
 function vsStatFontSize(stat: string): number {
   const len = stat.replace(/\s/g, '').length
-  return len <= 3 ? 150 : len <= 5 ? 120 : len <= 7 ? 96 : 74
+  return len <= 3 ? 150 : len <= 5 ? 120 : len <= 7 ? 96 : len <= 10 ? 74 : len <= 13 ? 58 : 46
 }
 
 const VS_INNER_PAD = 16
@@ -1693,7 +1793,7 @@ function VerticalStackLayout({
   const frame = useCurrentFrame()
   const fontFamilyStr = resolveFontFamily(typo)
   const bgColor = backgroundColor ?? '#3a3a3a'
-  const allRows = rows.slice(0, 12)
+  const allRows = rows
   const numCards = allRows.length
   const sequential = anim.sequential ?? true
   const fe = fillEndFn(numCards, VS_PAGE_SIZE, timing, sequential)
@@ -1805,7 +1905,7 @@ function VerticalStackLayout({
                 {showTitle && (
                   <div style={{
                     fontSize: 76 * typo.titleFontScale,
-                    fontWeight: 900,
+                    fontWeight: typo.titleFontWeight,
                     color: typo.titleColor,
                     lineHeight: 1.1,
                     letterSpacing: '-0.02em',
@@ -1820,7 +1920,7 @@ function VerticalStackLayout({
                 {showDescription && row.description && (
                   <div style={{
                     fontSize: 38 * typo.descriptionFontScale,
-                    fontWeight: 500,
+                    fontWeight: typo.descriptionFontWeight,
                     color: typo.descriptionColor,
                     lineHeight: 1.3,
                     fontFamily: fontFamilyStr,
@@ -1835,7 +1935,7 @@ function VerticalStackLayout({
                 {showStat && (
                   <div style={{
                     fontSize: vsStatFontSize(row.stat) * typo.statFontScale,
-                    fontWeight: 900,
+                    fontWeight: typo.statFontWeight,
                     color: typo.statColor !== '#ffffff' ? typo.statColor : rowAccent,
                     lineHeight: 1.05,
                     letterSpacing: '-0.03em',
@@ -1848,7 +1948,7 @@ function VerticalStackLayout({
                 {showSublabel && row.sublabel && (
                   <div style={{
                     fontSize: 36 * typo.sublabelFontScale,
-                    fontWeight: 600,
+                    fontWeight: typo.sublabelFontWeight,
                     color: typo.sublabelColor,
                     lineHeight: 1.2,
                     fontFamily: fontFamilyStr,
@@ -1894,7 +1994,7 @@ function VerticalStackLayout({
 
 function psStatFontSize(stat: string): number {
   const len = stat.replace(/\s/g, '').length
-  return len <= 3 ? 120 : len <= 5 ? 96 : len <= 7 ? 76 : 58
+  return len <= 3 ? 120 : len <= 5 ? 96 : len <= 7 ? 76 : len <= 10 ? 58 : len <= 13 ? 46 : 36
 }
 
 function PortraitStackLayout({
@@ -2048,7 +2148,7 @@ function PortraitStackLayout({
                 {showTitle && (
                   <div style={{
                     fontSize: 60 * typo.titleFontScale,
-                    fontWeight: 900,
+                    fontWeight: typo.titleFontWeight,
                     color: typo.titleColor,
                     lineHeight: 1.1,
                     letterSpacing: '-0.02em',
@@ -2063,7 +2163,7 @@ function PortraitStackLayout({
                 {showDescription && row.description && (
                   <div style={{
                     fontSize: 30 * typo.descriptionFontScale,
-                    fontWeight: 500,
+                    fontWeight: typo.descriptionFontWeight,
                     color: typo.descriptionColor,
                     lineHeight: 1.3,
                     fontFamily: fontFamilyStr,
@@ -2078,7 +2178,7 @@ function PortraitStackLayout({
                 {showStat && (
                   <div style={{
                     fontSize: psStatFontSize(row.stat) * typo.statFontScale,
-                    fontWeight: 900,
+                    fontWeight: typo.statFontWeight,
                     color: typo.statColor !== '#ffffff' ? typo.statColor : rowAccent,
                     lineHeight: 1.05,
                     letterSpacing: '-0.03em',
@@ -2091,7 +2191,7 @@ function PortraitStackLayout({
                 {showSublabel && row.sublabel && (
                   <div style={{
                     fontSize: 28 * typo.sublabelFontScale,
-                    fontWeight: 600,
+                    fontWeight: typo.sublabelFontWeight,
                     color: typo.sublabelColor,
                     lineHeight: 1.2,
                     fontFamily: fontFamilyStr,
@@ -2152,7 +2252,8 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const outroFrames = outroActive ? Math.max(1, Math.round((io?.outroDurationSecs ?? 3) * 30)) : 0
 
   const layoutMode = props.layoutMode ?? 'default'
-  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro, anim.sequential ?? true, scrollSpeed, layoutMode)
+  const isConveyor = anim.slideDirection === 'conveyor'
+  const naturalFrames = computeNaturalFrames(props.rows, props.aspectRatio, cardSize, anim.staggerFrames, animSpeed, showIntro, anim.sequential ?? true, scrollSpeed, layoutMode, isConveyor)
   const targetFrames = props.durationSecs && props.durationSecs > 0
     ? Math.round(props.durationSecs * 30)
     : naturalFrames

@@ -149,6 +149,22 @@ export const auth = betterAuth({
 		// },
 	},
 
+	account: {
+		accountLinking: {
+			enabled: true,
+			// Google verifies the email itself before issuing a token, so trust that as
+			// proof of ownership rather than requiring our own separate verification —
+			// without this, a user who signed up with email/password and never clicked
+			// the verification link gets "account_not_linked" when they try Google with
+			// the same email, even though Google already vouches for it.
+			// `requireLocalEmailVerified` isn't provider-scoped in better-auth (see
+			// oauth2/link-account.ts) — it's safe here only because Google is currently
+			// the sole social provider. Revisit if another one is added.
+			trustedProviders: ["google"],
+			requireLocalEmailVerified: false,
+		},
+	},
+
 	session: {
 		expiresIn: 60 * 60 * 24 * 7,
 		updateAge: 60 * 60 * 24,

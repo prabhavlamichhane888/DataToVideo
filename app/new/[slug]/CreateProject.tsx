@@ -12,15 +12,16 @@ import {
   DEFAULT_TYPOGRAPHY,
   DEFAULT_ANIMATION,
 } from '@/app/remotion/templates/StatsCards'
-import type { CardShape, FontFamily, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition, IntroOutroConfig, IntroOutroMode, IntroOutroTemplate, IntroOutroAnimation } from '@/app/remotion/templates/StatsCards'
+import type { CardShape, FontFamily, FontWeight, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition, IntroOutroConfig, IntroOutroMode, IntroOutroTemplate, IntroOutroAnimation } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
 import type { Project as ProjectRecord } from '@prisma/client'
 import { useSession } from '@/app/lib/auth-client'
 import UserMenu from '@/app/components/UserMenu'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useJobQueue } from '@/app/context/JobQueueContext'
-// Autosave dropped in favor of create-on-render (see handleRender below). Kept for
-// reference in case draft persistence comes back.
+// Draft persistence is a manual "Save Draft" button (see handleSaveDraft below), not
+// autosave — useAutosave.ts is kept unused for reference in case debounced autosave
+// comes back.
 // import { useAutosave } from './useAutosave'
 import { applyProjectToForm, hydrateRows } from './hydrate-project'
 
@@ -83,6 +84,56 @@ const LIB_SHAPES = [
   { label: 'Pentagon',  url: _svgUri('<polygon points="50,6 94,34 77,88 23,88 6,34" fill="#fff"/>') },
 ]
 
+// Flat 2D vector icon set — thick black outlines, bright flat colors, light-gray bg,
+// hand-authored to match a single fixed style prompt (see product brief) rather than
+// pulled from an icon font, so every icon in the tab reads as one consistent set.
+function _lifeIcon(inner: string): string {
+  return _svgUri(inner)
+}
+
+const LIB_LIFE = [
+  { label: 'Heart Beats', url: _lifeIcon('<path d="M50 85 C35 72 8 58 8 36 C8 22 18 12 30 12 C38 12 45 17 50 23 C55 17 62 12 70 12 C82 12 92 22 92 36 C92 58 65 72 50 85Z" fill="#e63946" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 50 L35 50 L42 35 L50 65 L58 45 L65 50 L85 50" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>') },
+  { label: 'Breaths', url: _lifeIcon('<line x1="50" y1="15" x2="50" y2="40" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/><path d="M50 40 C38 40 25 45 22 60 C19 75 28 82 38 78 C46 75 48 65 48 55 L48 40 Z" fill="#f4a6c1" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 40 C62 40 75 45 78 60 C81 75 72 82 62 78 C54 75 52 65 52 55 L52 40 Z" fill="#f4a6c1" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 55 C16 55 20 58 22 62" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/><path d="M88 55 C84 55 80 58 78 62" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/>') },
+  { label: 'Blinks', url: _lifeIcon('<path d="M15 52 Q50 30 85 52" fill="none" stroke="#141414" stroke-width="4.5" stroke-linecap="round"/><path d="M25 54 L20 62 M38 57 L35 66 M50 58 L50 68 M62 57 L65 66 M75 54 L80 62" stroke="#141414" stroke-width="3" stroke-linecap="round"/><path d="M30 20 L34 25 M50 15 L50 21 M70 20 L66 25" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/>') },
+  { label: 'Words', url: _lifeIcon('<path d="M15 20 h60 a10 10 0 0 1 10 10 v30 a10 10 0 0 1 -10 10 h-35 l-15 15 v-15 h-10 a10 10 0 0 1 -10 -10 v-30 a10 10 0 0 1 10 -10 Z" fill="#ffd23f" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><circle cx="35" cy="45" r="4.5" fill="#141414"/><circle cx="50" cy="45" r="4.5" fill="#141414"/><circle cx="65" cy="45" r="4.5" fill="#141414"/>') },
+  { label: 'Steps', url: _lifeIcon('<g fill="#4ea8de" stroke="#141414" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="25" cy="80" rx="7" ry="11" transform="rotate(-10 25 80)"/><ellipse cx="40" cy="62" rx="7" ry="11" transform="rotate(15 40 62)"/><ellipse cx="60" cy="45" rx="7" ry="11" transform="rotate(-10 60 45)"/><ellipse cx="75" cy="25" rx="7" ry="11" transform="rotate(15 75 25)"/></g>') },
+  { label: 'Meals', url: _lifeIcon('<circle cx="50" cy="52" r="34" fill="#ffffff" stroke="#141414" stroke-width="3.5"/><circle cx="50" cy="52" r="24" fill="none" stroke="#141414" stroke-width="2"/><path d="M30 25 L30 45 M34 25 L34 45 M38 25 L38 45 M30 45 L34 70 M38 45 L34 70" stroke="#6c757d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 25 C64 30 64 40 70 45 L70 80" stroke="#6c757d" stroke-width="4" stroke-linecap="round" fill="none"/>') },
+  { label: 'Work Hours', url: _lifeIcon('<rect x="18" y="35" width="45" height="30" rx="3" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><rect x="12" y="65" width="57" height="6" rx="2" fill="#141414"/><circle cx="78" cy="30" r="16" fill="#ffd23f" stroke="#141414" stroke-width="3.5"/><path d="M78 22 v9 l7 5" stroke="#141414" stroke-width="3" stroke-linecap="round" fill="none"/>') },
+  { label: 'Sleep', url: _lifeIcon('<rect x="12" y="55" width="76" height="20" rx="4" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><rect x="12" y="45" width="20" height="14" rx="4" fill="#ffffff" stroke="#141414" stroke-width="3.5"/><rect x="12" y="75" width="8" height="12" fill="#141414"/><rect x="80" y="75" width="8" height="12" fill="#141414"/><path d="M70 20 A14 14 0 1 0 70 34 A10 10 0 0 1 70 20 Z" fill="#ffd23f" stroke="#141414" stroke-width="2.5" stroke-linejoin="round"/>') },
+  { label: 'Laughs', url: _lifeIcon('<path d="M20 45 Q50 90 80 45 Q50 60 20 45 Z" fill="#e63946" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 45 Q50 55 75 45" fill="#ffffff" stroke="#141414" stroke-width="2.5"/><path d="M20 45 Q50 25 80 45" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>') },
+  { label: 'Days Alive', url: _lifeIcon('<path d="M25 15 h50 v10 h-50 Z" fill="#e63946" stroke="#141414" stroke-width="3"/><rect x="20" y="25" width="60" height="55" rx="4" fill="#ffffff" stroke="#141414" stroke-width="3.5"/><path d="M20 55 q30 -12 60 0" fill="none" stroke="#141414" stroke-width="2"/>') },
+  { label: 'Weekends', url: _lifeIcon('<rect x="15" y="20" width="70" height="60" rx="5" fill="#ffffff" stroke="#141414" stroke-width="3.5"/><rect x="15" y="20" width="70" height="15" rx="5" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><g stroke="#141414" stroke-width="1.5"><line x1="15" y1="50" x2="85" y2="50"/><line x1="15" y1="65" x2="85" y2="65"/><line x1="35" y1="35" x2="35" y2="80"/><line x1="55" y1="35" x2="55" y2="80"/><line x1="70" y1="35" x2="70" y2="80"/></g><circle cx="70" cy="57" r="9" fill="none" stroke="#ff8c42" stroke-width="3.5"/><circle cx="70" cy="72" r="9" fill="none" stroke="#ff8c42" stroke-width="3.5"/>') },
+  { label: 'Full Moons', url: _lifeIcon('<circle cx="50" cy="50" r="30" fill="#ffe066" stroke="#141414" stroke-width="3.5"/><path d="M40 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffffff" stroke="#141414" stroke-width="1.5"/><path d="M75 65l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffffff" stroke="#141414" stroke-width="1.5"/>') },
+  { label: 'Summers', url: _lifeIcon('<circle cx="35" cy="35" r="18" fill="#ffd23f" stroke="#141414" stroke-width="3.5"/><g stroke="#141414" stroke-width="3" stroke-linecap="round"><line x1="35" y1="8" x2="35" y2="2"/><line x1="35" y1="62" x2="35" y2="68"/><line x1="8" y1="35" x2="2" y2="35"/><line x1="62" y1="35" x2="68" y2="35"/><line x1="16" y1="16" x2="12" y2="12"/><line x1="54" y1="54" x2="58" y2="58"/><line x1="54" y1="16" x2="58" y2="12"/><line x1="16" y1="54" x2="12" y2="58"/></g><path d="M65 40 C65 30 85 30 85 40 Z" fill="#e63946" stroke="#141414" stroke-width="3"/><line x1="75" y1="40" x2="75" y2="85" stroke="#141414" stroke-width="3"/><path d="M65 85 h20" stroke="#141414" stroke-width="3" stroke-linecap="round"/>') },
+  { label: 'Trips Around The Sun', url: _lifeIcon('<ellipse cx="50" cy="50" rx="35" ry="16" fill="none" stroke="#141414" stroke-width="2" stroke-dasharray="4 4"/><circle cx="50" cy="50" r="14" fill="#ffd23f" stroke="#141414" stroke-width="3"/><circle cx="85" cy="50" r="7" fill="#4ea8de" stroke="#141414" stroke-width="2.5"/>') },
+  { label: 'Colds', url: _lifeIcon('<rect x="20" y="45" width="60" height="35" rx="4" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><ellipse cx="50" cy="45" rx="18" ry="7" fill="#ffffff" stroke="#141414" stroke-width="3"/><path d="M42 45 q8 -25 16 0" fill="#ffffff" stroke="#141414" stroke-width="2.5"/>') },
+  { label: 'Move Home', url: _lifeIcon('<path d="M20 35 L10 20 H45 L50 35" fill="#e8a45c" stroke="#141414" stroke-width="3"/><path d="M80 35 L90 20 H55 L50 35" fill="#e8a45c" stroke="#141414" stroke-width="3"/><rect x="20" y="35" width="60" height="45" fill="#e8a45c" stroke="#141414" stroke-width="3.5"/><line x1="50" y1="35" x2="50" y2="80" stroke="#141414" stroke-width="2.5"/>') },
+  { label: 'Change Jobs', url: _lifeIcon('<path d="M38 38 v-8 a6 6 0 0 1 6 -6 h12 a6 6 0 0 1 6 6 v8" fill="none" stroke="#141414" stroke-width="3.5"/><rect x="15" y="38" width="70" height="42" rx="5" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><line x1="15" y1="58" x2="85" y2="58" stroke="#141414" stroke-width="2.5"/><rect x="44" y="52" width="12" height="10" rx="2" fill="#ffd23f" stroke="#141414" stroke-width="2"/>') },
+  { label: 'Fall In Love', url: _lifeIcon('<path d="M40 75 C25 62 8 48 8 30 C8 18 17 10 27 10 C34 10 39 14 40 19 C41 14 46 10 53 10 C63 10 72 18 72 30 C72 48 55 62 40 75Z" fill="#e63946" stroke="#141414" stroke-width="3"/><path d="M60 75 C45 62 28 48 28 30 C28 18 37 10 47 10 C54 10 59 14 60 19 C61 14 66 10 73 10 C83 10 92 18 92 30 C92 48 75 62 60 75Z" fill="#ff8fa3" stroke="#141414" stroke-width="3" opacity="0.9"/>') },
+  { label: 'Reinvent Yourself', url: _lifeIcon('<path d="M35 55 q0 -35 15 -35 q15 0 15 35 q0 20 -15 25 q-15 -5 -15 -25 Z" fill="#c9a27e" stroke="#141414" stroke-width="3"/><path d="M50 30 C35 15 15 20 15 40 C15 55 35 50 50 45" fill="#4ea8de" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M50 30 C65 15 85 20 85 40 C85 55 65 50 50 45" fill="#ffd23f" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>') },
+  { label: 'Books', url: _lifeIcon('<rect x="15" y="60" width="70" height="12" rx="2" fill="#e63946" stroke="#141414" stroke-width="3"/><rect x="20" y="48" width="60" height="12" rx="2" fill="#4ea8de" stroke="#141414" stroke-width="3"/><rect x="25" y="36" width="50" height="12" rx="2" fill="#ffd23f" stroke="#141414" stroke-width="3"/>') },
+  { label: 'Say Goodbye', url: _lifeIcon('<path d="M35 85 V45 a8 8 0 0 1 16 0 v-8 a7 7 0 0 1 14 0 v6 a7 7 0 0 1 14 0 v6 a7 7 0 0 1 12 4 v18 a24 24 0 0 1 -24 24 H50 a15 15 0 0 1 -15 -15 Z" fill="#f4a688" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>') },
+  { label: 'Holidays With Family', url: _lifeIcon('<rect x="22" y="45" width="56" height="38" fill="#e63946" stroke="#141414" stroke-width="3.5"/><line x1="50" y1="45" x2="50" y2="83" stroke="#ffd23f" stroke-width="8"/><rect x="22" y="45" width="56" height="12" fill="#ffd23f" stroke="#141414" stroke-width="3"/><path d="M50 45 C35 30 25 35 30 45 C40 50 50 45 50 45 C50 45 60 50 70 45 C75 35 65 30 50 45 Z" fill="#ffd23f" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>') },
+  { label: 'Snow Fall', url: _lifeIcon('<g stroke="#4ea8de" stroke-width="4" stroke-linecap="round"><line x1="50" y1="15" x2="50" y2="85"/><line x1="15" y1="50" x2="85" y2="50"/><line x1="26" y1="26" x2="74" y2="74"/><line x1="74" y1="26" x2="26" y2="74"/></g><g stroke="#4ea8de" stroke-width="3" stroke-linecap="round"><line x1="50" y1="15" x2="42" y2="25"/><line x1="50" y1="15" x2="58" y2="25"/><line x1="50" y1="85" x2="42" y2="75"/><line x1="50" y1="85" x2="58" y2="75"/></g>') },
+  { label: 'Move Rooms/Cities', url: _lifeIcon('<path d="M20 55 L50 25 L80 55" fill="none" stroke="#141414" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="28" y="55" width="44" height="30" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><path d="M50 5 a12 12 0 0 1 12 12 c0 9 -12 22 -12 22 s-12 -13 -12 -22 a12 12 0 0 1 12 -12 Z" fill="#e63946" stroke="#141414" stroke-width="3"/><circle cx="50" cy="17" r="4" fill="#ffffff"/>') },
+  { label: '93% Time With Parents', url: _lifeIcon('<circle cx="30" cy="30" r="8" fill="#4ea8de" stroke="#141414" stroke-width="2.5"/><line x1="30" y1="38" x2="30" y2="60" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="30" y1="45" x2="48" y2="52" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="30" y1="60" x2="18" y2="80" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="30" y1="60" x2="40" y2="80" stroke="#141414" stroke-width="4" stroke-linecap="round"/><circle cx="55" cy="42" r="5" fill="#ffd23f" stroke="#141414" stroke-width="2"/><line x1="55" y1="47" x2="55" y2="62" stroke="#141414" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="52" x2="48" y2="55" stroke="#141414" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="62" x2="48" y2="75" stroke="#141414" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="62" x2="62" y2="75" stroke="#141414" stroke-width="3" stroke-linecap="round"/><rect x="75" y="30" width="10" height="20" fill="#e0e0e0" stroke="#141414" stroke-width="2"/><rect x="75" y="55" width="10" height="30" fill="#e63946" stroke="#141414" stroke-width="2.5"/>') },
+  { label: 'See Parents Twice A Year', url: _lifeIcon('<circle cx="20" cy="30" r="8" fill="#4ea8de" stroke="#141414" stroke-width="2.5"/><line x1="20" y1="38" x2="20" y2="65" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="45" x2="10" y2="55" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="45" x2="30" y2="55" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="65" x2="12" y2="85" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="20" y1="65" x2="28" y2="85" stroke="#141414" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="30" r="8" fill="#ffd23f" stroke="#141414" stroke-width="2.5"/><line x1="80" y1="38" x2="80" y2="65" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="80" y1="45" x2="70" y2="55" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="80" y1="45" x2="90" y2="55" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="80" y1="65" x2="72" y2="85" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="80" y1="65" x2="88" y2="85" stroke="#141414" stroke-width="4" stroke-linecap="round"/><line x1="32" y1="55" x2="68" y2="55" stroke="#141414" stroke-width="2" stroke-dasharray="4 4"/>') },
+  { label: 'See Your Dad', url: _lifeIcon('<circle cx="50" cy="30" r="14" fill="#e8a45c" stroke="#141414" stroke-width="3"/><rect x="35" y="44" width="30" height="35" rx="8" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><path d="M65 48 C75 40 82 45 78 55 C74 62 65 58 65 58" fill="#e8a45c" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><line x1="35" y1="58" x2="22" y2="70" stroke="#e8a45c" stroke-width="7" stroke-linecap="round"/>') },
+  { label: 'See Your Mom', url: _lifeIcon('<circle cx="50" cy="28" r="13" fill="#f4a688" stroke="#141414" stroke-width="3"/><path d="M37 22 q13 -14 26 0" fill="none" stroke="#7a4a2b" stroke-width="4"/><path d="M32 45 L50 40 L68 45 L74 82 H26 Z" fill="#e63946" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M68 45 C78 38 85 43 81 53 C77 60 68 56 68 56" fill="#f4a688" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>') },
+  { label: 'Time With Best Friend', url: _lifeIcon('<circle cx="30" cy="32" r="10" fill="#4ea8de" stroke="#141414" stroke-width="3"/><rect x="18" y="44" width="24" height="34" rx="8" fill="#4ea8de" stroke="#141414" stroke-width="3"/><circle cx="70" cy="32" r="10" fill="#ffd23f" stroke="#141414" stroke-width="3"/><rect x="58" y="44" width="24" height="34" rx="8" fill="#ffd23f" stroke="#141414" stroke-width="3"/><path d="M50 55 C46 50 38 52 38 58 C38 64 50 70 50 70 C50 70 62 64 62 58 C62 52 54 50 50 55Z" fill="#e63946" stroke="#141414" stroke-width="2.5"/>') },
+  { label: 'Watch The Sunset', url: _lifeIcon('<rect x="0" y="60" width="100" height="25" fill="#4ea8de" opacity="0.25"/><path d="M30 60 A20 20 0 0 1 70 60 Z" fill="#ff8c42" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 60 h70" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/><g stroke="#ff8c42" stroke-width="3" stroke-linecap="round"><line x1="50" y1="18" x2="50" y2="26"/><line x1="20" y1="40" x2="27" y2="44"/><line x1="80" y1="40" x2="73" y2="44"/></g>') },
+  { label: 'A Perfect Day', url: _lifeIcon('<g stroke="#ffd23f" stroke-width="3" stroke-linecap="round"><line x1="50" y1="10" x2="50" y2="18"/><line x1="50" y1="82" x2="50" y2="90"/><line x1="10" y1="50" x2="18" y2="50"/><line x1="82" y1="50" x2="90" y2="50"/></g><circle cx="50" cy="50" r="22" fill="#ffd23f" stroke="#141414" stroke-width="3.5"/><circle cx="42" cy="46" r="2.5" fill="#141414"/><circle cx="58" cy="46" r="2.5" fill="#141414"/><path d="M40 56 q10 8 20 0" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/><path d="M20 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#ffffff" stroke="#141414" stroke-width="1.5"/>') },
+  { label: 'Watch Parents Grow Old', url: _lifeIcon('<circle cx="32" cy="28" r="10" fill="#e0e0e0" stroke="#141414" stroke-width="3"/><path d="M20 30 q12 -10 24 0" fill="none" stroke="#ffffff" stroke-width="2.5"/><rect x="20" y="40" width="24" height="34" rx="8" fill="#4ea8de" stroke="#141414" stroke-width="3"/><circle cx="68" cy="28" r="10" fill="#e0e0e0" stroke="#141414" stroke-width="3"/><rect x="56" y="40" width="24" height="34" rx="8" fill="#e8a45c" stroke="#141414" stroke-width="3"/><line x1="44" y1="57" x2="56" y2="57" stroke="#141414" stroke-width="3" stroke-linecap="round"/>') },
+  { label: 'Last Heartbeat', url: _lifeIcon('<path d="M50 82 C35 69 10 55 10 33 C10 20 20 12 31 12 C39 12 45 17 50 23 C55 17 61 12 69 12 C80 12 90 20 90 33 C90 55 65 69 50 82Z" fill="#e63946" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 47 L32 47 L38 32 L46 60 L52 47 L60 47 L88 47" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>') },
+  { label: 'First Breath', url: _lifeIcon('<path d="M50 15 q-14 0 -14 14 q0 6 4 10" fill="none" stroke="#7a4a2b" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="45" r="24" fill="#f4d9c6" stroke="#141414" stroke-width="3.5"/><circle cx="42" cy="42" r="2" fill="#141414"/><circle cx="58" cy="42" r="2" fill="#141414"/><path d="M44 52 q6 4 12 0" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round"/><path d="M30 70 q20 18 40 0 v10 q-20 14 -40 0 Z" fill="#a7d8f0" stroke="#141414" stroke-width="3"/>') },
+  { label: 'Live Today', url: _lifeIcon('<line x1="10" y1="65" x2="90" y2="65" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/><path d="M28 65 A22 22 0 0 1 72 65 Z" fill="#ffd23f" stroke="#141414" stroke-width="3.5"/><path d="M50 40 v-20 M43 27 l7 -7 7 7" fill="none" stroke="#e63946" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>') },
+  { label: 'One Life, No Save File', url: _lifeIcon('<circle cx="50" cy="18" r="10" fill="#ffd23f" opacity="0.5"/><rect x="42" y="45" width="16" height="35" fill="#f4e3c1" stroke="#141414" stroke-width="3"/><path d="M50 45 q-6 -10 0 -18 q6 8 0 18Z" fill="#ff8c42" stroke="#141414" stroke-width="2.5" stroke-linejoin="round"/><line x1="30" y1="80" x2="70" y2="80" stroke="#141414" stroke-width="3" stroke-linecap="round"/>') },
+  { label: 'Alive Right Now', url: _lifeIcon('<circle cx="50" cy="50" r="34" fill="#ffd23f" opacity="0.22"/><circle cx="50" cy="30" r="10" fill="#4ea8de" stroke="#141414" stroke-width="3"/><path d="M35 75 v-15 a15 15 0 0 1 30 0 v15" fill="#4ea8de" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>') },
+  { label: '8 Billion People', url: _lifeIcon('<circle cx="50" cy="50" r="32" fill="#4ea8de" stroke="#141414" stroke-width="3.5"/><path d="M25 35 q15 -10 30 0 q15 10 20 -2" fill="none" stroke="#2d8a4e" stroke-width="6" stroke-linecap="round"/><path d="M20 60 q20 10 35 2 q15 -8 25 5" fill="none" stroke="#2d8a4e" stroke-width="6" stroke-linecap="round"/><g fill="#141414"><circle cx="30" cy="30" r="1.5"/><circle cx="60" cy="25" r="1.5"/><circle cx="70" cy="45" r="1.5"/><circle cx="35" cy="65" r="1.5"/><circle cx="55" cy="70" r="1.5"/><circle cx="70" cy="65" r="1.5"/><circle cx="45" cy="45" r="1.5"/></g>') },
+  { label: 'No Do-Over', url: _lifeIcon('<path d="M25 15 h50 v10 l-20 25 l20 25 v10 h-50 v-10 l20 -25 l-20 -25 Z" fill="#f4e3c1" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 22 h36 l-18 20 Z" fill="#e8a45c"/><path d="M32 78 h36 l-18 -20 Z" fill="#e8a45c"/><line x1="50" y1="46" x2="50" y2="54" stroke="#e8a45c" stroke-width="2"/>') },
+  { label: 'Subscribe Finale', url: _lifeIcon('<path d="M50 15 a20 20 0 0 1 20 20 v10 c0 8 4 12 8 15 H22 c4 -3 8 -7 8 -15 v-10 a20 20 0 0 1 20 -20Z" fill="#e63946" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 65 a8 8 0 0 0 16 0" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/><path d="M78 70 C74 65 66 68 66 74 C66 80 78 86 78 86 C78 86 90 80 90 74 C90 68 82 65 78 70Z" fill="#ff8fa3" stroke="#141414" stroke-width="2.5"/>') },
+]
+
 interface Props { template: Template; renderCredits?: number; initialProject?: ProjectRecord }
 export type Quality = '720p' | '1080p' | '1440p' | '4K'
 type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation' | 'introOutro'
@@ -120,6 +171,10 @@ export interface FormState {
   typoSublabelScale: number
   typoTitleScale: number
   typoDescScale: number
+  typoStatWeight: number
+  typoSublabelWeight: number
+  typoTitleWeight: number
+  typoDescWeight: number
   backgroundColor: string
   cardStatBg: string
   cardInfoBg: string
@@ -365,6 +420,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale,
       typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale,
       typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale,
+      typoStatWeight: DEFAULT_TYPOGRAPHY.statFontWeight,
+      typoSublabelWeight: DEFAULT_TYPOGRAPHY.sublabelFontWeight,
+      typoTitleWeight: DEFAULT_TYPOGRAPHY.titleFontWeight,
+      typoDescWeight: DEFAULT_TYPOGRAPHY.descriptionFontWeight,
       backgroundColor: '#050505',
       cardStatBg: '#141414',
       cardInfoBg: '#111111',
@@ -373,7 +432,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       countUp: DEFAULT_ANIMATION.countUp,
       bouncePreset: DEFAULT_ANIMATION.bouncePreset,
       shapeAnim: DEFAULT_ANIMATION.shapeAnim,
-      staggerFrames: 45,
+      staggerFrames: 35,
       animSpeed: DEFAULT_ANIMATION.animSpeed,
       showIntro: DEFAULT_ANIMATION.showIntro,
       sequential: DEFAULT_ANIMATION.sequential,
@@ -460,6 +519,8 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const [isMuted, setIsMuted] = useState(false)
   const [isRendering, setIsRendering] = useState(false)
   const [renderError, setRenderError] = useState<string | null>(null)
+  const [savedProjectId, setSavedProjectId] = useState<string | null>(initialProject?.projectId ?? null)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [musicUploading, setMusicUploading] = useState(false)
   const [musicFileName, setMusicFileName] = useState<string | null>(null)
   const [voiceoverUploading, setVoiceoverUploading] = useState(false)
@@ -482,7 +543,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     | null
   >(null)
   const [imageModalTab, setImageModalTab] = useState<'library' | 'upload' | 'url'>('library')
-  const [imageLibCat, setImageLibCat] = useState<'flags' | 'emojis' | 'shapes'>('flags')
+  const [imageLibCat, setImageLibCat] = useState<'flags' | 'emojis' | 'shapes' | 'life'>('flags')
   const [globalImageScale, setGlobalImageScale] = useState(1.0)
 
   const playerRef = useRef<PlayerRef>(null)
@@ -521,9 +582,8 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   }, [isPreviewPlaying])
 
   const addRow = useCallback(() => {
-    if (editableRows.length >= template.rowCap) return
     setEditableRows(rows => [...rows, emptyRow()])
-  }, [editableRows.length, template.rowCap])
+  }, [])
 
   const setRowImageUrl = useCallback((index: number, url: string) => {
     setEditableRows(rows => rows.map((r, i) => i === index ? { ...r, imageUrl: url || undefined, imagePreview: url || undefined, imageUploading: false } : r))
@@ -730,7 +790,8 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   })
 
   const isVertical = form.aspectRatio === '9:16'
-  const scrollPageSize = isVertical ? 1 : 4
+  const isConveyor = form.slideDirection === 'conveyor'
+  const scrollPageSize = isConveyor ? 1 : isVertical ? 1 : 4
   const numScrolls = Math.max(0, previewRows.length - scrollPageSize)
   const compW = isVertical ? 1080 : 1920
   const compH = isVertical ? 1920 : 1080
@@ -739,9 +800,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   // editor's live duration/preview here (see the note in the Intro/Outro panel).
   const previewCustomIntroFrames = form.introEnabled && form.introMode === 'text' ? Math.max(1, Math.round(form.introDurationSecs * 30)) : 0
   const previewOutroFrames = form.outroEnabled && form.outroMode === 'text' ? Math.max(1, Math.round(form.outroDurationSecs * 30)) : 0
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames)
-  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames)
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
+  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, form.durationSecs ?? undefined, isConveyor)
 
   const seekToMouseX = useCallback((clientX: number) => {
     const rect = timelineRef.current?.getBoundingClientRect()
@@ -811,9 +872,11 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     titleColor: form.typoTitleColor, descriptionColor: form.typoDescColor,
     statFontScale: form.typoStatScale, sublabelFontScale: form.typoSublabelScale,
     titleFontScale: form.typoTitleScale, descriptionFontScale: form.typoDescScale,
+    statFontWeight: form.typoStatWeight as FontWeight, sublabelFontWeight: form.typoSublabelWeight as FontWeight,
+    titleFontWeight: form.typoTitleWeight as FontWeight, descriptionFontWeight: form.typoDescWeight as FontWeight,
     ...(customFontName ? {
       customFontFamily: `'${customFontName}', sans-serif`,
-      customFontImportUrl: `https://fonts.googleapis.com/css2?family=${customFontName.replace(/\s+/g, '+')}:wght@400;500;600;700&display=swap`,
+      customFontImportUrl: `https://fonts.googleapis.com/css2?family=${customFontName.replace(/\s+/g, '+')}:wght@400;500;600;700;800;900&display=swap`,
     } : {}),
   }
 
@@ -895,11 +958,35 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     outroAnimation: form.outroAnimation, outroTitleColor: form.outroTitleColor || null, outroSubtitleColor: form.outroSubtitleColor || null,
     outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize,
   }
-  // Nothing worth persisting until there's a title — avoids creating empty DRAFT rows
-  // for every visitor who opens the editor and leaves.
-  // const { status: saveStatus, projectId: savedProjectId, flush: flushSave } = useAutosave(
-  //   projectPayload, form.title.trim().length > 0, initialProject?.projectId
-  // )
+  // Manual save only (no autosave — see useAutosave.ts for the debounced version kept
+  // for reference). POSTs a new DRAFT row on first save, PATCHes it on every save after.
+  const lastSavedPayloadRef = useRef<string | null>(null)
+  const handleSaveDraft = useCallback(async () => {
+    if (!form.title.trim()) { setRenderError('Add a title before saving.'); return }
+    setSaveStatus('saving')
+    const payloadJson = JSON.stringify(projectPayload)
+    try {
+      const res = await fetch(savedProjectId ? `/api/projects/${savedProjectId}` : '/api/projects', {
+        method: savedProjectId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payloadJson,
+      })
+      if (!res.ok) throw new Error(await res.text())
+      if (!savedProjectId) setSavedProjectId((await res.json()).projectId)
+      lastSavedPayloadRef.current = payloadJson
+      setSaveStatus('saved')
+    } catch {
+      setSaveStatus('error')
+    }
+  }, [form.title, savedProjectId, projectPayload])
+
+  // Stale "Saved" label misleads once the user edits again — drop back to idle.
+  useEffect(() => {
+    if (saveStatus === 'saved' && JSON.stringify(projectPayload) !== lastSavedPayloadRef.current) {
+      setSaveStatus('idle')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(projectPayload)])
 
   const dispTotalSecs = previewRows.length > 0 ? previewDuration / 30 : 0
   const dispMins = Math.floor(dispTotalSecs / 60)
@@ -921,27 +1008,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     // `finally` reset below — CreateProject is about to unmount so there's nothing to re-enable.
     let redirecting = false
     try {
-      // Was: reuse the id autosave had already created (or flushSave() if the debounce
-      // hadn't landed yet), then PATCH+queue that existing DRAFT row via
-      // /api/render/[projectId]/start.
-      // let projectId = savedProjectId
-      // if (!projectId) {
-      //   const created = await flushSave()
-      //   if (!created.ok || !created.projectId) {
-      //     setRenderError('Could not save your project. Please try again.')
-      //     return
-      //   }
-      //   projectId = created.projectId
-      // }
-      // const startRes = await fetch(`/api/render/${projectId}/start`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(projectPayload),
-      // })
-
-      // Now: no draft row exists yet — create the Project and queue the render in one
-      // call, the same shape as /api/render/[projectId]/start's own body.
-      const startRes = await fetch('/api/render', {
+      // If a draft was already saved (Save Draft button), queue that same row via
+      // /api/render/[projectId]/start instead of creating a second, duplicate Project.
+      const startRes = await fetch(savedProjectId ? `/api/render/${savedProjectId}/start` : '/api/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(projectPayload),
@@ -1153,6 +1222,14 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
               {isPreviewPlaying ? 'Pause' : 'Preview'}
             </button>
             <button
+              onClick={handleSaveDraft}
+              disabled={!form.title.trim() || saveStatus === 'saving'}
+              className="flex items-center gap-[6px] rounded-md px-[14px] py-[7px] text-[11px] transition-all"
+              style={{ background: 'none', border: '1px solid #EBEBEB', color: form.title.trim() ? '#555' : '#BBB', cursor: form.title.trim() ? 'pointer' : 'not-allowed' }}
+            >
+              {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : saveStatus === 'error' ? 'Retry Save' : 'Save Draft'}
+            </button>
+            <button
               onClick={handleRender}
               disabled={!canRender || isRendering}
               className="rnd-btn flex items-center gap-[7px] rounded-md px-5 py-2 text-[13px] font-bold"
@@ -1238,7 +1315,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         <a href={`/templates/${template.slug}.xlsx`} download className="text-[9px] text-[var(--dtv-muted)] no-underline transition-colors" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>template.xlsx</a>
                         {form.errors?.file && <span className="text-[8px] text-[#ef4444]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>⚠ {form.errors.file}</span>}
                         <div className="ml-auto flex items-center gap-[6px]">
-                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: filledRows.length >= template.rowCap ? ac : 'var(--dtv-muted)' }}>{filledRows.length}/{template.rowCap}</span>
+                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: 'var(--dtv-muted)' }}>{filledRows.length}</span>
                           <div className="flex gap-[2px]">
                             <button onClick={() => setDataView('list')} title="List view" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] p-0 transition-all" style={{ background: dataView === 'list' ? ac : 'none', border: `1px solid ${dataView === 'list' ? ac : 'var(--dtv-border)'}`, color: dataView === 'list' ? '#fff' : 'var(--dtv-muted)' }}>
                               <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x="0.5" y="1" width="9" height="1.5" rx="0.5" fill="currentColor"/><rect x="0.5" y="4.25" width="9" height="1.5" rx="0.5" fill="currentColor"/><rect x="0.5" y="7.5" width="9" height="1.5" rx="0.5" fill="currentColor"/></svg>
@@ -1308,7 +1385,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                                   </div>
                                   <div className="flex items-center gap-2">
                                     <div className="acc-field-label" style={{ marginBottom: 0 }}>IMAGE</div>
-                                    <div className="img-cell relative flex h-[30px] w-10 cursor-pointer items-center justify-center overflow-hidden rounded bg-[#F7F7F7]" onClick={() => row.imagePreview ? setExpandCell({ kind: 'image', row: i }) : cardImageInputRefs.current[i]?.click()} title={row.imagePreview ? 'Edit image / resize' : 'Add image'} style={{ border: `1px solid ${row.imagePreview ? `${ac}50` : '#E8E8E8'}` }}>
+                                    <div className="img-cell relative flex h-[30px] w-10 cursor-pointer items-center justify-center overflow-hidden rounded bg-[#F7F7F7]" onClick={() => setExpandCell({ kind: 'image', row: i })} title={row.imagePreview ? 'Edit image / resize' : 'Add image'} style={{ border: `1px solid ${row.imagePreview ? `${ac}50` : '#E8E8E8'}` }}>
                                       {row.imageUploading
                                         ? <svg width="10" height="10" viewBox="0 0 12 12" fill="none" style={{ animation: 'spin 1s linear infinite' }}><circle cx="6" cy="6" r="4.5" stroke="#E0E0E0" strokeWidth="1.5"/><path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" stroke={ac} strokeWidth="1.5" strokeLinecap="round"/></svg>
                                         : row.imagePreview
@@ -1387,9 +1464,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                           </div>
                         )
                       })()}
-                      <button className="add-row-btn flex w-full items-center gap-[5px] border-t border-[var(--dtv-border)] px-3 py-2 text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" onClick={addRow} disabled={editableRows.length >= template.rowCap} style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                      <button className="add-row-btn flex w-full items-center gap-[5px] border-t border-[var(--dtv-border)] px-3 py-2 text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" onClick={addRow} style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
                         <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-                        {editableRows.length >= template.rowCap ? `Max ${template.rowCap} rows` : 'Add row'}
+                        Add row
                       </button>
 
                       <input ref={fileInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
@@ -1410,7 +1487,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         <a href={`/templates/${template.slug}.xlsx`} download className="text-[9px] text-[var(--dtv-muted)] no-underline transition-colors" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>template.xlsx</a>
                         {form.errors?.file && <span className="text-[8px] text-[#ef4444]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>⚠ {form.errors.file}</span>}
                         {editableGenericRows && (
-                          <span className="ml-auto text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{editableGenericRows.length}/{template.rowCap}</span>
+                          <span className="ml-auto text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{editableGenericRows.length}</span>
                         )}
                       </div>
                       <input ref={fileInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e => e.target.files?.[0] && handleExcelUpload(e.target.files[0])} />
@@ -2100,6 +2177,20 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                     </div>
                   </div>
                   <div>
+                    <div className="mb-2.5 text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Font Weight (Boldness)</div>
+                    <div className="flex flex-col gap-2.5">
+                      {([{ label: 'Stat', key: 'typoStatWeight' as const, val: form.typoStatWeight }, { label: 'Sublabel', key: 'typoSublabelWeight' as const, val: form.typoSublabelWeight }, { label: 'Title', key: 'typoTitleWeight' as const, val: form.typoTitleWeight }, { label: 'Desc', key: 'typoDescWeight' as const, val: form.typoDescWeight }]).map(({ label, key, val }) => (
+                        <div key={key}>
+                          <div className="mb-1 flex justify-between">
+                            <span className="text-[9px] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{label}</span>
+                            <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{val}</span>
+                          </div>
+                          <input type="range" min={400} max={900} step={100} value={val} onChange={e => setForm(f => ({ ...f, [key]: parseInt(e.target.value, 10) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
                     <div className="mb-2.5 text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Text Colors</div>
                     <div className="flex flex-col gap-2">
                       {([{ label: 'Stat', key: 'typoStatColor' as const, val: form.typoStatColor }, { label: 'Sublabel', key: 'typoSublabelColor' as const, val: form.typoSublabelColor }, { label: 'Title', key: 'typoTitleColor' as const, val: form.typoTitleColor }, { label: 'Desc', key: 'typoDescColor' as const, val: form.typoDescColor }]).map(({ label, key, val }) => (
@@ -2150,7 +2241,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   </div>
                   */}
                   <button
-                    onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoCustomFontName: '', typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale }))}
+                    onClick={() => setForm(f => ({ ...f, typoFontFamily: DEFAULT_TYPOGRAPHY.fontFamily, typoCustomFontName: '', typoStatColor: DEFAULT_TYPOGRAPHY.statColor, typoSublabelColor: DEFAULT_TYPOGRAPHY.sublabelColor, typoTitleColor: DEFAULT_TYPOGRAPHY.titleColor, typoDescColor: DEFAULT_TYPOGRAPHY.descriptionColor, typoStatScale: DEFAULT_TYPOGRAPHY.statFontScale, typoSublabelScale: DEFAULT_TYPOGRAPHY.sublabelFontScale, typoTitleScale: DEFAULT_TYPOGRAPHY.titleFontScale, typoDescScale: DEFAULT_TYPOGRAPHY.descriptionFontScale, typoStatWeight: DEFAULT_TYPOGRAPHY.statFontWeight, typoSublabelWeight: DEFAULT_TYPOGRAPHY.sublabelFontWeight, typoTitleWeight: DEFAULT_TYPOGRAPHY.titleFontWeight, typoDescWeight: DEFAULT_TYPOGRAPHY.descriptionFontWeight }))}
                     className="cursor-pointer self-start border border-[var(--dtv-border)] bg-none px-3.5 py-1.5 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)] transition-all"
                     style={{ fontFamily: 'var(--font-jetbrains), monospace' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
@@ -2171,7 +2262,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   <div>
                     <div className="mb-2.5 text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Slide Direction</div>
                     <div className="flex flex-wrap gap-1">
-                      {([{ id: 'right', label: '→ Right' }, { id: 'left', label: '← Left' }, { id: 'bottom', label: '↑ Bottom' }, { id: 'fade', label: '✦ Fade' }] as { id: SlideDirection; label: string }[]).map(o => (
+                      {([{ id: 'right', label: '→ Right' }, { id: 'right-sweep', label: '⇐ Sweep In' }, { id: 'left', label: '← Left' }, { id: 'left-sweep', label: '⇒ Sweep In' }, { id: 'block-sweep', label: '⇐ Whole Row' }, { id: 'conveyor', label: '⇐ Conveyor' }, { id: 'bottom', label: '↑ Bottom' }, { id: 'fade', label: '✦ Fade' }] as { id: SlideDirection; label: string }[]).map(o => (
                         <button key={o.id} onClick={() => setForm(f => ({ ...f, slideDirection: o.id }))} className="cursor-pointer px-[10px] py-[5px] text-[9px] tracking-[0.05em] transition-all" style={{ background: form.slideDirection === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.slideDirection === o.id ? ac : 'var(--dtv-border)'}`, color: form.slideDirection === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.slideDirection === o.id ? 700 : 400 }}>{o.label}</button>
                       ))}
                     </div>
@@ -2201,7 +2292,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   <div>
                     <div className="mb-2.5 text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Card Delay</div>
                     <div className="flex gap-1">
-                      {([{ id: 'quick', label: 'Quick', frames: 15 }, { id: 'normal', label: 'Normal', frames: 45 }, { id: 'slow', label: 'Slow', frames: 90 }] as { id: string; label: string; frames: number }[]).map(o => (
+                      {([{ id: 'quick', label: 'Quick', frames: 8 }, { id: 'normal', label: 'Normal', frames: 35 }, { id: 'slow', label: 'Slow', frames: 110 }] as { id: string; label: string; frames: number }[]).map(o => (
                         <button key={o.id} onClick={() => setForm(f => ({ ...f, staggerFrames: o.frames }))} className="cursor-pointer px-[10px] py-[5px] text-[9px] tracking-[0.05em] transition-all" style={{ background: form.staggerFrames === o.frames ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.staggerFrames === o.frames ? ac : 'var(--dtv-border)'}`, color: form.staggerFrames === o.frames ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.staggerFrames === o.frames ? 700 : 400 }}>{o.label}</button>
                       ))}
                     </div>
@@ -2211,7 +2302,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   <div>
                     <div className="mb-2.5 text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Animation Speed</div>
                     <div className="flex gap-1">
-                      {([{ id: 'fast', label: '⚡ Fast', value: 0.5 }, { id: 'normal', label: 'Normal', value: 1.0 }, { id: 'slow', label: 'Slow', value: 2.0 }] as { id: string; label: string; value: number }[]).map(o => (
+                      {([{ id: 'fast', label: '⚡ Fast', value: 0.4 }, { id: 'normal', label: 'Normal', value: 1.0 }, { id: 'slow', label: 'Slow', value: 2.5 }] as { id: string; label: string; value: number }[]).map(o => (
                         <button key={o.id} onClick={() => setForm(f => ({ ...f, animSpeed: o.value }))} className="cursor-pointer px-[10px] py-[5px] text-[9px] tracking-[0.05em] transition-all" style={{ background: form.animSpeed === o.value ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.animSpeed === o.value ? ac : 'var(--dtv-border)'}`, color: form.animSpeed === o.value ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.animSpeed === o.value ? 700 : 400 }}>{o.label}</button>
                       ))}
                     </div>
@@ -2268,7 +2359,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   </div>
 
                   <button
-                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: 45, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null, scrollSpeed: DEFAULT_ANIMATION.scrollSpeed, pageTransition: 'slide' as PageTransition, shapeShadow: 'md' as ShapeShadow, shadowSize: 1.0 }))}
+                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: 35, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null, scrollSpeed: DEFAULT_ANIMATION.scrollSpeed, pageTransition: 'slide' as PageTransition, shapeShadow: 'md' as ShapeShadow, shadowSize: 1.0 }))}
                     className="cursor-pointer self-start border border-[var(--dtv-border)] bg-none px-3.5 py-1.5 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)] transition-all"
                     style={{ fontFamily: 'var(--font-jetbrains), monospace' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
@@ -2573,7 +2664,6 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       <div>
                         <div className="mb-1 text-[7px] uppercase tracking-[0.12em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Cards</div>
                         <div className="text-[15px] font-extrabold leading-none text-[var(--dtv-text)]" style={{ fontFamily: 'var(--font-syne), sans-serif' }}>{filledRows.length}</div>
-                        <div className="mt-0.5 text-[7px] tracking-[0.04em] text-[var(--dtv-surface-2)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>of {template.rowCap} max</div>
                       </div>
                     )}
                   </div>
@@ -2751,7 +2841,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
           ? LIB_FLAGS.map(f => ({ label: f.label, url: `${TWEMOJI}/${f.code}.svg` }))
           : imageLibCat === 'emojis'
             ? LIB_EMOJIS.map(e => ({ label: e.label, url: `${TWEMOJI}/${e.code}.svg` }))
-            : LIB_SHAPES
+            : imageLibCat === 'life'
+              ? LIB_LIFE
+              : LIB_SHAPES
         const pickLibItem = (url: string) => {
           setEditableRows(rows => rows.map((r, ri) => ri === expandCell.row ? { ...r, imageUrl: url, imagePreview: url } : r))
         }
@@ -2782,9 +2874,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   <div className="flex flex-col gap-3 px-[18px] py-3.5">
                     {/* Category pills */}
                     <div className="flex gap-1.5">
-                      {(['flags', 'emojis', 'shapes'] as const).map(cat => (
+                      {(['flags', 'emojis', 'shapes', 'life'] as const).map(cat => (
                         <button key={cat} onClick={() => setImageLibCat(cat)} className="cursor-pointer rounded-[20px] px-3 py-1 text-[9px] uppercase tracking-[0.06em]" style={{ border: `1px solid ${imageLibCat === cat ? ac : '#E0E0E0'}`, background: imageLibCat === cat ? `${ac}12` : 'transparent', color: imageLibCat === cat ? ac : '#666', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: imageLibCat === cat ? 700 : 500 }}>
-                          {cat === 'flags' ? '🏳 Flags' : cat === 'emojis' ? '😀 Emojis' : '◆ Shapes'}
+                          {cat === 'flags' ? '🏳 Flags' : cat === 'emojis' ? '😀 Emojis' : cat === 'shapes' ? '◆ Shapes' : '❤ Life'}
                         </button>
                       ))}
                     </div>
@@ -2795,7 +2887,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         return (
                           <button key={item.url} onClick={() => pickLibItem(item.url)} title={item.label} className="flex cursor-pointer flex-col items-center justify-center gap-[3px] rounded-lg px-1 py-1.5 transition-colors" style={{ border: `1.5px solid ${selected ? ac : '#E8E8E8'}`, background: selected ? `${ac}10` : '#FAFAFA' }}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={item.url} alt={item.label} style={{ width: imageLibCat === 'shapes' ? '28px' : '32px', height: imageLibCat === 'shapes' ? '28px' : '22px', objectFit: 'contain', background: imageLibCat === 'shapes' ? '#1a1a2e' : 'transparent', borderRadius: imageLibCat === 'shapes' ? '4px' : 0, padding: imageLibCat === 'shapes' ? '3px' : 0 }} />
+                            <img src={item.url} alt={item.label} style={{ width: imageLibCat === 'shapes' ? '28px' : '32px', height: imageLibCat === 'shapes' ? '28px' : imageLibCat === 'life' ? '32px' : '22px', objectFit: 'contain', background: imageLibCat === 'shapes' ? '#1a1a2e' : 'transparent', borderRadius: imageLibCat === 'shapes' ? '4px' : 0, padding: imageLibCat === 'shapes' ? '3px' : 0 }} />
                             <span className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-center text-[7px] leading-[1.2]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: selected ? ac : '#888', fontWeight: selected ? 700 : 400 }}>{item.label}</span>
                           </button>
                         )
