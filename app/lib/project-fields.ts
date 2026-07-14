@@ -13,7 +13,7 @@ const nullable = <T,>(body: Body, key: string, coerce: (v: unknown) => T | undef
   key in body ? (coerce(body[key]) ?? null) : undefined
 
 const STYLE_KEYS = [
-  'cardStatBg', 'cardInfoBg', 'shapeShadow', 'shadowSize',
+  'cardStatBg', 'cardInfoBg', 'shapeShadow', 'shadowSize', 'shape3d',
   'cardPaddingTop', 'cardPaddingRight', 'cardPaddingBottom', 'cardPaddingLeft',
   'layoutMode', 'imageMode', 'showStat', 'showSublabel', 'showTitle', 'showDescription',
   'titlePosition', 'infoPaddingScale', 'minInfoHeight', 'descPaddingScale', 'minDescHeight',
@@ -31,6 +31,7 @@ function buildStyleConfig(body: Body) {
     cardInfoBg: str(body.cardInfoBg) ?? null,
     shapeShadow: str(body.shapeShadow) ?? null,
     shadowSize: num(body.shadowSize) ?? null,
+    shape3d: bool(body.shape3d) ?? null,
     cardPaddingTop: num(body.cardPaddingTop) ?? null,
     cardPaddingRight: num(body.cardPaddingRight) ?? null,
     cardPaddingBottom: num(body.cardPaddingBottom) ?? null,
@@ -61,9 +62,9 @@ function buildStyleConfig(body: Body) {
 
 const INTRO_OUTRO_KEYS = [
   'introEnabled', 'introMode', 'introTemplate', 'introTitleText', 'introSubtitleText', 'introBackgroundColor', 'introDurationSecs', 'introMediaUrl', 'introLogoUrl',
-  'introAnimation', 'introTitleColor', 'introSubtitleColor', 'introTitleSize', 'introSubtitleSize',
+  'introAnimation', 'introTitleColor', 'introSubtitleColor', 'introTitleSize', 'introSubtitleSize', 'introSpeedIndependent', 'introSpeedScale',
   'outroEnabled', 'outroMode', 'outroTemplate', 'outroTitleText', 'outroSubtitleText', 'outroBackgroundColor', 'outroDurationSecs', 'outroMediaUrl', 'outroLogoUrl',
-  'outroAnimation', 'outroTitleColor', 'outroSubtitleColor', 'outroTitleSize', 'outroSubtitleSize',
+  'outroAnimation', 'outroTitleColor', 'outroSubtitleColor', 'outroTitleSize', 'outroSubtitleSize', 'outroCardCount',
 ] as const
 
 // Same additive-only idiom as buildStyleConfig above — only built when the caller
@@ -73,7 +74,7 @@ function buildIntroOutroConfig(body: Body) {
   return {
     introEnabled: bool(body.introEnabled) ?? false,
     introMode: str(body.introMode) ?? 'text',
-    introTemplate: str(body.introTemplate) ?? 'minimal',
+    introTemplate: str(body.introTemplate) ?? 'logo',
     introTitleText: str(body.introTitleText) ?? '',
     introSubtitleText: str(body.introSubtitleText) ?? '',
     introBackgroundColor: str(body.introBackgroundColor) ?? '#0a0a0a',
@@ -85,6 +86,8 @@ function buildIntroOutroConfig(body: Body) {
     introSubtitleColor: str(body.introSubtitleColor) ?? '',
     introTitleSize: num(body.introTitleSize) ?? 1,
     introSubtitleSize: num(body.introSubtitleSize) ?? 1,
+    introSpeedIndependent: bool(body.introSpeedIndependent) ?? false,
+    introSpeedScale: num(body.introSpeedScale) ?? 1,
     outroEnabled: bool(body.outroEnabled) ?? false,
     outroMode: str(body.outroMode) ?? 'text',
     outroTemplate: str(body.outroTemplate) ?? 'minimal',
@@ -99,7 +102,17 @@ function buildIntroOutroConfig(body: Body) {
     outroSubtitleColor: str(body.outroSubtitleColor) ?? '',
     outroTitleSize: num(body.outroTitleSize) ?? 1,
     outroSubtitleSize: num(body.outroSubtitleSize) ?? 1,
+    outroCardCount: num(body.outroCardCount) ?? 4,
   }
+}
+
+// Standalone from styleConfig/animation/introOutro on purpose — thumbnail styling is its
+// own thing, edited independently of (and never read by) the real video's own render.
+function buildThumbnailConfig(body: Body) {
+  if (!('thumbnailCardColors' in body) && !('thumbnailGlowIntensity' in body)) return undefined
+  const raw = body.thumbnailCardColors
+  const cardColors = Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string') : []
+  return { cardColors, glowIntensity: num(body.thumbnailGlowIntensity) ?? 0.5 }
 }
 
 // Single source of truth for every optional Project field. Used by both create (POST) and
@@ -131,5 +144,6 @@ export function parseProjectFields(body: Body) {
     animation: json(body.animation),
     styleConfig: buildStyleConfig(body),
     introOutro: buildIntroOutroConfig(body),
+    thumbnailConfig: buildThumbnailConfig(body),
   }
 }

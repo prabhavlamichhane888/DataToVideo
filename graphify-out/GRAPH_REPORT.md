@@ -1,16 +1,16 @@
-# Graph Report - DataToVideo  (2026-07-10)
+# Graph Report - DataToVideo  (2026-07-14)
 
 ## Corpus Check
-- 142 files · ~83,534 words
+- 149 files · ~91,471 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 708 nodes · 1131 edges · 61 communities (46 shown, 15 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.85)
+- 724 nodes · 1160 edges · 64 communities (48 shown, 16 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 16 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fd450a74`
+- Built from commit: `15d6db72`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -37,6 +37,7 @@
 - [[_COMMUNITY_Community 19|Community 19]]
 - [[_COMMUNITY_Community 20|Community 20]]
 - [[_COMMUNITY_Community 21|Community 21]]
+- [[_COMMUNITY_Community 23|Community 23]]
 - [[_COMMUNITY_Community 25|Community 25]]
 - [[_COMMUNITY_Community 26|Community 26]]
 - [[_COMMUNITY_Community 27|Community 27]]
@@ -55,6 +56,7 @@
 - [[_COMMUNITY_Community 48|Community 48]]
 - [[_COMMUNITY_Community 49|Community 49]]
 - [[_COMMUNITY_Community 50|Community 50]]
+- [[_COMMUNITY_Community 51|Community 51]]
 - [[_COMMUNITY_Community 52|Community 52]]
 - [[_COMMUNITY_Community 53|Community 53]]
 - [[_COMMUNITY_Community 54|Community 54]]
@@ -64,30 +66,31 @@
 - [[_COMMUNITY_Community 58|Community 58]]
 - [[_COMMUNITY_Community 59|Community 59]]
 - [[_COMMUNITY_Community 60|Community 60]]
+- [[_COMMUNITY_Community 63|Community 63]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 50 edges
-2. `auth` - 30 edges
+2. `auth` - 31 edges
 3. `Template System` - 20 edges
 4. `Architecture` - 17 edges
 5. `compilerOptions` - 16 edges
 6. `parseProjectFields()` - 14 edges
 7. `FormState` - 13 edges
 8. `UAT Deploy — step by step` - 12 edges
-9. `uploadFile()` - 11 edges
-10. `getTemplate()` - 9 edges
+9. `uploadFile()` - 12 edges
+10. `renderQueue` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Next.js Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
   public/next.svg → product.md
 - `Vercel Logo SVG` --conceptually_related_to--> `DataToVideo SaaS Platform`  [INFERRED]
   public/vercel.svg → product.md
-- `PlaceholdersAndVanishInput()` --calls--> `cn()`  [EXTRACTED]
-  components/ui/placeholders-and-vanish-input.tsx → lib/utils.ts
-- `Toaster()` --calls--> `useTheme()`  [INFERRED]
-  components/ui/sonner.tsx → app/remotion/shared/ThemeProvider.tsx
-- `AnimatedGradientText()` --calls--> `cn()`  [EXTRACTED]
-  components/magicui/animated-gradient-text.tsx → lib/utils.ts
+- `Cover()` --calls--> `cn()`  [EXTRACTED]
+  components/ui/cover.tsx → lib/utils.ts
+- `Beam()` --calls--> `cn()`  [EXTRACTED]
+  components/ui/cover.tsx → lib/utils.ts
+- `CircleIcon()` --calls--> `cn()`  [EXTRACTED]
+  components/ui/cover.tsx → lib/utils.ts
 
 ## Import Cycles
 - None detected.
@@ -99,7 +102,7 @@
 - **Payment & Queue Flow** — concept_stripe_checkout_api, concept_stripe_webhook_api, concept_bullmq_queue, concept_project_status_enum [EXTRACTED 1.00]
 - **Local Dev Infrastructure** — docker_compose_postgres, docker_compose_redis, concept_prisma_schema, concept_bullmq_queue [INFERRED 0.95]
 
-## Communities (61 total, 15 thin omitted)
+## Communities (64 total, 16 thin omitted)
 
 ### Community 0 - "Theme System"
 Cohesion: 0.22
@@ -114,32 +117,32 @@ Cohesion: 0.04
 Nodes (45): dependencies, @aws-sdk/client-s3, better-auth, bullmq, class-variance-authority, clsx, dodopayments, @dodopayments/better-auth (+37 more)
 
 ### Community 3 - "API Routes"
-Cohesion: 0.10
-Nodes (29): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), getFileBuffer(), getLocalFileBuffer(), getMinioClient() (+21 more)
+Cohesion: 0.08
+Nodes (38): processes(), getBundle(), getDimensions(), QUALITY_DIMS, renderVideo(), pickThumbnailRows(), renderThumbnail(), resolveThumbnailCardColors() (+30 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.12
-Nodes (7): { GET, POST }, auth, dodoClient, resend, Session, User, TERMINAL
+Cohesion: 0.09
+Nodes (13): { GET, POST }, GET(), auth, dodoClient, resend, Session, User, ALLOWED_VIDEO_ORIGINS (+5 more)
 
 ### Community 5 - "Dev Tooling"
-Cohesion: 0.08
-Nodes (24): devDependencies, eslint, eslint-config-next, @eslint/eslintrc, tailwindcss, @tailwindcss/postcss, tw-animate-css, @types/ioredis (+16 more)
+Cohesion: 0.17
+Nodes (12): devDependencies, eslint, eslint-config-next, @eslint/eslintrc, tailwindcss, @tailwindcss/postcss, tw-animate-css, @types/ioredis (+4 more)
 
 ### Community 6 - "TypeScript Config"
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+11 more)
 
 ### Community 7 - "UI Components"
-Cohesion: 0.14
-Nodes (15): cn(), Beam(), CircleIcon(), Cover(), DropdownMenuCheckboxItem(), DropdownMenuContent(), DropdownMenuItem(), DropdownMenuLabel() (+7 more)
+Cohesion: 0.18
+Nodes (10): cn(), DropdownMenuCheckboxItem(), DropdownMenuContent(), DropdownMenuItem(), DropdownMenuLabel(), DropdownMenuRadioItem(), DropdownMenuSeparator(), DropdownMenuShortcut() (+2 more)
 
 ### Community 8 - "Component Aliases"
 Cohesion: 0.11
 Nodes (17): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+9 more)
 
 ### Community 9 - "Alert Dialog UI"
-Cohesion: 0.13
-Nodes (13): BaAccount, BaSession, Msg, AlertDialog(), AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogDescription() (+5 more)
+Cohesion: 0.12
+Nodes (14): BaAccount, BaSession, Msg, AlertDialog(), AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogDescription() (+6 more)
 
 ### Community 10 - "Utility & Magic UI"
 Cohesion: 0.12
@@ -150,16 +153,16 @@ Cohesion: 0.24
 Nodes (8): Dialog(), DialogClose(), DialogContent(), DialogDescription(), DialogFooter(), DialogHeader(), DialogOverlay(), DialogTitle()
 
 ### Community 12 - "Render Pipeline"
-Cohesion: 0.10
-Nodes (25): buildShadowFilter(), cardDoneDuration(), cardEnterFrame(), computeStripBlur(), computeStripX(), DEFAULT_TIMING, diamondPoints(), FONT_FAMILY_MAP (+17 more)
+Cohesion: 0.11
+Nodes (25): badgeEnterTransform(), buildShadowFilter(), DEFAULT_TIMING, diamondPoints(), FONT_FAMILY_MAP, hexLighten(), hexPoints(), HexStat() (+17 more)
 
 ### Community 13 - "Cover & Sparkles UI"
-Cohesion: 0.23
-Nodes (3): COPY, Button(), Input()
+Cohesion: 0.22
+Nodes (9): scripts, build, dev, lint, postinstall, queue:clear, start, worker (+1 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.31
-Nodes (5): GET(), ALLOWED_VIDEO_ORIGINS, DELETE(), GET(), isAllowedVideoUrl()
+Cohesion: 0.29
+Nodes (5): ACTIVE_STATUSES, DashboardPage(), greeting(), STATUS_BADGE, STATUS_LABEL
 
 ### Community 15 - "Community 15"
 Cohesion: 0.33
@@ -175,43 +178,51 @@ Nodes (4): compat, __dirname, eslintConfig, __filename
 
 ### Community 18 - "Community 18"
 Cohesion: 0.06
-Nodes (19): Props, ACTIVE_STATUSES, DashboardPage(), greeting(), STATUS_BADGE, STATUS_LABEL, authClient, inputStyle (+11 more)
+Nodes (16): Props, authClient, inputStyle, labelStyle, primaryBtnStyle(), ResetPasswordForm(), COPY, COPY (+8 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.09
 Nodes (14): FAQ_SECTION, FAQS, FEATURES, FEATURES_SECTION, FINAL_CTA, HERO, HOW_IT_WORKS_SECTION, HOW_IT_WORKS_STEPS (+6 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.19
-Nodes (12): Body, buildIntroOutroConfig(), buildStyleConfig(), INTRO_OUTRO_KEYS, json(), nullable(), num(), parseProjectFields() (+4 more)
+Cohesion: 0.16
+Nodes (15): Body, buildIntroOutroConfig(), buildStyleConfig(), INTRO_OUTRO_KEYS, json(), nullable(), num(), parseProjectFields() (+7 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.50
 Nodes (3): __dirname, outDir, templates
 
+### Community 23 - "Community 23"
+Cohesion: 0.33
+Nodes (5): DEFAULT_PROPS, RemotionRoot(), resolveAccent(), scaleTimingFrom(), StatsCards()
+
 ### Community 39 - "Community 39"
-Cohesion: 0.21
-Nodes (10): requirePaidAccess(), getTemplate(), TEMPLATES, TemplateSlug, POST(), NewProjectPage(), Props, TemplatesPage() (+2 more)
+Cohesion: 0.33
+Nodes (5): Beam(), CircleIcon(), Cover(), ParticlesProps, SparklesCore()
 
 ### Community 46 - "Community 46"
 Cohesion: 0.08
 Nodes (32): Template, CARD_COLORS, CARD_LAYOUT_PALETTE, FormState, INTRO_OUTRO_ANIMATION_OPTIONS, INTRO_OUTRO_TEMPLATE_OPTIONS, LIB_EMOJIS, LIB_FLAGS (+24 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.20
-Nodes (14): DEFAULT_PROPS, RemotionRoot(), CreateProject(), emptyRow(), isImageMediaUrl(), calcCardEnterFrames(), calcNaturalDurationSecs(), calcStatsCardsDuration() (+6 more)
+Cohesion: 0.19
+Nodes (17): CreateProject(), emptyRow(), isImageMediaUrl(), calcCardEnterFrames(), calcNaturalDurationSecs(), calcStatsCardsDuration(), cardDoneDuration(), cardEnterFrame() (+9 more)
 
 ### Community 48 - "Community 48"
 Cohesion: 0.36
 Nodes (8): EditableRow, applyProjectToForm(), asRecord(), boolOr(), emptyRow(), hydrateRows(), numOr(), strOr()
 
 ### Community 49 - "Community 49"
-Cohesion: 0.39
-Nodes (9): badgeEnterTransform(), hexLighten(), IntroOutroGradient(), IntroOutroLogo(), IntroOutroMinimal(), IntroOutroSplit(), textEnterTransform(), TitleIntro() (+1 more)
+Cohesion: 0.67
+Nodes (3): ALLOWED_ORIGINS, GET(), isAllowedUrl()
+
+### Community 51 - "Community 51"
+Cohesion: 0.50
+Nodes (3): name, private, version
 
 ### Community 52 - "Community 52"
-Cohesion: 0.22
-Nodes (5): createDodoCheckoutSession(), POST(), globalForPrisma, renderQueue, redisConnection
+Cohesion: 0.29
+Nodes (3): globalForPrisma, renderQueue, redisConnection
 
 ### Community 53 - "Community 53"
 Cohesion: 0.15
@@ -222,8 +233,8 @@ Cohesion: 0.55
 Nodes (11): base(), changeEmailHtml(), ctaButton(), divider(), escapeHtml(), fallbackLink(), heading(), magicLinkEmailHtml() (+3 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.31
-Nodes (7): AdminLayout(), AuthUser, getSession(), requireAdmin(), requireSession(), SubscribePage(), SubscribeButton()
+Cohesion: 0.16
+Nodes (13): AdminLayout(), AuthUser, getSession(), requireAdmin(), requirePaidAccess(), requireSession(), TEMPLATES, NewProjectPage() (+5 more)
 
 ### Community 56 - "Community 56"
 Cohesion: 0.31
@@ -238,24 +249,24 @@ Cohesion: 0.33
 Nodes (5): Commands, Critical Rules, DataToVideo, graphify (Knowledge Graph), Stack
 
 ## Knowledge Gaps
-- **258 isolated node(s):** `resend`, `dodoClient`, `Session`, `User`, `TemplateSlug` (+253 more)
+- **260 isolated node(s):** `THUMBNAIL_DEFAULT_PALETTE`, `QUALITY_DIMS`, `ALLOWED_ORIGINS`, `ALLOWED_TYPES`, `ALLOWED_EXTS` (+255 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `cn()` connect `UI Components` to `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Cover & Sparkles UI`, `Community 15`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
-- **Why does `auth` connect `Community 4` to `API Routes`, `Community 39`, `Community 14`, `Community 18`, `Community 19`, `Community 20`, `Community 52`, `Community 55`, `Community 56`, `Community 59`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
-- **Why does `Button()` connect `Cover & Sparkles UI` to `Alert Dialog UI`, `Community 18`, `Community 19`, `UI Components`?**
+- **Why does `cn()` connect `UI Components` to `Community 39`, `Alert Dialog UI`, `Utility & Magic UI`, `Dialog UI`, `Community 15`, `Community 18`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Why does `auth` connect `Community 4` to `API Routes`, `Community 14`, `Community 49`, `Community 19`, `Community 52`, `Community 20`, `Community 55`, `Community 56`, `Community 59`, `Community 63`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Why does `Button()` connect `Community 18` to `Alert Dialog UI`, `Community 19`, `UI Components`?**
   _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **What connects `resend`, `dodoClient`, `Session` to the rest of the system?**
-  _261 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `THUMBNAIL_DEFAULT_PALETTE`, `QUALITY_DIMS`, `ALLOWED_ORIGINS` to the rest of the system?**
+  _263 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Architecture Concepts` be split into smaller, more focused modules?**
   _Cohesion score 0.053109713487071976 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
 - **Should `API Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.1021021021021021 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07653061224489796 - nodes in this community are weakly interconnected._

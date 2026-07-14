@@ -23,8 +23,17 @@ export const RemotionRoot: React.FC = () => (
         const io = props.introOutro
         const introActive = !!io?.introEnabled && io?.introMode === 'text'
         const outroActive = !!io?.outroEnabled && io?.outroMode === 'text'
-        const customIntroFrames = introActive ? Math.max(1, Math.round((io?.introDurationSecs ?? 3) * 30)) : 0
+        // Fast Preview needs at least one row marked "Show in Intro" — without that it'd
+        // render blank, so skip its duration entirely rather than reserving dead screen
+        // time. Mirrors the same gating in StatsCards.tsx's own render.
+        const introIsFastPreview = introActive && (io?.introTemplate === 'shuffle' || io?.introTemplate === 'highlights')
+        const hasFeaturedCards = (props.rows ?? []).some(r => r.introFeatured)
+        const customIntroFrames = introActive && !(introIsFastPreview && !hasFeaturedCards)
+          ? Math.max(1, Math.round((io?.introDurationSecs ?? 3) * 30)) : 0
         const outroFrames = outroActive ? Math.max(1, Math.round((io?.outroDurationSecs ?? 3) * 30)) : 0
+        // Same "new custom intro wins" rule as StatsCards itself — keeps this duration
+        // math in sync with what the composition actually renders.
+        const effectiveShowIntro = !!props.animation?.showIntro && !introActive
 
         return {
           // Was: staggerFrames/animSpeed/showIntro/scrollSpeed hardcoded to `undefined`
@@ -34,7 +43,7 @@ export const RemotionRoot: React.FC = () => (
           // now also needed for intro/outro's own duration math to be correct.
           durationInFrames: calcStatsCardsDuration(
             props.rows, props.aspectRatio, props.cardSize, props.durationSecs,
-            props.animation?.staggerFrames, props.animation?.animSpeed, props.animation?.showIntro,
+            props.animation?.staggerFrames, props.animation?.animSpeed, effectiveShowIntro,
             props.animation?.sequential, props.animation?.scrollSpeed, props.layoutMode,
             customIntroFrames, outroFrames, props.animation?.slideDirection === 'conveyor',
           ),

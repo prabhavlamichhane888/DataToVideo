@@ -5,6 +5,14 @@ const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'ob
 const numOr = (v: unknown, fallback: number) => (typeof v === 'number' ? v : fallback)
 const strOr = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback)
 const boolOr = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
+// The Intro panel only ever lets a user pick 'shuffle' (Fast Preview) or 'logo' — 'minimal'/
+// 'split'/'gradient' are outro-only options. A project saved before that restriction (or
+// from the old server-side 'minimal' fallback) can still have one of those stuck in its
+// intro slot with no way to reach it from the UI to fix it — normalize it back to a valid
+// intro choice on load instead of rendering an orphaned, unconfigurable template forever.
+const INTRO_VALID_TEMPLATES = new Set(['shuffle', 'logo', 'highlights'])
+const strOrValidIntroTemplate = (v: unknown, fallback: string) =>
+  typeof v === 'string' && INTRO_VALID_TEMPLATES.has(v) ? v : fallback
 
 // Overlays a saved Project onto a fresh FormState (the same defaults used for a brand-new
 // draft) so resuming a draft and starting one from scratch build the exact same shape.
@@ -16,6 +24,7 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
   const anim = asRecord(project.animation)
   const style = asRecord(project.styleConfig)
   const introOutro = asRecord(project.introOutro)
+  const thumbnailConfig = asRecord(project.thumbnailConfig)
   // typography only stores the derived `customFontFamily: "'Name', sans-serif"` string —
   // pull the original name back out so the "custom font" input shows what was typed.
   const customFontName = typeof typo.customFontFamily === 'string'
@@ -72,8 +81,11 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
     countUpDurationSecs: typeof anim.countUpDuration === 'number' ? anim.countUpDuration : null,
     scrollSpeed: numOr(anim.scrollSpeed, defaults.scrollSpeed),
     pageTransition: strOr(anim.pageTransition, defaults.pageTransition) as FormState['pageTransition'],
+    sizeByRecency: boolOr(anim.sizeByRecency, defaults.sizeByRecency),
+    recencyShrinkAmount: numOr(anim.recencyShrinkAmount, defaults.recencyShrinkAmount),
     shapeShadow: strOr(style.shapeShadow, defaults.shapeShadow) as FormState['shapeShadow'],
     shadowSize: numOr(style.shadowSize, defaults.shadowSize),
+    shape3d: boolOr(style.shape3d, defaults.shape3d),
     cardPaddingTop: numOr(style.cardPaddingTop, defaults.cardPaddingTop),
     cardPaddingRight: numOr(style.cardPaddingRight, defaults.cardPaddingRight),
     cardPaddingBottom: numOr(style.cardPaddingBottom, defaults.cardPaddingBottom),
@@ -102,7 +114,7 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
     // keeping their typed title text as a draft, so presence-of-value can't stand in.
     introEnabled: boolOr(introOutro.introEnabled, defaults.introEnabled),
     introMode: strOr(introOutro.introMode, defaults.introMode) as FormState['introMode'],
-    introTemplate: strOr(introOutro.introTemplate, defaults.introTemplate) as FormState['introTemplate'],
+    introTemplate: strOrValidIntroTemplate(introOutro.introTemplate, defaults.introTemplate) as FormState['introTemplate'],
     introTitleText: strOr(introOutro.introTitleText, defaults.introTitleText),
     introSubtitleText: strOr(introOutro.introSubtitleText, defaults.introSubtitleText),
     introBackgroundColor: strOr(introOutro.introBackgroundColor, defaults.introBackgroundColor),
@@ -114,6 +126,8 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
     introSubtitleColor: strOr(introOutro.introSubtitleColor, defaults.introSubtitleColor),
     introTitleSize: numOr(introOutro.introTitleSize, defaults.introTitleSize),
     introSubtitleSize: numOr(introOutro.introSubtitleSize, defaults.introSubtitleSize),
+    introSpeedIndependent: boolOr(introOutro.introSpeedIndependent, defaults.introSpeedIndependent),
+    introSpeedScale: numOr(introOutro.introSpeedScale, defaults.introSpeedScale),
     outroEnabled: boolOr(introOutro.outroEnabled, defaults.outroEnabled),
     outroMode: strOr(introOutro.outroMode, defaults.outroMode) as FormState['outroMode'],
     outroTemplate: strOr(introOutro.outroTemplate, defaults.outroTemplate) as FormState['outroTemplate'],
@@ -128,6 +142,11 @@ export function applyProjectToForm(defaults: FormState, project: Project): FormS
     outroSubtitleColor: strOr(introOutro.outroSubtitleColor, defaults.outroSubtitleColor),
     outroTitleSize: numOr(introOutro.outroTitleSize, defaults.outroTitleSize),
     outroSubtitleSize: numOr(introOutro.outroSubtitleSize, defaults.outroSubtitleSize),
+    outroCardCount: numOr(introOutro.outroCardCount, defaults.outroCardCount),
+    thumbnailCardColors: Array.isArray(thumbnailConfig.cardColors)
+      ? thumbnailConfig.cardColors.filter((c): c is string => typeof c === 'string')
+      : defaults.thumbnailCardColors,
+    thumbnailGlowIntensity: numOr(thumbnailConfig.glowIntensity, defaults.thumbnailGlowIntensity),
   }
 }
 

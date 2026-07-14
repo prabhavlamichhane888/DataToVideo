@@ -11,6 +11,7 @@ import {
   calcCardEnterFrames,
   DEFAULT_TYPOGRAPHY,
   DEFAULT_ANIMATION,
+  sampleRows,
 } from '@/app/remotion/templates/StatsCards'
 import type { CardShape, FontFamily, FontWeight, TypographyConfig, SlideDirection, BouncePreset, ShapeAnimation, AnimationConfig, ShapeShadow, PageTransition, TitlePosition, IntroOutroConfig, IntroOutroMode, IntroOutroTemplate, IntroOutroAnimation } from '@/app/remotion/templates/StatsCards'
 import type { Template } from '@/app/lib/templates'
@@ -64,6 +65,26 @@ const LIB_EMOJIS = [
   { label: 'City',      code: '1f3d9' }, { label: 'Atom',      code: '269b'  },
   { label: 'DNA',       code: '1f9ec' }, { label: 'Currency',  code: '1f4b1' },
 ]
+
+// Reads an audio file/URL's duration client-side (no server round-trip) via a throwaway
+// <audio> element's loadedmetadata event — works the same whether given a just-picked
+// File (via an object URL) or an already-uploaded remote URL.
+function readAudioDuration(source: File | string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = typeof source === 'string' ? null : URL.createObjectURL(source)
+    const audio = new Audio()
+    const cleanup = () => { if (objectUrl) URL.revokeObjectURL(objectUrl) }
+    audio.preload = 'metadata'
+    audio.onloadedmetadata = () => { const d = audio.duration; cleanup(); resolve(d) }
+    audio.onerror = () => { cleanup(); reject(new Error('Could not read audio duration')) }
+    audio.src = objectUrl ?? source as string
+  })
+}
+
+function formatDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
 
 function _svgUri(inner: string): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">${inner}</svg>`)}`
@@ -136,7 +157,7 @@ const LIB_LIFE = [
 
 interface Props { template: Template; renderCredits?: number; initialProject?: ProjectRecord }
 export type Quality = '720p' | '1080p' | '1440p' | '4K'
-type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation' | 'introOutro'
+type Panel = 'data' | 'style' | 'layout' | 'audio' | 'typography' | 'animation' | 'introOutro' | 'thumbnail'
 
 export interface FormState {
   title: string
@@ -190,8 +211,11 @@ export interface FormState {
   countUpDurationSecs: number | null
   scrollSpeed: number
   pageTransition: PageTransition
+  sizeByRecency: boolean
+  recencyShrinkAmount: number
   shapeShadow: ShapeShadow
   shadowSize: number
+  shape3d: boolean
   cardPaddingTop: number
   cardPaddingRight: number
   cardPaddingBottom: number
@@ -230,6 +254,8 @@ export interface FormState {
   introSubtitleColor: string
   introTitleSize: number
   introSubtitleSize: number
+  introSpeedIndependent: boolean
+  introSpeedScale: number
   outroEnabled: boolean
   outroMode: IntroOutroMode
   outroTemplate: IntroOutroTemplate
@@ -244,6 +270,11 @@ export interface FormState {
   outroSubtitleColor: string
   outroTitleSize: number
   outroSubtitleSize: number
+  outroCardCount: number
+  // Standalone thumbnail styling — a per-card background glow color, independent of and
+  // never affecting the real video's own colors.
+  thumbnailCardColors: string[]
+  thumbnailGlowIntensity: number
 }
  
 export type EditableRow = {
@@ -279,6 +310,9 @@ export type EditableRow = {
   descTextBg?: string
   descTextBgPaddingV?: number
   descTextBgPaddingH?: number
+  // Manually marks this row for inclusion in the Fast Preview intro/outro. If any row has
+  // this set, Fast Preview shows exactly the marked rows instead of auto-sampling.
+  introFeatured?: boolean
 }
 
 const CARD_COLORS = [
@@ -296,11 +330,22 @@ const THEMES = [
   { id: 'neon' as const, label: 'Neon', bg: '#030508', accent: '#00ff88' },
 ]
 
+// 'highlights' isn't offered here — it's kept alive only so already-saved drafts that
+// picked it don't break (see INTRO_OUTRO_TEMPLATES in StatsCards.tsx); both it and
+// 'shuffle' render the same fast-preview template now.
 const INTRO_OUTRO_TEMPLATE_OPTIONS: { id: IntroOutroTemplate; label: string }[] = [
+  { id: 'shuffle', label: 'Fast Preview' },
   { id: 'minimal', label: 'Minimal' },
   { id: 'logo', label: 'Logo Badge' },
   { id: 'split', label: 'Split Panel' },
   { id: 'gradient', label: 'Gradient Glow' },
+]
+
+// Intro picker only shows these two — Split Panel/Gradient Glow/Minimal are still valid
+// outro options, just not offered for intro.
+const INTRO_TEMPLATE_OPTIONS: { id: IntroOutroTemplate; label: string }[] = [
+  { id: 'shuffle', label: 'Fast Preview' },
+  { id: 'logo', label: 'Logo Badge' },
 ]
 
 const INTRO_OUTRO_ANIMATION_OPTIONS: { id: IntroOutroAnimation; label: string }[] = [
@@ -328,6 +373,10 @@ const CARD_LAYOUT_PALETTE: Array<{ accentColor: string; statBg: string; infoBg: 
   { accentColor: '#f97316', statBg: '#201308', infoBg: '#1a0f06' },
 ]
 
+// Kept in sync with the same constant in app/actions/render-thumbnail.ts — the client
+// preview and the actual server-rendered PNG must land on the same per-card colors.
+const THUMBNAIL_PALETTE = ['#E91E8C', '#F5A623', '#00BCD4', '#43A047', '#7C4DFF']
+
 // Strips UI-only fields (imagePreview, imageUploading) off an EditableRow and drops
 // blob: image URLs (local object-URL previews for files not yet uploaded to S3) so
 // the render API never receives a dead link.
@@ -338,7 +387,7 @@ function toSheetDataRow(row: EditableRow) {
     cardSize, shapeAreaScale, cardPaddingTop, cardPaddingRight, cardPaddingBottom, cardPaddingLeft,
     shapeScale, titleSectionBg, infoPaddingScale, minInfoHeight, descSectionBg, descPaddingScale,
     minDescHeight, titleTextBg, titleTextBgPaddingV, titleTextBgPaddingH, descTextBg,
-    descTextBgPaddingV, descTextBgPaddingH,
+    descTextBgPaddingV, descTextBgPaddingH, introFeatured,
   } = row
   return {
     stat, sublabel, title, description,
@@ -373,6 +422,7 @@ function toSheetDataRow(row: EditableRow) {
     ...(descTextBg !== undefined ? { descTextBg } : {}),
     ...(descTextBgPaddingV !== undefined ? { descTextBgPaddingV } : {}),
     ...(descTextBgPaddingH !== undefined ? { descTextBgPaddingH } : {}),
+    ...(introFeatured !== undefined ? { introFeatured } : {}),
   }
 }
 
@@ -406,7 +456,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       voiceoverStartSec: null,
       voiceoverEndSec: null,
       cardShape: 'hex',
-      cardSize: 1.0,
+      // Bumped from 1.0 — the old default rendered noticeably smaller than the reference
+      // size users actually want out of the box; still fully adjustable (0.5-1.5 range)
+      // via the Style panel's Card Size slider.
+      cardSize: 1.2,
       shapeAreaScale: 1.0,
       shapeScale: 1.0,
       durationSecs: null,
@@ -439,8 +492,11 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       countUpDurationSecs: null,
       scrollSpeed: DEFAULT_ANIMATION.scrollSpeed,
       pageTransition: 'slide' as PageTransition,
+      sizeByRecency: DEFAULT_ANIMATION.sizeByRecency ?? false,
+      recencyShrinkAmount: DEFAULT_ANIMATION.recencyShrinkAmount ?? 0.13,
       shapeShadow: 'md' as ShapeShadow,
       shadowSize: 1.0,
+      shape3d: false,
       cardPaddingTop: 0,
       cardPaddingRight: 0,
       cardPaddingBottom: 0,
@@ -467,7 +523,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       layoutMode: 'default' as const,
       introEnabled: false,
       introMode: 'text' as IntroOutroMode,
-      introTemplate: 'minimal' as IntroOutroTemplate,
+      // Default sensible out-of-the-box: Logo Badge always shows something even with no
+      // data yet — not Fast Preview, which renders nothing useful before any rows exist
+      // (and, once rows do exist, needs them explicitly marked "Show in Intro" first).
+      introTemplate: 'logo' as IntroOutroTemplate,
       introTitleText: '',
       introSubtitleText: '',
       introBackgroundColor: '#0a0a0a',
@@ -479,6 +538,8 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       introSubtitleColor: '',
       introTitleSize: 1,
       introSubtitleSize: 1,
+      introSpeedIndependent: false,
+      introSpeedScale: 1.5,
       outroEnabled: false,
       outroMode: 'text' as IntroOutroMode,
       outroTemplate: 'minimal' as IntroOutroTemplate,
@@ -493,6 +554,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
       outroSubtitleColor: '',
       outroTitleSize: 1,
       outroSubtitleSize: 1,
+      outroCardCount: 4,
+      thumbnailCardColors: [...THUMBNAIL_PALETTE],
+      thumbnailGlowIntensity: 0.5,
     }
     return initialProject ? applyProjectToForm(defaults, initialProject) : defaults
   })
@@ -521,10 +585,15 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const [renderError, setRenderError] = useState<string | null>(null)
   const [savedProjectId, setSavedProjectId] = useState<string | null>(initialProject?.projectId ?? null)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(initialProject?.thumbnailUrl ?? null)
+  const [thumbnailGenerating, setThumbnailGenerating] = useState(false)
+  const [thumbnailError, setThumbnailError] = useState<string | null>(null)
   const [musicUploading, setMusicUploading] = useState(false)
   const [musicFileName, setMusicFileName] = useState<string | null>(null)
+  const [musicDurationSec, setMusicDurationSec] = useState<number | null>(null)
   const [voiceoverUploading, setVoiceoverUploading] = useState(false)
   const [voiceoverFileName, setVoiceoverFileName] = useState<string | null>(null)
+  const [voiceoverDurationSec, setVoiceoverDurationSec] = useState<number | null>(null)
   const [bgImageUploading, setBgImageUploading] = useState(false)
   const [bgImageFileName, setBgImageFileName] = useState<string | null>(null)
   const [introMediaUploading, setIntroMediaUploading] = useState(false)
@@ -560,6 +629,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const [timelineDragging, setTimelineDragging] = useState(false)
   const [panelWidth, setPanelWidth] = useState(340)
   const [panelResizing, setPanelResizing] = useState(false)
+  const [fullPageData, setFullPageData] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [showVideoInfo, setShowVideoInfo] = useState(false)
   const [canvasH, setCanvasH] = useState<number | null>(null)
@@ -633,20 +703,45 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     setEditableRows(rows => rows.map((r, i) => i === index ? { ...r, imageUploading: false, imageUrl: data.url ?? r.imageUrl } : r))
   }, [])
 
+  // Covers resuming a draft that already has a saved track/voiceover from a previous
+  // session — no local File was ever picked this session, so handleMusicFile/
+  // handleVoiceoverFile never ran to compute a duration for it.
+  useEffect(() => {
+    if (!form.musicUrl || musicDurationSec !== null) return
+    readAudioDuration(form.musicUrl).then(setMusicDurationSec).catch(() => {})
+  }, [form.musicUrl, musicDurationSec])
+
+  useEffect(() => {
+    if (!form.voiceoverUrl || voiceoverDurationSec !== null) return
+    readAudioDuration(form.voiceoverUrl).then(setVoiceoverDurationSec).catch(() => {})
+  }, [form.voiceoverUrl, voiceoverDurationSec])
+
   const handleMusicFile = useCallback(async (file: File) => {
-    setMusicUploading(true); setMusicFileName(file.name); setForm(f => ({ ...f, musicUrl: null }))
+    setMusicUploading(true); setMusicFileName(file.name); setMusicDurationSec(null); setForm(f => ({ ...f, musicUrl: null }))
+    readAudioDuration(file).then(setMusicDurationSec).catch(() => {})
     const fd = new FormData(); fd.append('file', file)
     const res = await fetch('/api/upload-audio', { method: 'POST', body: fd })
     const data = await res.json()
-    setForm(f => ({ ...f, musicUrl: data.url ?? null })); setMusicUploading(false)
+    if (!res.ok || !data.url) {
+      setRenderError(data.error ?? 'Music upload failed. Please try a different file.')
+      setMusicFileName(null); setMusicUploading(false)
+      return
+    }
+    setForm(f => ({ ...f, musicUrl: data.url })); setMusicUploading(false)
   }, [])
 
   const handleVoiceoverFile = useCallback(async (file: File) => {
-    setVoiceoverUploading(true); setVoiceoverFileName(file.name); setForm(f => ({ ...f, voiceoverUrl: null }))
+    setVoiceoverUploading(true); setVoiceoverFileName(file.name); setVoiceoverDurationSec(null); setForm(f => ({ ...f, voiceoverUrl: null }))
+    readAudioDuration(file).then(setVoiceoverDurationSec).catch(() => {})
     const fd = new FormData(); fd.append('file', file)
     const res = await fetch('/api/upload-audio', { method: 'POST', body: fd })
     const data = await res.json()
-    setForm(f => ({ ...f, voiceoverUrl: data.url ?? null })); setVoiceoverUploading(false)
+    if (!res.ok || !data.url) {
+      setRenderError(data.error ?? 'Voiceover upload failed. Please try a different file.')
+      setVoiceoverFileName(null); setVoiceoverUploading(false)
+      return
+    }
+    setForm(f => ({ ...f, voiceoverUrl: data.url })); setVoiceoverUploading(false)
   }, [])
 
   const handleBgImageFile = useCallback(async (file: File) => {
@@ -747,7 +842,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   })
 
   const filledRows = editableRows.filter(r => r.stat.trim() || r.sublabel.trim() || r.title.trim() || r.description.trim())
-  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl, imagePreview, imageScale, shadow, shadowSize, shape, accentColor, statBg, infoBg, showStat, showSublabel, showTitle, showDescription, cardSize: rowCardSize, shapeAreaScale: rowShapeAreaScale, cardPaddingTop: rowPadTop, cardPaddingRight: rowPadRight, cardPaddingBottom: rowPadBottom, cardPaddingLeft: rowPadLeft, shapeScale: rowShapeScale, titleSectionBg: rowTitleSectionBg, infoPaddingScale: rowInfoPaddingScale, minInfoHeight: rowMinInfoHeight, descSectionBg: rowDescSectionBg, descPaddingScale: rowDescPaddingScale, minDescHeight: rowMinDescHeight, titleTextBg: rowTitleTextBg, titleTextBgPaddingV: rowTitleTextBgPaddingV, titleTextBgPaddingH: rowTitleTextBgPaddingH, descTextBg: rowDescTextBg, descTextBgPaddingV: rowDescTextBgPaddingV, descTextBgPaddingH: rowDescTextBgPaddingH }, rowIdx) => {
+  const previewRows = filledRows.map(({ stat, sublabel, title, description, imageUrl, imagePreview, imageScale, shadow, shadowSize, shape, accentColor, statBg, infoBg, showStat, showSublabel, showTitle, showDescription, cardSize: rowCardSize, shapeAreaScale: rowShapeAreaScale, cardPaddingTop: rowPadTop, cardPaddingRight: rowPadRight, cardPaddingBottom: rowPadBottom, cardPaddingLeft: rowPadLeft, shapeScale: rowShapeScale, titleSectionBg: rowTitleSectionBg, infoPaddingScale: rowInfoPaddingScale, minInfoHeight: rowMinInfoHeight, descSectionBg: rowDescSectionBg, descPaddingScale: rowDescPaddingScale, minDescHeight: rowMinDescHeight, titleTextBg: rowTitleTextBg, titleTextBgPaddingV: rowTitleTextBgPaddingV, titleTextBgPaddingH: rowTitleTextBgPaddingH, descTextBg: rowDescTextBg, descTextBgPaddingV: rowDescTextBgPaddingV, descTextBgPaddingH: rowDescTextBgPaddingH, introFeatured }, rowIdx) => {
     const paletteEntry = form.layoutMode === 'portrait-stack' ? CARD_LAYOUT_PALETTE[rowIdx % CARD_LAYOUT_PALETTE.length] : undefined
     const effAccentColor = accentColor ?? paletteEntry?.accentColor
     const effStatBg = statBg ?? paletteEntry?.statBg
@@ -786,6 +881,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     ...(rowDescTextBg !== undefined ? { descTextBg: rowDescTextBg } : {}),
     ...(rowDescTextBgPaddingV !== undefined ? { descTextBgPaddingV: rowDescTextBgPaddingV } : {}),
     ...(rowDescTextBgPaddingH !== undefined ? { descTextBgPaddingH: rowDescTextBgPaddingH } : {}),
+    ...(introFeatured !== undefined ? { introFeatured } : {}),
   })
   })
 
@@ -798,11 +894,20 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   // Only text-mode intro/outro affects the Remotion composition's own frame count —
   // media-mode is stitched on after render (ffmpeg), so it isn't reflected in the
   // editor's live duration/preview here (see the note in the Intro/Outro panel).
-  const previewCustomIntroFrames = form.introEnabled && form.introMode === 'text' ? Math.max(1, Math.round(form.introDurationSecs * 30)) : 0
+  // Fast Preview segments need at least one row marked "Show in Intro" — without that
+  // they'd render blank, so the live preview skips their duration too instead of showing
+  // a stretch of dead black time. Mirrors the same gating in StatsCards.tsx's own render.
+  const previewIntroIsFastPreview = form.introTemplate === 'shuffle' || form.introTemplate === 'highlights'
+  const previewHasFeaturedCards = filledRows.some(r => r.introFeatured)
+  const previewCustomIntroFrames = form.introEnabled && form.introMode === 'text' && !(previewIntroIsFastPreview && !previewHasFeaturedCards)
+    ? Math.max(1, Math.round(form.introDurationSecs * 30)) : 0
   const previewOutroFrames = form.outroEnabled && form.outroMode === 'text' ? Math.max(1, Math.round(form.outroDurationSecs * 30)) : 0
-  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
-  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
-  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, form.showIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, form.durationSecs ?? undefined, isConveyor)
+  // Same "new custom intro wins" rule as StatsCards.tsx — the legacy Title Intro Card
+  // never stacks in front of a configured Intro-panel intro.
+  const previewEffectiveShowIntro = form.showIntro && !(form.introEnabled && form.introMode === 'text')
+  const naturalDurationSecs = calcNaturalDurationSecs(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, previewEffectiveShowIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
+  const previewDuration = calcStatsCardsDuration(previewRows, form.aspectRatio, form.cardSize, form.durationSecs ?? undefined, form.staggerFrames, form.animSpeed, previewEffectiveShowIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, previewOutroFrames, isConveyor)
+  const cardEnterFrames = calcCardEnterFrames(previewRows, form.aspectRatio, form.cardSize, form.staggerFrames, form.animSpeed, previewEffectiveShowIntro, form.sequential, form.scrollSpeed, form.layoutMode, previewCustomIntroFrames, form.durationSecs ?? undefined, isConveyor)
 
   const seekToMouseX = useCallback((clientX: number) => {
     const rect = timelineRef.current?.getBoundingClientRect()
@@ -892,6 +997,8 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     countUpDuration: form.countUpDurationSecs ?? undefined,
     scrollSpeed: form.scrollSpeed,
     pageTransition: form.pageTransition,
+    sizeByRecency: form.sizeByRecency,
+    recencyShrinkAmount: form.recencyShrinkAmount,
   }
 
   const previewIntroOutro: Partial<IntroOutroConfig> = {
@@ -901,12 +1008,40 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     introLogoUrl: form.introLogoUrl,
     introAnimation: form.introAnimation, introTitleColor: form.introTitleColor, introSubtitleColor: form.introSubtitleColor,
     introTitleSize: form.introTitleSize, introSubtitleSize: form.introSubtitleSize,
+    introSpeedIndependent: form.introSpeedIndependent, introSpeedScale: form.introSpeedScale,
     outroEnabled: form.outroEnabled, outroMode: form.outroMode, outroTemplate: form.outroTemplate,
     outroTitleText: form.outroTitleText, outroSubtitleText: form.outroSubtitleText,
     outroBackgroundColor: form.outroBackgroundColor, outroDurationSecs: form.outroDurationSecs,
     outroLogoUrl: form.outroLogoUrl,
     outroAnimation: form.outroAnimation, outroTitleColor: form.outroTitleColor, outroSubtitleColor: form.outroSubtitleColor,
-    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize,
+    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize, outroCardCount: form.outroCardCount,
+  }
+
+  // Thumbnail panel — same "featured rows, else spread across the dataset" sampling as
+  // Fast Preview, capped at 4 so the still frame never needs pagination scrolling. Rows
+  // themselves are untouched (same shape/accent colors as the real video) — only the
+  // per-card background glow (cardBackgroundColors, standalone-configurable below) adds
+  // color, mirroring the overrides render-thumbnail.ts applies server-side so this
+  // client-side preview matches the actual exported PNG.
+  const thumbnailFeaturedRows = filledRows.filter(r => r.introFeatured)
+  const thumbnailSampleRows = sampleRows(thumbnailFeaturedRows.length > 0 ? thumbnailFeaturedRows : filledRows, 4).map(toSheetDataRow)
+  const thumbnailInputProps = {
+    rows: thumbnailSampleRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio,
+    cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale,
+    typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg,
+    backgroundImage: form.backgroundImage ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, shape3d: form.shape3d,
+    cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft,
+    imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription,
+    titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight,
+    titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined,
+    titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH,
+    // animSpeed is a duration *multiplier* (Fast preset = 0.4, Slow = 2.5) — 0.3 shortens
+    // slide/count-up well below default, not stretches it, so frame 60 lands settled.
+    durationSecs: 4,
+    animation: { staggerFrames: 1, animSpeed: 0.3, sequential: false, showIntro: false },
+    introOutro: undefined,
+    cardBackgroundColors: form.thumbnailCardColors,
+    cardGlowIntensity: form.thumbnailGlowIntensity,
   }
 
   const previewMusicUrl = form.musicEnabled
@@ -931,7 +1066,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg,
     // blob: is a local object-URL preview — only send it once it's been uploaded to S3.
     backgroundImage: form.backgroundImage?.startsWith('blob:') ? null : form.backgroundImage,
-    animation: previewAnimation, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize,
+    animation: previewAnimation, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, shape3d: form.shape3d,
     cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight,
     cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft,
     imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel,
@@ -950,19 +1085,22 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     introLogoUrl: form.introLogoUrl?.startsWith('blob:') ? null : form.introLogoUrl,
     introAnimation: form.introAnimation, introTitleColor: form.introTitleColor || null, introSubtitleColor: form.introSubtitleColor || null,
     introTitleSize: form.introTitleSize, introSubtitleSize: form.introSubtitleSize,
+    introSpeedIndependent: form.introSpeedIndependent, introSpeedScale: form.introSpeedScale,
     outroEnabled: form.outroEnabled, outroMode: form.outroMode, outroTemplate: form.outroTemplate,
     outroTitleText: form.outroTitleText, outroSubtitleText: form.outroSubtitleText,
     outroBackgroundColor: form.outroBackgroundColor, outroDurationSecs: form.outroDurationSecs,
     outroMediaUrl: form.outroMediaUrl?.startsWith('blob:') ? null : form.outroMediaUrl,
     outroLogoUrl: form.outroLogoUrl?.startsWith('blob:') ? null : form.outroLogoUrl,
     outroAnimation: form.outroAnimation, outroTitleColor: form.outroTitleColor || null, outroSubtitleColor: form.outroSubtitleColor || null,
-    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize,
+    outroTitleSize: form.outroTitleSize, outroSubtitleSize: form.outroSubtitleSize, outroCardCount: form.outroCardCount,
+    thumbnailCardColors: form.thumbnailCardColors,
+    thumbnailGlowIntensity: form.thumbnailGlowIntensity,
   }
   // Manual save only (no autosave — see useAutosave.ts for the debounced version kept
   // for reference). POSTs a new DRAFT row on first save, PATCHes it on every save after.
   const lastSavedPayloadRef = useRef<string | null>(null)
-  const handleSaveDraft = useCallback(async () => {
-    if (!form.title.trim()) { setRenderError('Add a title before saving.'); return }
+  const handleSaveDraft = useCallback(async (): Promise<string | null> => {
+    if (!form.title.trim()) { setRenderError('Add a title before saving.'); return null }
     setSaveStatus('saving')
     const payloadJson = JSON.stringify(projectPayload)
     try {
@@ -972,13 +1110,62 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
         body: payloadJson,
       })
       if (!res.ok) throw new Error(await res.text())
-      if (!savedProjectId) setSavedProjectId((await res.json()).projectId)
+      const id = savedProjectId ?? (await res.json()).projectId as string
+      if (!savedProjectId) setSavedProjectId(id)
       lastSavedPayloadRef.current = payloadJson
       setSaveStatus('saved')
+      return id
     } catch {
       setSaveStatus('error')
+      return null
     }
   }, [form.title, savedProjectId, projectPayload])
+
+  // Flipped by handleCancelThumbnail — checked between/after every await in the poll
+  // loop below so a cancel takes effect immediately instead of waiting out the rest of
+  // the 2-minute timeout.
+  const thumbnailCancelRef = useRef(false)
+
+  const handleGenerateThumbnail = useCallback(async () => {
+    thumbnailCancelRef.current = false
+    setThumbnailError(null)
+    setThumbnailGenerating(true)
+    try {
+      // Thumbnail render reads the DB row, not live editor state — save first so it
+      // never generates off stale data (same reasoning as the render/start route's own
+      // pre-queue save).
+      const projectId = await handleSaveDraft()
+      if (!projectId) { setThumbnailError('Save failed — fix the error above and try again.'); return }
+
+      const startRes = await fetch(`/api/thumbnail/${projectId}`, { method: 'POST' })
+      if (!startRes.ok) throw new Error(await startRes.text())
+
+      // Poll until the worker writes thumbnailUrl — a still frame is fast, but give it
+      // a couple minutes of headroom before giving up.
+      for (let attempt = 0; attempt < 60; attempt++) {
+        if (thumbnailCancelRef.current) return
+        await new Promise(r => setTimeout(r, 2000))
+        if (thumbnailCancelRef.current) return
+        const statusRes = await fetch(`/api/thumbnail/${projectId}`)
+        if (!statusRes.ok) continue
+        const data = await statusRes.json()
+        if (data.thumbnailUrl) { setThumbnailUrl(data.thumbnailUrl); return }
+      }
+      if (!thumbnailCancelRef.current) setThumbnailError('Thumbnail is taking longer than expected — try again in a moment.')
+    } catch (err) {
+      if (!thumbnailCancelRef.current) setThumbnailError(err instanceof Error ? err.message : 'Thumbnail generation failed.')
+    } finally {
+      setThumbnailGenerating(false)
+    }
+  }, [handleSaveDraft])
+
+  const handleCancelThumbnail = useCallback(() => {
+    thumbnailCancelRef.current = true
+    setThumbnailGenerating(false)
+    if (savedProjectId) {
+      fetch(`/api/thumbnail/${savedProjectId}/cancel`, { method: 'POST' }).catch(() => {})
+    }
+  }, [savedProjectId])
 
   // Stale "Saved" label misleads once the user edits again — drop back to idle.
   useEffect(() => {
@@ -998,7 +1185,13 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
   const dataReady = isStatsCards
     ? (filledRows.length > 0 && filledRows.every(r => r.stat.trim() && r.sublabel.trim() && r.title.trim() && r.description.trim()))
     : (editableGenericRows !== null && editableGenericRows.length > 0)
-  const canRender = dataReady && form.title.trim().length > 0
+  // Fast Preview intro needs at least one row explicitly marked "Show in Intro" — no more
+  // silently auto-picking cards across the dataset. Outro is untouched; it still auto-picks
+  // (a separate ask).
+  const introFastPreviewActive = form.introEnabled && form.introMode === 'text'
+    && (form.introTemplate === 'shuffle' || form.introTemplate === 'highlights')
+  const introNeedsFeaturedCards = introFastPreviewActive && filledRows.filter(r => r.introFeatured).length === 0
+  const canRender = dataReady && form.title.trim().length > 0 && !introNeedsFeaturedCards
 
   const handleRender = async () => {
     if (!canRender || isRendering) return
@@ -1067,6 +1260,10 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
     {
       id: 'introOutro', label: 'In/Out', fullLabel: 'Intro/Outro',
       icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="10" y="3" width="4.5" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/><path d="M7.5 8h1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
+    },
+    {
+      id: 'thumbnail', label: 'Thumb', fullLabel: 'Thumbnail', hide: !isStatsCards,
+      icon: <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><circle cx="5" cy="6" r="1.2" stroke="currentColor" strokeWidth="1.1"/><path d="M1.5 11l3.5-3 2.5 2.5 3-3.5 3.5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
     },
   ]
 
@@ -1232,6 +1429,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
             <button
               onClick={handleRender}
               disabled={!canRender || isRendering}
+              title={introNeedsFeaturedCards ? 'Mark at least one row "Show in Intro" in the Data panel before rendering.' : undefined}
               className="rnd-btn flex items-center gap-[7px] rounded-md px-5 py-2 text-[13px] font-bold"
               style={{ background: canRender && !isRendering ? ac : '#F0F0F0', color: canRender && !isRendering ? '#fff' : '#BBB', border: `1px solid ${canRender && !isRendering ? ac : '#EBEBEB'}`, cursor: canRender && !isRendering ? 'pointer' : 'not-allowed' }}
             >
@@ -1278,7 +1476,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
           )}
 
           {/* ── SLIDE PANEL ── */}
-          <div style={isMobile ? {
+          <div style={fullPageData && activePanel === 'data' ? {
+            position: 'fixed', inset: 0, zIndex: 60, overflow: 'hidden', background: '#fff',
+          } : isMobile ? {
             position: 'fixed', top: '50px', left: '52px', right: 0, bottom: 0,
             zIndex: 50, overflow: 'hidden',
             transform: activePanel ? 'translateX(0)' : 'translateX(100%)',
@@ -1287,14 +1487,33 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
             width: activePanel ? `${panelWidth}px` : '0px', flexShrink: 0, overflow: 'hidden',
             transition: panelResizing ? 'none' : 'width 0.18s cubic-bezier(0.4,0,0.2,1)', position: 'relative',
           }}>
-            <div className="ps" style={{ width: isMobile ? '100%' : `${panelWidth}px`, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#fff', borderRight: '1px solid #EBEBEB', display: 'flex', flexDirection: 'column' }}>
+            <div className="ps" style={{ width: fullPageData && activePanel === 'data' ? '100%' : (isMobile ? '100%' : `${panelWidth}px`), maxWidth: fullPageData && activePanel === 'data' ? '1800px' : undefined, margin: fullPageData && activePanel === 'data' ? '0 auto' : undefined, height: '100%', overflowY: 'auto', overflowX: 'hidden', background: '#fff', borderRight: fullPageData && activePanel === 'data' ? 'none' : '1px solid #EBEBEB', display: 'flex', flexDirection: 'column' }}>
 
               {/* Panel header */}
               <div className="flex shrink-0 items-center justify-between border-b border-[#EBEBEB] bg-[#F7F7F7] px-[14px] py-[10px]">
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: ac }}>
-                  {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation', introOutro: 'Intro/Outro' }[activePanel ?? 'data']}
+                  {{ data: 'Data', style: 'Style', layout: 'Layout', audio: 'Audio', typography: 'Typography', animation: 'Animation', introOutro: 'Intro/Outro', thumbnail: 'Thumbnail' }[activePanel ?? 'data']}
                 </span>
-                <button onClick={() => setActivePanel(null)} className="cursor-pointer border-none bg-none px-1 py-0.5 text-xs leading-none text-[var(--dtv-muted)] transition-colors" onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-dim)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>✕</button>
+                <div className="flex items-center gap-2">
+                  {activePanel === 'data' && (
+                    <button
+                      onClick={() => setFullPageData(v => !v)}
+                      title={fullPageData ? 'Exit full page view' : 'View data full page'}
+                      className="flex cursor-pointer items-center gap-1 border-none bg-none px-1 py-0.5 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)] transition-colors"
+                      style={{ fontFamily: 'var(--font-jetbrains), monospace' }}
+                      onMouseEnter={e => (e.currentTarget.style.color = ac)}
+                      onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}
+                    >
+                      {fullPageData ? (
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M7 5V2h3M5 7v3H2M2 5V2h3M10 7v3H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      ) : (
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 5V2h3M10 5V2H7M2 7v3h3M10 7v3H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      )}
+                      {fullPageData ? 'Exit full page' : 'Full page'}
+                    </button>
+                  )}
+                  <button onClick={() => { setActivePanel(null); setFullPageData(false) }} className="cursor-pointer border-none bg-none px-1 py-0.5 text-xs leading-none text-[var(--dtv-muted)] transition-colors" onMouseEnter={e => (e.currentTarget.style.color = 'var(--dtv-dim)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--dtv-muted)')}>✕</button>
+                </div>
               </div>
 
               {/* DATA */}
@@ -1355,6 +1574,16 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                                     </div>
                                   )}
                                 </div>
+                                <button
+                                  onClick={e => { e.stopPropagation(); setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, introFeatured: !r.introFeatured } : r)) }}
+                                  title={row.introFeatured ? 'This card shows in the intro — click to remove it' : 'Click to show this card in the intro'}
+                                  className="shrink-0 cursor-pointer rounded-[3px] px-[6px] py-[2px] text-[7px] font-bold uppercase tracking-[0.06em] transition-colors"
+                                  style={row.introFeatured
+                                    ? { background: ac, border: `1px solid ${ac}`, color: '#fff', fontFamily: 'var(--font-jetbrains), monospace' }
+                                    : { background: 'none', border: '1px solid var(--dtv-border)', color: 'var(--dtv-border)', fontFamily: 'var(--font-jetbrains), monospace' }}
+                                >
+                                  Intro
+                                </button>
                                 <div className="h-[5px] w-[5px] shrink-0 rounded-full transition-colors" style={{ background: isComplete ? '#22c55e' : isPartial ? '#f59e0b' : '#E0E0E0' }} />
                                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className="shrink-0 transition-transform" style={{ transform: isOpen ? 'rotate(180deg)' : 'none', color: isOpen ? ac : 'var(--dtv-muted)' }}>
                                   <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
@@ -1397,6 +1626,15 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                                     <button onClick={() => setExpandCell({ kind: 'image', row: i })} className="cursor-pointer border-none bg-none p-0 text-[8px] tracking-[0.04em] underline" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>or use URL</button>
                                     <input ref={el => { cardImageInputRefs.current[i] = el }} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCardImageFile(i, f); e.target.value = '' }} />
                                   </div>
+                                  <div className="mt-3 flex items-center justify-between border-t border-[var(--dtv-border)] pt-3">
+                                    <div>
+                                      <div className="acc-field-label" style={{ marginBottom: 2 }}>Show in Intro</div>
+                                      <span className="text-[8px] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Feature this card in the intro preview</span>
+                                    </div>
+                                    <button onClick={() => setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, introFeatured: !r.introFeatured } : r))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: row.introFeatured ? ac : 'var(--dtv-border)' }}>
+                                      <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: row.introFeatured ? '17px' : '1.5px', background: row.introFeatured ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1405,7 +1643,16 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       </div>}
                       {/* Table view */}
                       {dataView === 'table' && (() => {
-                        const tblCols: { key: 'stat' | 'sublabel' | 'title' | 'description'; label: string; placeholder: string; w: string }[] = [
+                        // Full page view has room to spare — widen the fixed columns and let
+                        // DESC (the one that actually gets truncated) flex to fill whatever's
+                        // left, instead of the narrow side-panel-tuned widths that force
+                        // horizontal scrolling + clipped text everywhere.
+                        const tblCols: { key: 'stat' | 'sublabel' | 'title' | 'description'; label: string; placeholder: string; w: string }[] = fullPageData ? [
+                          { key: 'stat', label: 'STAT', placeholder: '99.9%', w: '130px' },
+                          { key: 'sublabel', label: 'SUBLABEL', placeholder: 'OF PEOPLE', w: '180px' },
+                          { key: 'title', label: 'TITLE', placeholder: 'Ultra Rare', w: '240px' },
+                          { key: 'description', label: 'DESC', placeholder: 'Description…', w: '1fr' },
+                        ] : [
                           { key: 'stat', label: 'STAT', placeholder: '99.9%', w: '60px' },
                           { key: 'sublabel', label: 'SUBLABEL', placeholder: 'OF PEOPLE', w: '84px' },
                           { key: 'title', label: 'TITLE', placeholder: 'Ultra Rare', w: '96px' },
@@ -1413,9 +1660,9 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         ]
                         const gridCols = `22px ${tblCols.map(c => c.w).join(' ')} 44px 26px`
                         return (
-                          <div className="tbl-scroll-x">
+                          <div className={fullPageData ? '' : 'tbl-scroll-x'}>
                             {/* Header */}
-                            <div className="min-w-max border-b border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)]" style={{ display: 'grid', gridTemplateColumns: gridCols }}>
+                            <div className={fullPageData ? 'border-b border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)]' : 'min-w-max border-b border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)]'} style={{ display: 'grid', gridTemplateColumns: gridCols }}>
                               <div />
                               {tblCols.map(col => (
                                 <div key={col.key} className="overflow-hidden text-ellipsis whitespace-nowrap px-[9px] py-2 text-[8.5px] font-semibold uppercase tracking-[0.07em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{col.label}</div>
@@ -1429,8 +1676,17 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                               const isComplete = !!(row.stat.trim() && row.sublabel.trim() && row.title.trim() && row.description.trim())
                               const isPartial = !isEmpty && !isComplete
                               return (
-                                <div key={i} className="tbl-row min-w-max transition-[border-left-color,background]" style={{ display: 'grid', gridTemplateColumns: gridCols, borderBottom: i === editableRows.length - 1 ? 'none' : '1px solid #F0F0F0', borderLeft: isComplete ? `2px solid ${ac}` : isPartial ? `2px solid ${ac}50` : '2px solid transparent' }}>
-                                  <div className="flex select-none items-center justify-center text-[8px]" style={{ color: isComplete ? ac : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', opacity: isComplete ? 0.85 : 0.45 }}>{i + 1}</div>
+                                <div key={i} className={`tbl-row${fullPageData ? '' : ' min-w-max'} transition-[border-left-color,background]`} style={{ display: 'grid', gridTemplateColumns: gridCols, borderBottom: i === editableRows.length - 1 ? 'none' : '1px solid #F0F0F0', borderLeft: isComplete ? `2px solid ${ac}` : isPartial ? `2px solid ${ac}50` : '2px solid transparent' }}>
+                                  <button
+                                    onClick={() => setEditableRows(rows => rows.map((r, ri) => ri === i ? { ...r, introFeatured: !r.introFeatured } : r))}
+                                    title={row.introFeatured ? `Row ${i + 1} shows in the intro — click to remove` : `Click to show row ${i + 1} in the intro`}
+                                    className="flex h-full w-full cursor-pointer select-none items-center justify-center border-none p-0 text-[8px]"
+                                    style={row.introFeatured
+                                      ? { background: ac, color: '#fff', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: 700 }
+                                      : { background: 'none', color: isComplete ? ac : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', opacity: isComplete ? 0.85 : 0.45 }}
+                                  >
+                                    {i + 1}
+                                  </button>
                                   {tblCols.map(col => (
                                     <div key={col.key} className="tbl-cell relative border-r border-[#F2F2F2]">
                                       <input className="cell-input" value={row[col.key]} onChange={e => updateRow(i, col.key, e.target.value)} placeholder={col.placeholder} style={{ paddingRight: '20px', borderRadius: 0, border: 'none', background: 'none' }} />
@@ -1644,6 +1900,12 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                         {([{ id: 'hex', label: 'Hex' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Diamond' }, { id: 'square', label: 'Square' }, { id: 'pentagon', label: 'Pentagon' }, { id: 'star', label: 'Star' }] as { id: CardShape; label: string }[]).map(s => (
                           <button key={s.id} onClick={() => form.styleTarget === 'all' ? setForm(f => ({ ...f, cardShape: s.id })) : setCardStyle({ shape: s.id })} className="cursor-pointer px-[10px] py-[5px] text-[9px] uppercase tracking-[0.06em] transition-all" style={{ background: effShape === s.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${effShape === s.id ? ac : 'var(--dtv-border)'}`, color: effShape === s.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: effShape === s.id ? 700 : 400 }}>{s.label}</button>
                         ))}
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between">
+                        <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>3D Shape</span>
+                        <button onClick={() => setForm(f => ({ ...f, shape3d: !f.shape3d }))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: form.shape3d ? ac : 'var(--dtv-border)' }}>
+                          <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: form.shape3d ? '17px' : '1.5px', background: form.shape3d ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                        </button>
                       </div>
                     </div>
                   )}
@@ -2044,11 +2306,14 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       <div className="flex items-center gap-2">
                         <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
                           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="shrink-0 text-[var(--dtv-muted)]"><path d="M5 9V5l5-1v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="9.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.1"/></svg>
-                          <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.musicUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.musicUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
                             {musicUploading ? 'Uploading…' : musicFileName ?? 'Default track'}
                           </span>
+                          {!musicUploading && musicDurationSec !== null && (
+                            <span className="shrink-0 text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{formatDuration(musicDurationSec)}</span>
+                          )}
                           {form.musicUrl && !musicUploading && (
-                            <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                            <button onClick={() => { setForm(f => ({ ...f, musicUrl: null })); setMusicFileName(null); setMusicDurationSec(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
                           )}
                         </div>
                         <input ref={musicFileInputRef} type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/mp4,.mp3,.wav,.ogg,.aac,.m4a" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleMusicFile(f) }} />
@@ -2095,11 +2360,14 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       <div className="flex items-center gap-2">
                         <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
                           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="shrink-0 text-[var(--dtv-muted)]"><path d="M6 1v6M4 3v2M2 4v0M8 3v2M10 4v0" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><path d="M3 9c0-1.657 1.343-2 3-2s3 .343 3 2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/></svg>
-                          <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.voiceoverUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
+                          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: form.voiceoverUrl ? 'var(--dtv-text)' : 'var(--dtv-muted)' }}>
                             {voiceoverUploading ? 'Uploading…' : voiceoverFileName ?? 'Default voiceover'}
                           </span>
+                          {!voiceoverUploading && voiceoverDurationSec !== null && (
+                            <span className="shrink-0 text-[10px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{formatDuration(voiceoverDurationSec)}</span>
+                          )}
                           {form.voiceoverUrl && !voiceoverUploading && (
-                            <button onClick={() => { setForm(f => ({ ...f, voiceoverUrl: null })); setVoiceoverFileName(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
+                            <button onClick={() => { setForm(f => ({ ...f, voiceoverUrl: null })); setVoiceoverFileName(null); setVoiceoverDurationSec(null) }} className="shrink-0 border-none bg-none p-0 text-[11px] leading-none text-[var(--dtv-muted)]">✕</button>
                           )}
                         </div>
                         <input ref={voiceoverFileInputRef} type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/mp4,.mp3,.wav,.ogg,.aac,.m4a" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleVoiceoverFile(f) }} />
@@ -2358,8 +2626,30 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                     </button>
                   </div>
 
+                  {/* Countdown sizing toggle */}
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Countdown Sizing</span>
+                      <button onClick={() => setForm(f => ({ ...f, sizeByRecency: !f.sizeByRecency }))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: form.sizeByRecency ? ac : 'var(--dtv-border)' }}>
+                        <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: form.sizeByRecency ? '17px' : '1.5px', background: form.sizeByRecency ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                      </button>
+                    </div>
+                    <p className="m-0 mt-1.5 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                      Newest card shows full size — each older one steps down a size every time a newer card enters.
+                    </p>
+                    {form.sizeByRecency && (
+                      <div className="mt-2.5">
+                        <div className="mb-1.5 flex justify-between">
+                          <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Shrink Amount</span>
+                          <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{Math.round(form.recencyShrinkAmount * 100)}%</span>
+                        </div>
+                        <input type="range" min={0.02} max={0.4} step={0.01} value={form.recencyShrinkAmount} onChange={e => setForm(f => ({ ...f, recencyShrinkAmount: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                      </div>
+                    )}
+                  </div>
+
                   <button
-                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: 35, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null, scrollSpeed: DEFAULT_ANIMATION.scrollSpeed, pageTransition: 'slide' as PageTransition, shapeShadow: 'md' as ShapeShadow, shadowSize: 1.0 }))}
+                    onClick={() => setForm(f => ({ ...f, slideDirection: DEFAULT_ANIMATION.slideDirection, countUp: DEFAULT_ANIMATION.countUp, bouncePreset: DEFAULT_ANIMATION.bouncePreset, shapeAnim: DEFAULT_ANIMATION.shapeAnim, staggerFrames: 35, animSpeed: DEFAULT_ANIMATION.animSpeed, showIntro: DEFAULT_ANIMATION.showIntro, sequential: DEFAULT_ANIMATION.sequential, countUpDurationSecs: null, scrollSpeed: DEFAULT_ANIMATION.scrollSpeed, pageTransition: 'slide' as PageTransition, sizeByRecency: DEFAULT_ANIMATION.sizeByRecency ?? false, recencyShrinkAmount: DEFAULT_ANIMATION.recencyShrinkAmount ?? 0.13, shapeShadow: 'md' as ShapeShadow, shadowSize: 1.0 }))}
                     className="cursor-pointer self-start border border-[var(--dtv-border)] bg-none px-3.5 py-1.5 text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)] transition-all"
                     style={{ fontFamily: 'var(--font-jetbrains), monospace' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = `${ac}60`; e.currentTarget.style.color = ac }}
@@ -2388,38 +2678,46 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       {form.introMode === 'text' ? (
                         <>
                           <div className="grid grid-cols-2 gap-1">
-                            {INTRO_OUTRO_TEMPLATE_OPTIONS.map(o => (
+                            {INTRO_TEMPLATE_OPTIONS.map(o => (
                               <button key={o.id} onClick={() => setForm(f => ({ ...f, introTemplate: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.introTemplate === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introTemplate === o.id ? ac : 'var(--dtv-border)'}`, color: form.introTemplate === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introTemplate === o.id ? 700 : 400 }}>{o.label}</button>
                             ))}
                           </div>
-                          <div>
-                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Animation</div>
-                            <div className="grid grid-cols-2 gap-1">
-                              {INTRO_OUTRO_ANIMATION_OPTIONS.map(o => (
-                                <button key={o.id} onClick={() => setForm(f => ({ ...f, introAnimation: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.introAnimation === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introAnimation === o.id ? ac : 'var(--dtv-border)'}`, color: form.introAnimation === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introAnimation === o.id ? 700 : 400 }}>{o.label}</button>
-                              ))}
+                          {(form.introTemplate === 'highlights' || form.introTemplate === 'shuffle') ? (
+                            <div className="border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2 text-[9px] leading-[1.4] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                              Plays your actual video's own cards, sped up to fit the intro duration — mark rows with "Show in Intro" in the Data panel below. No title/subtitle to set.
                             </div>
-                          </div>
-                          <div>
-                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title</div>
-                            <input type="text" value={form.introTitleText} onChange={e => setForm(f => ({ ...f, introTitleText: e.target.value }))} placeholder="Video title" className="input-field w-full" />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title color</span>
-                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introTitleColor) ? form.introTitleColor : '#ffffff'} onChange={e => setForm(f => ({ ...f, introTitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                            <input type="range" min={0.5} max={2} step={0.1} value={form.introTitleSize} onChange={e => setForm(f => ({ ...f, introTitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
-                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introTitleSize.toFixed(1)}x</span>
-                          </div>
-                          <div>
-                            <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Subtitle</div>
-                            <input type="text" value={form.introSubtitleText} onChange={e => setForm(f => ({ ...f, introSubtitleText: e.target.value }))} placeholder="Optional subtitle" className="input-field w-full" />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Sub color</span>
-                            <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introSubtitleColor) ? form.introSubtitleColor : '#d4d4d4'} onChange={e => setForm(f => ({ ...f, introSubtitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
-                            <input type="range" min={0.5} max={2} step={0.1} value={form.introSubtitleSize} onChange={e => setForm(f => ({ ...f, introSubtitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
-                            <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introSubtitleSize.toFixed(1)}x</span>
-                          </div>
+                          ) : (
+                            <>
+                              <div>
+                                <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Animation</div>
+                                <div className="grid grid-cols-2 gap-1">
+                                  {INTRO_OUTRO_ANIMATION_OPTIONS.map(o => (
+                                    <button key={o.id} onClick={() => setForm(f => ({ ...f, introAnimation: o.id }))} className="cursor-pointer px-[8px] py-[6px] text-[9px] tracking-[0.03em] transition-all" style={{ background: form.introAnimation === o.id ? ac : 'var(--dtv-bg-darker)', border: `1px solid ${form.introAnimation === o.id ? ac : 'var(--dtv-border)'}`, color: form.introAnimation === o.id ? 'var(--dtv-bg)' : 'var(--dtv-muted)', fontFamily: 'var(--font-jetbrains), monospace', fontWeight: form.introAnimation === o.id ? 700 : 400 }}>{o.label}</button>
+                                  ))}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title</div>
+                                <input type="text" value={form.introTitleText} onChange={e => setForm(f => ({ ...f, introTitleText: e.target.value }))} placeholder="Video title" className="input-field w-full" />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Title color</span>
+                                <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introTitleColor) ? form.introTitleColor : '#ffffff'} onChange={e => setForm(f => ({ ...f, introTitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                                <input type="range" min={0.5} max={2} step={0.1} value={form.introTitleSize} onChange={e => setForm(f => ({ ...f, introTitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                                <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introTitleSize.toFixed(1)}x</span>
+                              </div>
+                              <div>
+                                <div className="mb-1.5 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Subtitle</div>
+                                <input type="text" value={form.introSubtitleText} onChange={e => setForm(f => ({ ...f, introSubtitleText: e.target.value }))} placeholder="Optional subtitle" className="input-field w-full" />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="w-16 shrink-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Sub color</span>
+                                <input type="color" value={/^#[0-9a-f]{6}$/i.test(form.introSubtitleColor) ? form.introSubtitleColor : '#d4d4d4'} onChange={e => setForm(f => ({ ...f, introSubtitleColor: e.target.value }))} className="h-[22px] w-7 shrink-0 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5" />
+                                <input type="range" min={0.5} max={2} step={0.1} value={form.introSubtitleSize} onChange={e => setForm(f => ({ ...f, introSubtitleSize: parseFloat(e.target.value) }))} className="flex-1 cursor-pointer" style={{ accentColor: ac }} />
+                                <span className="w-9 shrink-0 text-right text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introSubtitleSize.toFixed(1)}x</span>
+                              </div>
+                            </>
+                          )}
                           {form.introTemplate === 'logo' && (
                             <div className="flex items-center gap-2">
                               <div className="flex flex-1 items-center gap-1.5 overflow-hidden border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2">
@@ -2460,12 +2758,59 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                             <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Duration</span>
                             <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introDurationSecs.toFixed(1)}s</span>
                           </div>
-                          <input type="range" min={1} max={10} step={0.5} value={form.introDurationSecs} onChange={e => setForm(f => ({ ...f, introDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                          <input type="range" min={1} max={30} step={0.5} value={form.introDurationSecs} onChange={e => setForm(f => ({ ...f, introDurationSecs: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
                         </div>
                       ) : (
                         <p className="m-0 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
                           Duration is set by the uploaded clip&apos;s own length.
                         </p>
+                      )}
+                      {(form.introTemplate === 'highlights' || form.introTemplate === 'shuffle') && (() => {
+                        const featuredCount = editableRows.filter(r => r.introFeatured).length
+                        return (
+                          <div>
+                            {featuredCount > 0 ? (
+                              <>
+                                <div className="mb-2 flex items-center gap-1.5 border border-[var(--dtv-border)] bg-[var(--dtv-bg-darker)] px-[10px] py-2 text-[9px] leading-[1.4]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                                  <span style={{ color: ac, fontWeight: 700 }}>{featuredCount} card{featuredCount === 1 ? '' : 's'}</span>
+                                  <span className="text-[var(--dtv-muted)]">marked "Show in Intro" — those exact cards will be used, in that order.</span>
+                                </div>
+                                <p className="m-0 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                                  They page through (sliding to the next group once one screen fills) and loop back to the start to fill the segment. Toggle "Show in Intro" on a row in the Data panel to add or remove it.
+                                </p>
+                              </>
+                            ) : (
+                              <div className="flex items-start gap-1.5 border px-[10px] py-2 text-[9px] leading-[1.4]" style={{ borderColor: '#c0392b', background: 'rgba(192,57,43,0.08)', fontFamily: 'var(--font-jetbrains), monospace' }}>
+                                <span style={{ color: '#c0392b' }}>⚠</span>
+                                <span className="text-[var(--dtv-muted)]">No cards selected for the intro. Open a row in the Data panel and turn on "Show in Intro" for each card you want previewed — required before rendering.</span>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
+                      {(form.introTemplate === 'highlights' || form.introTemplate === 'shuffle') && (
+                        <div className="border-t border-[var(--dtv-border)] pt-[14px]">
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-[9px] uppercase tracking-[0.08em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Independent Speed</span>
+                            <button onClick={() => setForm(f => ({ ...f, introSpeedIndependent: !f.introSpeedIndependent }))} className="relative h-[19px] w-[34px] shrink-0 cursor-pointer rounded-xl border-none transition-colors" style={{ background: form.introSpeedIndependent ? ac : 'var(--dtv-border)' }}>
+                              <div className="absolute top-[1.5px] h-4 w-4 rounded-full transition-[left]" style={{ left: form.introSpeedIndependent ? '17px' : '1.5px', background: form.introSpeedIndependent ? 'var(--dtv-bg)' : 'var(--dtv-muted)' }} />
+                            </button>
+                          </div>
+                          <p className="m-0 mb-2 text-[8px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                            {form.introSpeedIndependent
+                              ? 'Cards animate at the speed below, then hold until Duration ends — no longer stretched/squeezed to fit exactly.'
+                              : 'Off: card pacing is derived from Duration and Cards to Preview. On: set an exact tempo below.'}
+                          </p>
+                          {form.introSpeedIndependent && (
+                            <div>
+                              <div className="mb-2 flex justify-between">
+                                <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Speed</span>
+                                <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.introSpeedScale.toFixed(2)}x</span>
+                              </div>
+                              <input type="range" min={0.25} max={4} step={0.05} value={form.introSpeedScale} onChange={e => setForm(f => ({ ...f, introSpeedScale: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                            </div>
+                          )}
+                        </div>
                       )}
                     </>
                   )}
@@ -2568,6 +2913,15 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                           Duration is set by the uploaded clip&apos;s own length.
                         </p>
                       )}
+                      {(form.outroTemplate === 'highlights' || form.outroTemplate === 'shuffle') && (
+                        <div>
+                          <div className="mb-2 flex justify-between">
+                            <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Cards to Preview</span>
+                            <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{form.outroCardCount}</span>
+                          </div>
+                          <input type="range" min={1} max={10} step={1} value={form.outroCardCount} onChange={e => setForm(f => ({ ...f, outroCardCount: parseInt(e.target.value, 10) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                        </div>
+                      )}
                     </>
                   )}
 
@@ -2578,8 +2932,110 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                   ) : null}
                 </div>
               )}
+
+              {/* THUMBNAIL */}
+              {activePanel === 'thumbnail' && isStatsCards && (
+                <div className="panel-content flex flex-col gap-[14px] p-4">
+                  <p className="m-0 text-[9px] leading-relaxed text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                    Auto-built from {thumbnailFeaturedRows.length > 0 ? '"Show in Intro" marked cards' : 'a spread across your data'} — same look as the video itself, no upload needed yet.
+                  </p>
+
+                  <div className="w-full overflow-hidden border border-[var(--dtv-border)]" style={{ aspectRatio: form.aspectRatio === '9:16' ? '9/16' : '16/9' }}>
+                    {thumbnailSampleRows.length > 0 ? (
+                      <Player
+                        component={StatsCards}
+                        compositionWidth={compW}
+                        compositionHeight={compH}
+                        durationInFrames={90}
+                        fps={30}
+                        style={{ width: '100%', height: '100%' }}
+                        inputProps={thumbnailInputProps}
+                        initialFrame={60}
+                        controls={false}
+                        autoPlay={false}
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-[9px] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>
+                        Add data to preview a thumbnail
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Standalone thumbnail styling — a per-card background glow, independent of
+                      and never affecting the real video's own shape/title/description colors. */}
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[9px] uppercase tracking-[0.1em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Card Colors</span>
+                      <button
+                        onClick={() => setForm(f => ({ ...f, thumbnailCardColors: [...THUMBNAIL_PALETTE] }))}
+                        className="cursor-pointer border-none bg-none p-0 text-[8px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]"
+                        style={{ fontFamily: 'var(--font-jetbrains), monospace' }}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <div className="flex gap-[6px]">
+                      {Array.from({ length: 4 }, (_, i) => form.thumbnailCardColors[i] ?? THUMBNAIL_PALETTE[i % THUMBNAIL_PALETTE.length]).map((color, i) => (
+                        <input
+                          key={i}
+                          type="color"
+                          value={color}
+                          onChange={e => setForm(f => {
+                            const next = [...f.thumbnailCardColors]
+                            next[i] = e.target.value
+                            return { ...f, thumbnailCardColors: next }
+                          })}
+                          className="h-7 flex-1 cursor-pointer border border-[var(--dtv-border)] bg-none p-0.5"
+                          title={`Card ${i + 1} background glow`}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-2.5">
+                      <div className="mb-1.5 flex justify-between">
+                        <span className="text-[9px] uppercase tracking-[0.06em] text-[var(--dtv-muted)]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>Glow Intensity</span>
+                        <span className="text-[9px]" style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}>{Math.round(form.thumbnailGlowIntensity * 100)}%</span>
+                      </div>
+                      <input type="range" min={0} max={1} step={0.05} value={form.thumbnailGlowIntensity} onChange={e => setForm(f => ({ ...f, thumbnailGlowIntensity: parseFloat(e.target.value) }))} className="w-full cursor-pointer" style={{ accentColor: ac }} />
+                    </div>
+                  </div>
+
+                  {thumbnailError && (
+                    <p className="m-0 text-[9px] leading-relaxed text-[#ef4444]" style={{ fontFamily: 'var(--font-jetbrains), monospace' }}>{thumbnailError}</p>
+                  )}
+
+                  <div className="flex gap-[8px]">
+                    <button
+                      onClick={handleGenerateThumbnail}
+                      disabled={thumbnailGenerating || thumbnailSampleRows.length === 0}
+                      className="import-btn flex flex-1 items-center justify-center gap-[6px] border border-[var(--dtv-border)] bg-none px-[14px] py-2.5 text-[10px] uppercase tracking-[0.06em] text-[var(--dtv-dim)]"
+                      style={{ fontFamily: 'var(--font-jetbrains), monospace', cursor: thumbnailGenerating || thumbnailSampleRows.length === 0 ? 'not-allowed' : 'pointer', opacity: thumbnailGenerating || thumbnailSampleRows.length === 0 ? 0.5 : 1 }}
+                    >
+                      {thumbnailGenerating ? 'Generating…' : thumbnailUrl ? 'Regenerate Thumbnail' : 'Generate Thumbnail'}
+                    </button>
+                    {thumbnailGenerating && (
+                      <button
+                        onClick={handleCancelThumbnail}
+                        className="import-btn flex items-center justify-center gap-[6px] border border-[#ef4444] bg-none px-[14px] py-2.5 text-[10px] uppercase tracking-[0.06em] text-[#ef4444]"
+                        style={{ fontFamily: 'var(--font-jetbrains), monospace', cursor: 'pointer' }}
+                      >
+                        Stop
+                      </button>
+                    )}
+                  </div>
+
+                  {thumbnailUrl && !thumbnailGenerating && savedProjectId && (
+                    <a
+                      href={`/api/thumbnail/${savedProjectId}/download`}
+                      className="import-btn flex items-center justify-center gap-[6px] border border-[var(--dtv-border)] bg-none px-[14px] py-2.5 text-[10px] uppercase tracking-[0.06em] no-underline"
+                      style={{ fontFamily: 'var(--font-jetbrains), monospace', color: ac }}
+                    >
+                      Download PNG
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
-            {activePanel && !isMobile && (
+            {activePanel && !isMobile && !fullPageData && (
               <div
                 onMouseDown={e => { e.preventDefault(); setPanelResizing(true) }}
                 onMouseEnter={e => { if (!panelResizing) e.currentTarget.style.background = `${ac}40` }}
@@ -2612,7 +3068,7 @@ export function CreateProject({ template, renderCredits, initialProject }: Props
                       durationInFrames={Math.max(previewDuration, 1)}
                       fps={30}
                       style={{ width: '100%', height: '100%' }}
-                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH, introOutro: previewIntroOutro }}
+                      inputProps={{ rows: previewRows, theme: form.theme, title: form.title || template.name, aspectRatio: form.aspectRatio, layoutMode: form.layoutMode, cardShape: form.cardShape, cardSize: form.cardSize, shapeAreaScale: form.shapeAreaScale, shapeScale: form.shapeScale, durationSecs: form.durationSecs ?? undefined, typography: previewTypography, backgroundColor: form.backgroundColor, cardStatBg: form.cardStatBg, cardInfoBg: form.cardInfoBg, backgroundImage: form.backgroundImage ?? undefined, animation: previewAnimation, musicUrl: previewMusicUrl, musicVolume: form.musicVolume, voiceoverUrl: previewVoiceoverUrl, voiceoverVolume: form.voiceoverVolume, musicStartSec: form.musicStartSec ?? undefined, musicEndSec: form.musicEndSec ?? undefined, voiceoverStartSec: form.voiceoverStartSec ?? undefined, voiceoverEndSec: form.voiceoverEndSec ?? undefined, shapeShadow: form.shapeShadow, shadowSize: form.shadowSize, shape3d: form.shape3d, cardPaddingTop: form.cardPaddingTop, cardPaddingRight: form.cardPaddingRight, cardPaddingBottom: form.cardPaddingBottom, cardPaddingLeft: form.cardPaddingLeft, imageMode: form.imageMode, showStat: form.showStat, showSublabel: form.showSublabel, showTitle: form.showTitle, showDescription: form.showDescription, titlePosition: form.titlePosition, infoPaddingScale: form.infoPaddingScale, minInfoHeight: form.minInfoHeight, descPaddingScale: form.descPaddingScale, minDescHeight: form.minDescHeight, titleSectionBg: form.titleSectionBg || undefined, descSectionBg: form.descSectionBg || undefined, titleTextBg: form.titleTextBg || undefined, descTextBg: form.descTextBg || undefined, titleTextBgPaddingV: form.titleTextBgPaddingV, titleTextBgPaddingH: form.titleTextBgPaddingH, descTextBgPaddingV: form.descTextBgPaddingV, descTextBgPaddingH: form.descTextBgPaddingH, introOutro: previewIntroOutro }}
                       controls={false}
                       autoPlay={false}
                       loop

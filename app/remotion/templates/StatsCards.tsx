@@ -15,7 +15,7 @@ import { getTheme } from '../../lib/themes'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type StatsCardRow = {
+export type StatsCardRow = {
   stat: string
   sublabel: string
   title: string
@@ -51,6 +51,10 @@ type StatsCardRow = {
   descTextBg?: string
   descTextBgPaddingV?: number
   descTextBgPaddingH?: number
+  // Manually marks this row for inclusion in Fast Preview — when any row in the dataset
+  // has this set, Fast Preview shows exactly the marked rows (in order) instead of
+  // auto-sampling across the whole dataset.
+  introFeatured?: boolean
 }
 
 export type CardShape = 'hex' | 'circle' | 'diamond' | 'square' | 'pentagon' | 'star'
@@ -121,10 +125,16 @@ export type AnimationConfig = {
   shapeAnim: ShapeAnimation // continuous idle animation on the shape after entrance
   scrollSpeed: number       // multiplier for scroll transition + hold timing (1 = default, 2 = 2x faster)
   pageTransition?: PageTransition
+  // "Countdown sizing" — newest revealed card is biggest, older ones shrink a step each
+  // time a newer one appears (down to a floor). See recencyScaleFor in StatsCardsContent.
+  sizeByRecency?: boolean
+  // Fraction shed per step back from the newest card (0.13 = 13% smaller each step). Floor
+  // is derived from this so a bigger step still bottoms out at a sane minimum size.
+  recencyShrinkAmount?: number
 }
 
 export type IntroOutroMode = 'text' | 'media'
-export type IntroOutroTemplate = 'minimal' | 'logo' | 'split' | 'gradient'
+export type IntroOutroTemplate = 'minimal' | 'logo' | 'split' | 'gradient' | 'highlights' | 'shuffle'
 export type IntroOutroAnimation = 'zoom' | 'slide-up' | 'bounce' | 'fade'
 
 export type IntroOutroConfig = {
@@ -142,6 +152,12 @@ export type IntroOutroConfig = {
   introSubtitleColor: string
   introTitleSize: number
   introSubtitleSize: number
+  // Fast Preview only — when off (default), card pacing is derived purely from Duration/
+  // Card Count (stretched or squeezed to exactly fill the segment, as before). When on,
+  // introSpeedScale drives actual card tempo independent of Duration: cards play at that
+  // pace and simply hold on their settled state for whatever time is left in the segment.
+  introSpeedIndependent: boolean
+  introSpeedScale: number
   outroEnabled: boolean
   outroMode: IntroOutroMode
   outroTemplate: IntroOutroTemplate
@@ -156,6 +172,7 @@ export type IntroOutroConfig = {
   outroSubtitleColor: string
   outroTitleSize: number
   outroSubtitleSize: number
+  outroCardCount: number
 }
 
 export const DEFAULT_ANIMATION: AnimationConfig = {
@@ -169,6 +186,8 @@ export const DEFAULT_ANIMATION: AnimationConfig = {
   shapeAnim: 'none',
   scrollSpeed: 1.0,
   pageTransition: 'slide',
+  sizeByRecency: false,
+  recencyShrinkAmount: 0.13,
 }
 
 const SPRING_CONFIGS: Record<BouncePreset, { damping: number; stiffness: number; mass: number } | null> = {
@@ -222,6 +241,16 @@ export type StatsCardsProps = {
   shapeYOffset?: number
   shapeShadow?: ShapeShadow
   shadowSize?: number
+  // Renders the card shape (hex/circle/diamond/square/pentagon/star) with a faked 3D
+  // depth — extruded edge + gloss highlight — instead of the flat gradient fill.
+  shape3d?: boolean
+  // Thumbnail-only: a per-card ambient background glow, one color per card index. Never
+  // touches the shape/title/description colors — purely a colored radial tint sitting
+  // behind the card. Undefined (the real video's own case) renders nothing extra at all.
+  cardBackgroundColors?: string[]
+  // 0-1 strength of the glow above — same value applies to both the stat and image
+  // section glows so they read as one consistent tint per card.
+  cardGlowIntensity?: number
   cardPaddingTop?: number
   cardPaddingRight?: number
   cardPaddingBottom?: number
@@ -277,6 +306,14 @@ function hexLighten(hex: string, pct: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
 }
 
+function hexDarken(hex: string, pct: number): string {
+  const c = parseInt(hex.slice(1), 16)
+  const r = Math.max(0, ((c >> 16) & 0xff) - Math.round(255 * pct))
+  const g = Math.max(0, ((c >> 8) & 0xff) - Math.round(255 * pct))
+  const b = Math.max(0, (c & 0xff) - Math.round(255 * pct))
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
+}
+
 // ─── Shape helpers ────────────────────────────────────────────────────────────
 
 function hexPoints(r: number, cx: number, cy: number) {
@@ -321,16 +358,20 @@ function ShapeElement({
   shape,
   size,
   gradId,
+  accentColor,
   accentLight,
   shapeScale = 1.0,
   shadow = 'md',
+  is3d = false,
 }: {
   shape: CardShape
   size: number
   gradId: string
+  accentColor: string
   accentLight: string
   shapeScale?: number
   shadow?: ShapeShadow
+  is3d?: boolean
 }) {
   const r = size * 0.46 * Math.max(0.3, Math.min(1.2, shapeScale))
   const cx = size / 2
@@ -340,24 +381,57 @@ function ShapeElement({
   const stroke = accentLight
   const strokeWidth = 2
 
-  if (shape === 'circle') {
-    return <circle cx={cx} cy={cy} r={r} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+  // Same geometry reused for the flat fill and the 3D front face — only the shape's own
+  // points/radius differ per type, not how it's drawn.
+  const geometry = (extra: React.SVGAttributes<SVGElement>) => {
+    if (shape === 'circle') return <circle cx={cx} cy={cy} r={r} {...extra} />
+    if (shape === 'diamond') return <polygon points={diamondPoints(r * 1.05, cx, cy)} {...extra} />
+    if (shape === 'square') {
+      const pad = size * 0.07
+      const s = size - pad * 2
+      return <rect x={pad} y={pad} width={s} height={s} rx={size * 0.1} {...extra} />
+    }
+    if (shape === 'pentagon') return <polygon points={pentagonPoints(r, cx, cy)} {...extra} />
+    if (shape === 'star') return <polygon points={starPoints(r, cx, cy)} {...extra} />
+    return <polygon points={hexPoints(r, cx, cy)} {...extra} />
   }
-  if (shape === 'diamond') {
-    return <polygon points={diamondPoints(r * 1.05, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+
+  if (!is3d) {
+    return geometry({ fill, filter, stroke, strokeWidth })
   }
-  if (shape === 'square') {
-    const pad = size * 0.07
-    const s = size - pad * 2
-    return <rect x={pad} y={pad} width={s} height={s} rx={size * 0.1} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
-  }
-  if (shape === 'pentagon') {
-    return <polygon points={pentagonPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
-  }
-  if (shape === 'star') {
-    return <polygon points={starPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
-  }
-  return <polygon points={hexPoints(r, cx, cy)} fill={fill} filter={filter} stroke={stroke} strokeWidth={strokeWidth} />
+
+  // Faked 3D "glossy emblem" look (no 3D engine, plain SVG): the front face uses a
+  // steeper top-to-bottom gradient (passed in via `fill`, see the caller's <linearGradient>)
+  // instead of a flat diagonal one, plus a big soft white gloss highlight clipped to the
+  // shape's own silhouette and a darker rim stroke — reads like injection-molded plastic/
+  // glass, matching the reference look, rather than a geometric extrusion.
+  const rimColor = hexDarken(accentColor, 0.45)
+  const clipId = `${gradId}-clip3d`
+  const glossId = `${gradId}-gloss`
+
+  return (
+    <>
+      <clipPath id={clipId}>{geometry({})}</clipPath>
+      {/* Radial fade instead of a blurred flat ellipse — a CSS blur on a hard-edged shape
+          still leaves a visible ring where it cuts off; a gradient that already fades to
+          fully transparent has no edge to leave, so it reads as soft light instead of a
+          sticker glued on top. */}
+      <radialGradient id={glossId} cx="50%" cy="30%" r="65%">
+        <stop offset="0%" stopColor="#ffffff" stopOpacity={0.5} />
+        <stop offset="55%" stopColor="#ffffff" stopOpacity={0.16} />
+        <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+      </radialGradient>
+      {geometry({ fill, filter, stroke: rimColor, strokeWidth: strokeWidth * 1.5 })}
+      <ellipse
+        cx={cx}
+        cy={cy - r * 0.3}
+        rx={r * 0.95}
+        ry={r * 0.75}
+        fill={`url(#${glossId})`}
+        clipPath={`url(#${clipId})`}
+      />
+    </>
+  )
 }
 
 // ─── Timing helpers ───────────────────────────────────────────────────────────
@@ -697,6 +771,7 @@ function HexStat({
   idleStartFrame = 0,
   shadow = 'md',
   shadowSize = 1.0,
+  is3d = false,
   showStat = true,
   showSublabel = true,
 }: {
@@ -713,6 +788,7 @@ function HexStat({
   idleStartFrame?: number
   shadow?: ShapeShadow
   shadowSize?: number
+  is3d?: boolean
   showStat?: boolean
   showSublabel?: boolean
   // Shared ratio computed once across a whole row of cards (see statFontRatio above) —
@@ -761,13 +837,24 @@ function HexStat({
         style={{ position: 'absolute', top: 0, left: 0, overflow: 'visible', ...svgIdleStyle }}
       >
         <defs>
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={hexLighten(accentColor, 0.22)} />
-            <stop offset="100%" stopColor={accentColor} />
-          </linearGradient>
+          {is3d ? (
+            // Steeper top-to-bottom gradient (bright at the top, darker at the bottom)
+            // reads as a glossy, rounded surface catching light from above — the "3D
+            // emblem" look — instead of the flat diagonal sheen used in flat mode.
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={hexLighten(accentColor, 0.4)} />
+              <stop offset="45%" stopColor={accentColor} />
+              <stop offset="100%" stopColor={hexDarken(accentColor, 0.28)} />
+            </linearGradient>
+          ) : (
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={hexLighten(accentColor, 0.22)} />
+              <stop offset="100%" stopColor={accentColor} />
+            </linearGradient>
+          )}
           {buildShadowFilter(gradId, shadow, accentColor, shadowSize)}
         </defs>
-        <ShapeElement shape={shape} size={size} gradId={gradId} accentLight={accentLight} shapeScale={shapeScale} shadow={shadow} />
+        <ShapeElement shape={shape} size={size} gradId={gradId} accentColor={accentColor} accentLight={accentLight} shapeScale={shapeScale} shadow={shadow} is3d={is3d} />
       </svg>
       <div style={{
         position: 'absolute',
@@ -890,6 +977,24 @@ type IntroOutroCardProps = {
   animation?: IntroOutroAnimation
   startFrame: number
   durationFrames: number
+  // Only Fast Preview reads these — it renders the video's own real cards (same sizing/
+  // colors/typography/animation), not static title/subtitle text, so it needs the dataset
+  // plus the full video prop bag to reproduce them exactly rather than approximate them.
+  rows?: StatsCardRow[]
+  videoProps?: StatsCardsProps
+  typo?: TypographyConfig
+  isVertical?: boolean
+  // Caps how many cards Fast Preview shows (sampled across the dataset) — showing every
+  // card would play through the whole video before the video itself starts.
+  cardCount?: number
+  // Independent-speed controls (Fast Preview only) — see introSpeedIndependent/
+  // introSpeedScale on IntroOutroConfig for what these mean.
+  speedIndependent?: boolean
+  speedScale?: number
+  // Fast Preview only — when true, no manually-marked ("Show in Intro") rows means show
+  // nothing (solid fill) instead of falling back to auto-sampling across the dataset. Intro
+  // uses this; Outro still auto-picks (unset here).
+  requireFeatured?: boolean
 }
 
 // Fade-in/fade-out envelope shared by all four intro/outro templates below — keeps
@@ -1223,11 +1328,168 @@ function IntroOutroGradient({ titleText, subtitleText, backgroundColor, accentCo
   )
 }
 
+// Picks up to `count` rows spread evenly across the dataset (first, last, and evenly
+// spaced in between) rather than just the first few — a preview of "150 Million Steps ...
+// 3 Billion Heartbeats ... 29,000 Days" reads as a cross-section of the whole video.
+export function sampleRows(rows: StatsCardRow[], count: number): StatsCardRow[] {
+  const n = rows.length
+  const k = Math.max(1, Math.min(count, n))
+  if (k >= n) return rows
+  if (k === 1) return [rows[0]]
+  const indices = new Set<number>()
+  for (let i = 0; i < k; i++) indices.add(Math.round((i * (n - 1)) / (k - 1)))
+  return Array.from(indices).sort((a, b) => a - b).map(i => rows[i])
+}
+
+// Reuses the video's own real rendering — same layout component, same timing engine —
+// instead of a hand-built approximation. "High speed" comes from squeezing the exact same
+// natural-length animation (computeNaturalFrames) into the intro's short window via the
+// same scaleTimingFrom squeeze the main video already uses when a user sets a fixed target
+// duration shorter than the natural one. Wrapped in its own <Sequence> so every hook inside
+// (useCurrentFrame, spring, interpolate) sees frame 0 at the intro's start automatically —
+// no manual frame-offset math needed. Only shows up to `cardCount` cards (sampled across
+// the dataset) — playing every card would run through the whole video before it starts.
+function FastPreviewIntro({ accentColor, typo, videoProps, isVertical, startFrame, durationFrames, cardCount, backgroundColor, speedIndependent, speedScale, requireFeatured }: IntroOutroCardProps) {
+  const isV = isVertical ?? false
+  const cardSize = videoProps?.cardSize ?? 1.0
+  const anim: AnimationConfig = { ...DEFAULT_ANIMATION, ...(videoProps?.animation ?? {}) }
+  const layoutMode = videoProps?.layoutMode ?? 'default'
+  const isConveyor = anim.slideDirection === 'conveyor'
+  const typoResolved = typo ?? DEFAULT_TYPOGRAPHY
+
+  // Independent speed: a user-facing tempo multiplier (higher = faster cards), applied on
+  // top of the main video's own pace instead of letting Duration/Card Count fully determine
+  // it. animSpeed/scrollSpeed are duration multipliers (bigger = slower), so a faster tempo
+  // divides them; staggerFrames is a frame gap, so it divides directly too.
+  const independentSpeed = !!speedIndependent
+  const speedMultiplier = Math.max(0.25, Math.min(4, speedScale ?? 1.0))
+  const animSpeed = independentSpeed ? Math.max(0.1, (anim.animSpeed ?? 1.0) / speedMultiplier) : (anim.animSpeed ?? 1.0)
+  const scrollSpeed = independentSpeed
+    ? Math.max(0.1, (anim.scrollSpeed ?? 1.0) * speedMultiplier)
+    : Math.max(0.1, anim.scrollSpeed ?? 1.0)
+  const staggerFrames = independentSpeed ? Math.max(1, Math.round(anim.staggerFrames / speedMultiplier)) : anim.staggerFrames
+  const sequentialFlag = anim.sequential ?? true
+
+  // None of this depends on the current frame — only on props — so it's memoized. Without
+  // this it re-ran (including up to 100 computeNaturalFrames calls for the repeat-round
+  // search below) on every single frame during live playback, which on a slower machine can
+  // drop frames and make a smooth page-to-page slide read as a hard cut instead. Called
+  // unconditionally (Rules of Hooks) — the "no data" early return happens after, below.
+  const previewRows = React.useMemo(() => {
+    if (!videoProps?.rows || videoProps.rows.length === 0) return []
+    // Manually-marked rows win outright — use exactly those (in their original order),
+    // still capped at cardCount if the user featured more than that. Otherwise fall back to
+    // auto-sampling across the whole dataset. This is the *pool* Fast Preview pages through,
+    // not a one-shot total — see the repeat step below.
+    const featured = videoProps.rows.filter(r => r.introFeatured)
+    // requireFeatured segments (Intro) show nothing until the user explicitly marks rows —
+    // no silent auto-sampling. Outro doesn't set this, so it keeps auto-picking as before.
+    if (featured.length === 0 && requireFeatured) return []
+    // Manually-marked rows win outright — every one of them, in the user's own order, no
+    // count cap (the Data panel's "Show in Intro" toggles are the only control now). Only
+    // the auto-sample fallback (nothing marked, Outro only in practice) still respects a
+    // count, since there's no manual selection to defer to there.
+    const baseSample = featured.length > 0 ? featured : sampleRows(videoProps.rows, cardCount ?? 4)
+
+    // Once the sampled pool pages through (more cards than fit on one screen -> the same
+    // page-to-page slide the main video uses), repeat it end-to-end until it covers the full
+    // segment length instead of running out and holding static — looping back to card 1 reads
+    // as "keep previewing the data" rather than "the preview froze."
+    const framesForRounds = (rounds: number) => computeNaturalFrames(
+      Array.from({ length: rounds }, () => baseSample).flat(),
+      videoProps.aspectRatio, cardSize, staggerFrames, animSpeed, false, sequentialFlag, scrollSpeed, layoutMode, isConveyor,
+    )
+    // Cap generous enough to cover the combo needing the most rounds — 1 sampled card, 4x
+    // independent speed (shortest per-card/scroll cycle), 30s duration, smallest page size —
+    // which needs ~40-50 rounds, so 100 leaves headroom without letting the loop or the row
+    // array run away.
+    let rounds = 1
+    if (durationFrames > 0 && baseSample.length > 0) {
+      while (rounds < 100 && framesForRounds(rounds) < durationFrames) rounds++
+    }
+    return rounds > 1 ? Array.from({ length: rounds }, () => baseSample).flat() : baseSample
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoProps?.rows, videoProps?.aspectRatio, cardCount, cardSize, staggerFrames, animSpeed, sequentialFlag, scrollSpeed, layoutMode, isConveyor, durationFrames, requireFeatured])
+
+  // No data yet (e.g. sheet not filled in), or requireFeatured with nothing marked yet —
+  // still occupy the intro's screen time with a solid fill instead of returning null, which
+  // let the empty main-content card layer show through behind it.
+  if (!videoProps || !videoProps.rows || videoProps.rows.length === 0 || previewRows.length === 0) {
+    return <Sequence from={startFrame} durationInFrames={durationFrames}><AbsoluteFill style={{ background: backgroundColor }} /></Sequence>
+  }
+  const p = { ...videoProps, rows: previewRows }
+
+  const slideDurationVal = Math.max(1, Math.round(DEFAULT_TIMING.slideDuration * animSpeed))
+  // Fast Preview always counts up quickly and reveals the next card soon after, ignoring
+  // the main video's own (often deliberately slow) Count-Up Duration — in "sequential" mode
+  // each card's stagger gap is max(slideDuration + countUpDuration, fillStagger), so a long
+  // main-video count-up (e.g. 2.5s) makes every card wait 3+ seconds before the next even
+  // starts, which reads as "card 1 sat there, then got replaced" rather than a fast preview.
+  const FAST_PREVIEW_COUNT_UP_FRAMES = 18
+  const baseTiming: TimingConfig = {
+    ...DEFAULT_TIMING,
+    introFrames: 0,
+    countUpDuration: Math.max(1, Math.round(FAST_PREVIEW_COUNT_UP_FRAMES * animSpeed)),
+    slideDuration: slideDurationVal,
+    fillStagger: Math.max(1, staggerFrames),
+    scrollDuration: Math.max(1, Math.round(DEFAULT_TIMING.scrollDuration / scrollSpeed)),
+    holdAfterFill: Math.max(1, Math.round(DEFAULT_TIMING.holdAfterFill / scrollSpeed)),
+    holdBetween: Math.max(1, Math.round(DEFAULT_TIMING.holdBetween / scrollSpeed)),
+  }
+  // Always play at natural, readable pace — never squeeze/stretch to fit the segment. The
+  // repeat step above already queues enough rounds to reach durationFrames, so this only
+  // ever holds on the settled state briefly (interpolate calls elsewhere clamp past their
+  // end) or gets clipped a little early by the enclosing <Sequence> — never crushes every
+  // card into an unreadable blur the way scaling the whole (now-repeated) sequence down to
+  // a fixed duration used to.
+  const previewTiming = baseTiming
+
+  const content = isV && layoutMode === 'portrait-stack' ? (
+    <PortraitStackLayout
+      rows={p.rows} accentColor={accentColor} timing={previewTiming} typo={typoResolved} anim={anim}
+      backgroundColor={p.backgroundColor} cardStatBg={p.cardStatBg} cardInfoBg={p.cardInfoBg}
+      cardPaddingTop={p.cardPaddingTop} cardPaddingRight={p.cardPaddingRight} cardPaddingBottom={p.cardPaddingBottom} cardPaddingLeft={p.cardPaddingLeft}
+      showStat={p.showStat ?? true} showSublabel={p.showSublabel ?? true} showTitle={p.showTitle ?? true} showDescription={p.showDescription ?? true}
+    />
+  ) : isV && layoutMode === 'vertical-stack' ? (
+    <VerticalStackLayout
+      rows={p.rows} accentColor={accentColor} timing={previewTiming} typo={typoResolved} anim={anim}
+      backgroundColor={p.backgroundColor} cardStatBg={p.cardStatBg} cardInfoBg={p.cardInfoBg}
+      cardPaddingTop={p.cardPaddingTop} cardPaddingRight={p.cardPaddingRight} cardPaddingBottom={p.cardPaddingBottom} cardPaddingLeft={p.cardPaddingLeft}
+      showStat={p.showStat ?? true} showSublabel={p.showSublabel ?? true} showTitle={p.showTitle ?? true} showDescription={p.showDescription ?? true}
+    />
+  ) : (
+    <StatsCardsContent
+      rows={p.rows} accentColor={accentColor} title={p.title} isVertical={isV}
+      cardShape={p.cardShape ?? 'hex'} cardSize={cardSize} shapeAreaScale={p.shapeAreaScale ?? 1.0} shapeScale={p.shapeScale ?? 1.0}
+      timing={previewTiming} typo={typoResolved} backgroundColor={p.backgroundColor} backgroundImage={p.backgroundImage}
+      cardStatBg={p.cardStatBg} cardInfoBg={p.cardInfoBg} anim={anim}
+      shapeXOffset={p.shapeXOffset ?? 0} shapeYOffset={p.shapeYOffset ?? 0} shapeShadow={p.shapeShadow ?? 'md'} shadowSize={p.shadowSize ?? 1.0} shape3d={p.shape3d ?? false}
+      cardPaddingTop={p.cardPaddingTop ?? 0} cardPaddingRight={p.cardPaddingRight ?? 0} cardPaddingBottom={p.cardPaddingBottom ?? 0} cardPaddingLeft={p.cardPaddingLeft ?? 0}
+      imageMode={p.imageMode ?? 'inline'} showStat={p.showStat ?? true} showSublabel={p.showSublabel ?? true} showTitle={p.showTitle ?? true} showDescription={p.showDescription ?? true}
+      titlePosition={p.titlePosition ?? 'info'} infoPaddingScale={p.infoPaddingScale ?? 1.0} minInfoHeight={p.minInfoHeight ?? 0} descPaddingScale={p.descPaddingScale ?? 1.0} minDescHeight={p.minDescHeight ?? 0}
+      titleSectionBg={p.titleSectionBg} descSectionBg={p.descSectionBg} titleTextBg={p.titleTextBg} descTextBg={p.descTextBg}
+      titleTextBgPaddingV={p.titleTextBgPaddingV} titleTextBgPaddingH={p.titleTextBgPaddingH} descTextBgPaddingV={p.descTextBgPaddingV} descTextBgPaddingH={p.descTextBgPaddingH}
+    />
+  )
+
+  return (
+    <Sequence from={startFrame} durationInFrames={Math.max(1, durationFrames)}>
+      {content}
+    </Sequence>
+  )
+}
+
 const INTRO_OUTRO_TEMPLATES: Record<IntroOutroTemplate, React.FC<IntroOutroCardProps>> = {
   minimal: IntroOutroMinimal,
   logo: IntroOutroLogo,
   split: IntroOutroSplit,
   gradient: IntroOutroGradient,
+  // 'highlights' kept as an alias so any already-saved draft/project with that value still
+  // resolves to something — both now mean "fast preview of the real video," not two
+  // different bespoke effects.
+  highlights: FastPreviewIntro,
+  shuffle: FastPreviewIntro,
 }
 
 function IntroOutroCard(props: IntroOutroCardProps & { template?: IntroOutroTemplate }) {
@@ -1254,6 +1516,9 @@ function StatsCardsContent({
   shapeYOffset = 0,
   shapeShadow = 'md',
   shadowSize = 1.0,
+  shape3d = false,
+  cardBackgroundColors,
+  cardGlowIntensity = 0.5,
   cardPaddingTop = 0,
   cardPaddingRight = 0,
   cardPaddingBottom = 0,
@@ -1296,6 +1561,9 @@ function StatsCardsContent({
   shapeYOffset?: number
   shapeShadow?: ShapeShadow
   shadowSize?: number
+  shape3d?: boolean
+  cardBackgroundColors?: string[]
+  cardGlowIntensity?: number
   cardPaddingTop?: number
   cardPaddingRight?: number
   cardPaddingBottom?: number
@@ -1371,6 +1639,38 @@ function StatsCardsContent({
   const conveyorBaseX = isConveyor ? width - columnWidth : 0
   const stripX = computeStripX(frame, numScrolls, fe, columnWidth, timing, pageTrans) + conveyorBaseX
   const stripBlur = computeStripBlur(frame, numScrolls, fe, timing, pageTrans)
+
+  // "Countdown sizing" — the most recently revealed card sits at full size; every card
+  // still shows big at the moment it enters, then eases down a size each time a newer
+  // card enters after it (down to a floor so far-back cards don't shrink to nothing).
+  // Distance itself is a plain step count (no fractional blending across multiple
+  // neighbors' windows — summing overlapping partial contributions every frame was the
+  // source of the jitter on bigger text/shapes). The smoothness instead comes from a
+  // single clean interpolate from the previous settled size to the new one, kicked off
+  // right when the step happens.
+  const recencyScaleFor = (i: number): number => {
+    if (!anim.sizeByRecency) return 1
+    const step = Math.min(0.4, Math.max(0.02, anim.recencyShrinkAmount ?? 0.13))
+    const floor = Math.max(0.3, 1 - step * 4)
+    const scaleAtDistance = (d: number) => Math.max(floor, 1 - d * step)
+    let distance = 0
+    let lastStepFrame = -Infinity
+    for (let k = i + 1; k < allRows.length; k++) {
+      const nextEnter = cardEnterFrame(k, fe, effPageSize, timing, sequential)
+      if (frame < nextEnter) break
+      distance++
+      lastStepFrame = nextEnter
+    }
+    if (distance === 0) return 1
+    // Slow, smooth ease from the size this card held one step ago into its new size —
+    // ~1.5s at 30fps, deliberately slower than the card's own slide-in.
+    const transitionFrames = 45
+    return interpolate(frame, [lastStepFrame, lastStepFrame + transitionFrames], [scaleAtDistance(distance - 1), scaleAtDistance(distance)], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+      easing: Easing.inOut(Easing.cubic),
+    })
+  }
 
   // Whole-row entrance: instead of each card sliding in on its own, the entire
   // strip (already laid out in its final relative positions) flies in as one
@@ -1472,6 +1772,22 @@ function StatsCardsContent({
 
           const sweepMidFlight = (anim.slideDirection === 'right-sweep' || anim.slideDirection === 'left-sweep') && slideProgress < 1
 
+          const cardBgGlow = cardBackgroundColors?.[i]
+          // The stat/image sections' own backgrounds are fully opaque dark gradients — a
+          // glow layered *behind* them (an absolutely-positioned sibling) was invisible,
+          // entirely covered edge-to-edge. Has to be one of that section's own background
+          // layers instead: CSS paints comma-separated backgrounds front-to-back, so the
+          // glow radial gradient listed first sits on top of (blends with) the dark base.
+          // Applied to both the stat (hex) section and the image section — the reference
+          // thumbnail carries the same per-card color through both, not just the top half.
+          const glowAlpha = Math.round(Math.min(1, Math.max(0, cardGlowIntensity)) * 255).toString(16).padStart(2, '0')
+          const withGlow = (base: string) => cardBgGlow
+            ? `radial-gradient(ellipse at 50% 45%, ${cardBgGlow}${glowAlpha}, transparent 70%), ${base}`
+            : base
+          const rowStatBg = row.statBg ?? cardStatBg
+          const statSectionBg = rowStatBg ? rowStatBg : 'linear-gradient(180deg, #141414 0%, #080808 100%)'
+          const statSectionBgWithGlow = withGlow(statSectionBg)
+
           return (
             <div key={i} style={{ width: columnWidth, height: '100%', flexShrink: 0, overflow: sweepMidFlight ? 'visible' : 'hidden', display: 'flex', alignItems: 'stretch', justifyContent: 'center', boxSizing: 'border-box', paddingTop: row.cardPaddingTop ?? cardPaddingTop, paddingRight: row.cardPaddingRight ?? cardPaddingRight, paddingBottom: row.cardPaddingBottom ?? cardPaddingBottom, paddingLeft: row.cardPaddingLeft ?? cardPaddingLeft }}>
               <div style={{
@@ -1486,7 +1802,7 @@ function StatsCardsContent({
                 <div style={{
                   height: rowLayout.hexSection,
                   flexShrink: 0,
-                  background: (row.statBg ?? cardStatBg) ? (row.statBg ?? cardStatBg) : 'linear-gradient(180deg, #141414 0%, #080808 100%)',
+                  background: statSectionBgWithGlow,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -1505,7 +1821,7 @@ function StatsCardsContent({
                       stat={displayStat}
                       sublabel={row.sublabel}
                       size={rowLayout.hexSize}
-                      scale={hexScale}
+                      scale={hexScale * recencyScaleFor(i)}
                       accentColor={row.accentColor ?? accentColor}
                       gradId={`hg-${i}`}
                       shape={row.shape ?? cardShape}
@@ -1515,6 +1831,7 @@ function StatsCardsContent({
                       idleStartFrame={enterFrame + timing.slideDuration}
                       shadow={row.shadow ?? shapeShadow}
                       shadowSize={row.shadowSize ?? shadowSize}
+                      is3d={shape3d}
                       showStat={row.showStat ?? showStat}
                       showSublabel={row.showSublabel ?? showSublabel}
                       statFontSizeRatio={sharedStatFontRatio}
@@ -1637,7 +1954,7 @@ function StatsCardsContent({
                         )}
                       </div>
                     )}
-                    <div style={{ flex: 1, overflow: 'hidden', background: (row.infoBg ?? cardInfoBg) ?? '#0a0a0a' }}>
+                    <div style={{ flex: 1, overflow: 'hidden', background: withGlow((row.infoBg ?? cardInfoBg) ?? '#0a0a0a') }}>
                       <Img
                         src={row.imageUrl}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -1692,7 +2009,7 @@ function StatsCardsContent({
                         flexShrink: 0,
                         background: rowDescSectionBg ?? hexLighten(row.accentColor ?? accentColor, 0.12),
                         display: 'flex',
-                        alignItems: row.imageUrl ? 'center' : 'flex-start',
+                        alignItems: (row.imageUrl || cardBgGlow) ? 'center' : 'flex-start',
                         justifyContent: 'center',
                         paddingTop: isVertical ? Math.round(24 * rowDescPaddingScale) : Math.round(14 * rowDescPaddingScale),
                         paddingBottom: isVertical ? Math.round(24 * rowDescPaddingScale) : Math.round(14 * rowDescPaddingScale),
@@ -1717,20 +2034,24 @@ function StatsCardsContent({
                         </div>
                       </div>
                     )}
-                    {/* ── Image area — only when image present ── */}
-                    {row.imageUrl && (
+                    {/* ── Image area — shown when there's an image, or (thumbnail-only) a
+                        glow color to fill even without one — never appears for the real
+                        video otherwise, since cardBgGlow is undefined there. ── */}
+                    {(row.imageUrl || cardBgGlow) && (
                       <div style={{
                         flex: 1,
-                        background: (row.infoBg ?? cardInfoBg) ?? '#0a0a0a',
+                        background: withGlow((row.infoBg ?? cardInfoBg) ?? '#0a0a0a'),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         overflow: 'hidden',
                       }}>
-                        <Img
-                          src={row.imageUrl}
-                          style={{ width: `${(row.imageScale ?? 1.0) * 100}%`, height: `${(row.imageScale ?? 1.0) * 100}%`, objectFit: 'contain' }}
-                        />
+                        {row.imageUrl && (
+                          <Img
+                            src={row.imageUrl}
+                            style={{ width: `${(row.imageScale ?? 1.0) * 100}%`, height: `${(row.imageScale ?? 1.0) * 100}%`, objectFit: 'contain' }}
+                          />
+                        )}
                       </div>
                     )}
                   </div>
@@ -2240,15 +2561,26 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
   const typo: TypographyConfig = { ...DEFAULT_TYPOGRAPHY, ...(props.typography ?? {}) }
   const anim: AnimationConfig = { ...DEFAULT_ANIMATION, ...(props.animation ?? {}) }
   const animSpeed = anim.animSpeed ?? 1.0
-  const showIntro = anim.showIntro ?? false
   const scrollSpeed = Math.max(0.1, anim.scrollSpeed ?? 1.0)
 
   // Custom intro/outro (this feature) — fixed durations, never scaled by fixed-duration
   // content squeeze/stretch below, unlike the legacy showIntro toggle.
   const io = props.introOutro
   const introActive = !!io?.introEnabled && io?.introMode === 'text'
+  // Legacy "Title Intro Card" (Animation panel) predates the Logo/Fast Preview intro
+  // system and renders as its own overlay — without this guard, turning both on stacks
+  // a generic title-fade card in front of whatever the user configured in the Intro
+  // panel. The new custom intro always wins when it's active.
+  const showIntro = (anim.showIntro ?? false) && !introActive
+  const intro1IsFastPreview = introActive && (io?.introTemplate === 'shuffle' || io?.introTemplate === 'highlights')
   const outroActive = !!io?.outroEnabled && io?.outroMode === 'text'
-  const customIntroFrames = introActive ? Math.max(1, Math.round((io?.introDurationSecs ?? 3) * 30)) : 0
+  // Fast Preview needs at least one row marked "Show in Intro" (see requireFeatured on
+  // FastPreviewIntro) — without that it'd render a blank fill. Rather than burn real screen
+  // time on nothing, skip the intro's duration entirely until cards are marked.
+  const hasFeaturedCards = props.rows.some(r => r.introFeatured)
+  const intro1Frames = introActive && !(intro1IsFastPreview && !hasFeaturedCards)
+    ? Math.max(1, Math.round((io?.introDurationSecs ?? 3) * 30)) : 0
+  const customIntroFrames = intro1Frames
   const outroFrames = outroActive ? Math.max(1, Math.round((io?.outroDurationSecs ?? 3) * 30)) : 0
 
   const layoutMode = props.layoutMode ?? 'default'
@@ -2366,6 +2698,9 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           shapeYOffset={props.shapeYOffset ?? 0}
           shapeShadow={props.shapeShadow ?? 'md'}
           shadowSize={props.shadowSize ?? 1.0}
+          shape3d={props.shape3d ?? false}
+          cardBackgroundColors={props.cardBackgroundColors}
+          cardGlowIntensity={props.cardGlowIntensity ?? 0.5}
           cardPaddingTop={props.cardPaddingTop ?? 0}
           cardPaddingRight={props.cardPaddingRight ?? 0}
           cardPaddingBottom={props.cardPaddingBottom ?? 0}
@@ -2393,9 +2728,14 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
       {showIntro && timing.introFrames > 0 && (
         <TitleIntro title={props.title} accentColor={accentColor} timing={timing} />
       )}
-      {introActive && customIntroFrames > 0 && (
+      {introActive && intro1Frames > 0 && (
         <IntroOutroCard
-          template={io?.introTemplate ?? 'minimal'}
+          // The Intro panel only ever offers 'shuffle'/'logo' as choices — 'minimal'/
+          // 'split'/'gradient' are outro-only. A project saved before that restriction (or
+          // via the old server-side 'minimal' fallback) can have one of those stuck here;
+          // render.ts forwards project.introOutro straight from the DB with no chance to
+          // normalize it client-side first, so guard it here at the actual render site too.
+          template={io?.introTemplate === 'shuffle' || io?.introTemplate === 'logo' || io?.introTemplate === 'highlights' ? io.introTemplate : 'logo'}
           titleText={io?.introTitleText ?? ''}
           subtitleText={io?.introSubtitleText ?? ''}
           backgroundColor={io?.introBackgroundColor ?? '#0a0a0a'}
@@ -2406,8 +2746,15 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           subtitleColor={io?.introSubtitleColor}
           titleSize={io?.introTitleSize ?? 1}
           subtitleSize={io?.introSubtitleSize ?? 1}
+          rows={props.rows}
+          typo={typo}
+          videoProps={props}
+          isVertical={isVertical}
+          speedIndependent={io?.introSpeedIndependent}
+          speedScale={io?.introSpeedScale}
+          requireFeatured
           startFrame={legacyIntroFrames}
-          durationFrames={customIntroFrames}
+          durationFrames={intro1Frames}
         />
       )}
       {outroActive && outroFrames > 0 && (
@@ -2423,6 +2770,11 @@ export const StatsCards: React.FC<StatsCardsProps> = (props) => {
           subtitleColor={io?.outroSubtitleColor}
           titleSize={io?.outroTitleSize ?? 1}
           subtitleSize={io?.outroSubtitleSize ?? 1}
+          rows={props.rows}
+          typo={typo}
+          videoProps={props}
+          isVertical={isVertical}
+          cardCount={io?.outroCardCount ?? 4}
           startFrame={durationInFrames - outroFrames}
           durationFrames={outroFrames}
         />
