@@ -14,12 +14,29 @@ async function main() {
   const { redisConnection } = await import('@/app/lib/redis')
   const { prisma } = await import('@/app/lib/db')
   const { processes } = await import('@/app/actions/processes')
+  const { renderThumbnail, ThumbnailCancelledError } = await import('@/app/actions/render-thumbnail')
 
   const worker = new Worker(
     'render-processing',
     async (job) => {
       const { projectId } = job.data as { projectId: string }
       const wallStart = Date.now()
+
+      // Thumbnail jobs are a single still frame, not a full render — no status enum,
+      // no credits, no cancel/retry status transitions, just generate + save the URL.
+      if (job.name === 'thumbnail') {
+        log('thumbnail.started', projectId, { attempt: job.attemptsMade + 1 })
+        try {
+          await renderThumbnail(projectId)
+        } catch (err) {
+          log('thumbnail.error', projectId, { error: err instanceof Error ? err.message : String(err), attempt: job.attemptsMade + 1 })
+          // A deliberate user cancel shouldn't burn through BullMQ's retry budget.
+          if (err instanceof ThumbnailCancelledError) throw new UnrecoverableError(err.message)
+          throw err
+        }
+        log('thumbnail.completed', projectId, { durationMs: Date.now() - wallStart })
+        return
+      }
 
       // Load the full record — the queue only carries projectId, not the payload.
       const project = await prisma.project.findUnique({ where: { projectId } })
@@ -49,6 +66,10 @@ async function main() {
     console.error(`Job ${job?.id} failed:`, err.message)
 
     if (!job) return
+    // Thumbnail failures are logged only — must never touch the video's own status
+    // fields (a project can be a DRAFT with no video attempt yet and still fail a
+    // thumbnail regeneration).
+    if (job.name === 'thumbnail') return
 
     const { projectId } = job.data
     if (!projectId) return

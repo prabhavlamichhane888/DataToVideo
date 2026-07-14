@@ -16,14 +16,14 @@ const QUALITY_DIMS: Record<string, { landscape: [number, number]; portrait: [num
   '4K':    { landscape: [3840, 2160], portrait: [2160, 3840] },
 }
 
-function getDimensions(quality: string, aspectRatio: string): [number, number] {
+export function getDimensions(quality: string, aspectRatio: string): [number, number] {
   const dims = QUALITY_DIMS[quality] ?? QUALITY_DIMS['1080p']
   return aspectRatio === '9:16' ? dims.portrait : dims.landscape
 }
 
 let bundleCache: string | null = null
 
-async function getBundle(): Promise<string> {
+export async function getBundle(): Promise<string> {
   if (bundleCache) return bundleCache
   const { bundle } = await import('@remotion/bundler')
   const entryPoint = path.join(process.cwd(), 'app', 'remotion', 'index.tsx')

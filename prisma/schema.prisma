@@ -119,6 +119,10 @@ model Project {
   sheetData   Json?
   status      ProjectStatus @default(DRAFT)
   videoUrl    String?
+  thumbnailUrl String?
+  // Standalone from styleConfig/animation on purpose — thumbnail styling is its own
+  // thing, edited independently of (and never affecting) the real video's own config.
+  thumbnailConfig Json?
   musicUrl        String?
   musicVolume     Float         @default(0.5)
   voiceoverUrl      String?
